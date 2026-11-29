@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { ProfileHero } from '../components/ProfileHero';
 import { ProfileInfoTab } from '../components/ProfileInfoTab';
 import { ProfileAbilityTab } from '../components/ProfileAbilityTab';
@@ -55,47 +54,38 @@ export default function ProfilePage() {
 
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <div className="pf-loading" style={{ flex: 1 }}>
-                    <div className="pf-spinner" />
-                    <p>Đang tải thông tin cá nhân...</p>
-                </div>
+            <div className="pf-loading" style={{ flex: 1 }}>
+                <div className="pf-spinner" />
+                <p>Đang tải thông tin cá nhân...</p>
             </div>
         );
     }
 
     if (error || !data) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <div className="pf-error-state" style={{ flex: 1, padding: '60px 40px', textAlign: 'center' }}>
-                    <AlertCircle size={48} color="#ef4444" style={{ margin: '0 auto 16px' }} />
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#1e293b', marginBottom: '8px' }}>
-                        Không thể tải thông tin hồ sơ
-                    </h3>
-                    <p style={{ color: '#64748b', marginBottom: '24px' }}>
-                        {error || 'Đã có lỗi xảy ra trong quá trình kết nối với máy chủ.'}
-                    </p>
-                    <button
-                        type="button"
-                        className="pf-btn-save"
-                        onClick={refetch}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', margin: '0 auto' }}
-                    >
-                        <RotateCcw size={16} />
-                        <span>Tải lại hồ sơ</span>
-                    </button>
-                </div>
+            <div className="pf-error-state" style={{ flex: 1, padding: '60px 40px', textAlign: 'center' }}>
+                <AlertCircle size={48} color="#ef4444" style={{ margin: '0 auto 16px' }} />
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#1e293b', marginBottom: '8px' }}>
+                    Không thể tải thông tin hồ sơ
+                </h3>
+                <p style={{ color: '#64748b', marginBottom: '24px' }}>
+                    {error || 'Đã có lỗi xảy ra trong quá trình kết nối với máy chủ.'}
+                </p>
+                <button
+                    type="button"
+                    className="pf-btn-save"
+                    onClick={refetch}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', margin: '0 auto' }}
+                >
+                    <RotateCcw size={16} />
+                    <span>Tải lại hồ sơ</span>
+                </button>
             </div>
         );
     }
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <div className="app-main-viewport" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
+        <div className="app-main-viewport" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
                 <main className="pf-container" style={{ padding: '32px 40px' }}>
                     {/* Phần đầu: Ảnh đại diện, thông tin cơ bản & tải ảnh mới */}
                     <ProfileHero
@@ -160,6 +150,5 @@ export default function ProfilePage() {
                     )}
                 </main>
             </div>
-        </div>
     );
 }

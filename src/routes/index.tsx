@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AuthGuard from '@/core/auth/auth.guard';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { StudentLayout } from '@/features/header';
 import LandingPage from '@/features/landing/LandingPage';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import RegisterPage from '@/features/auth/pages/RegisterPage';
@@ -84,7 +85,40 @@ function AppRoutes() {
                 <Route path="/verify-otp" element={<OtpVerifyPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-                {/* ── PROTECTED: Onboarding & Diagnostic (UC05 - UC07) ───────── */}
+                {/* ── PROTECTED: Không gian học viên dùng chung Header toàn cục ── */}
+                <Route
+                    element={
+                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                            <StudentLayout />
+                        </AuthGuard>
+                    }
+                >
+                    {/* Trang chủ học tập & Lộ trình */}
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/home" element={<DashboardPage />} />
+                    <Route path="/learning-path" element={<LearningPathPage />} />
+                    <Route path="/modules/:moduleId" element={<ModuleDetailPage />} />
+
+                    {/* Phòng thi & Báo cáo chẩn đoán (UC06 - UC07) */}
+                    <Route path="/diagnostic/room" element={<DiagnosticRoomPage />} />
+                    <Route path="/diagnostic/results/:attemptId" element={<DiagnosticResultPage />} />
+                    <Route path="/diagnostic/results" element={<DiagnosticResultPage />} />
+
+                    {/* Sảnh thi thử ETS 200 câu & Báo cáo đầu ra (UC17 - UC18) */}
+                    <Route path="/mock-exam" element={<MockExamListPage />} />
+                    <Route path="/mock-exam/report" element={<MockExamReportPage />} />
+                    <Route path="/mock-exam/report/:attemptId" element={<MockExamReportPage />} />
+                    <Route path="/mock-exam/results/:attemptId" element={<MockExamReportPage />} />
+
+                    {/* Kết quả bài thi vượt ải mô-đun (UC14) */}
+                    <Route path="/modules/:moduleId/test/result/:attemptId" element={<ModuleTestResultPage />} />
+                    <Route path="/modules/:moduleId/test/result" element={<ModuleTestResultPage />} />
+
+                    {/* Trang cá nhân & Năng lực */}
+                    <Route path="/profile" element={<ProfilePage />} />
+                </Route>
+
+                {/* ── PROTECTED: Các màn hình toàn màn hình (Onboarding, Phòng học, Thi trực tuyến, Xem lại) ── */}
                 <Route
                     path="/target-selection"
                     element={
@@ -102,44 +136,10 @@ function AppRoutes() {
                     }
                 />
                 <Route
-                    path="/diagnostic/room"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <DiagnosticRoomPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/diagnostic/results/:attemptId"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <DiagnosticResultPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/diagnostic/results"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <DiagnosticResultPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
                     path="/diagnostic/review/:attemptId"
                     element={
                         <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                             <DiagnosticReviewPage />
-                        </AuthGuard>
-                    }
-                />
-
-                {/* ── PROTECTED: Phòng thi thử ETS 200 câu & Báo cáo đầu ra (UC17 & UC18) ── */}
-                <Route
-                    path="/mock-exam"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <MockExamListPage />
                         </AuthGuard>
                     }
                 />
@@ -160,30 +160,6 @@ function AppRoutes() {
                     }
                 />
                 <Route
-                    path="/mock-exam/report"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <MockExamReportPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/mock-exam/report/:attemptId"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <MockExamReportPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/mock-exam/results/:attemptId"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <MockExamReportPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
                     path="/mock-exam/review/:attemptId"
                     element={
                         <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
@@ -191,42 +167,6 @@ function AppRoutes() {
                         </AuthGuard>
                     }
                 />
-
-                {/* ── PROTECTED: Trang chủ học tập & Lộ trình ────────────────── */}
-                <Route
-                    path="/dashboard"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <DashboardPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/home"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <DashboardPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/learning-path"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <LearningPathPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/modules/:moduleId"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <ModuleDetailPage />
-                        </AuthGuard>
-                    }
-                />
-
-                {/* ── PROTECTED: Phòng học bài giảng & Luyện tập ────────────── */}
                 <Route
                     path="/modules/:moduleId/lessons/:lessonId"
                     element={
@@ -251,8 +191,6 @@ function AppRoutes() {
                         </AuthGuard>
                     }
                 />
-
-                {/* ── PROTECTED: Phòng thi vượt ải module & Xem lại kết quả ─── */}
                 <Route
                     path="/modules/:moduleId/test"
                     element={
@@ -262,36 +200,10 @@ function AppRoutes() {
                     }
                 />
                 <Route
-                    path="/modules/:moduleId/test/result/:attemptId"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <ModuleTestResultPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
-                    path="/modules/:moduleId/test/result"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <ModuleTestResultPage />
-                        </AuthGuard>
-                    }
-                />
-                <Route
                     path="/modules/:moduleId/test/review/:attemptId"
                     element={
                         <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                             <ModuleTestReviewPage />
-                        </AuthGuard>
-                    }
-                />
-
-                {/* ── PROTECTED: Trang cá nhân & Năng lực ────────────────────── */}
-                <Route
-                    path="/profile"
-                    element={
-                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                            <ProfilePage />
                         </AuthGuard>
                     }
                 />

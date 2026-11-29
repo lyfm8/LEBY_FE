@@ -8,7 +8,6 @@ import {
     Play,
     RefreshCw,
 } from 'lucide-react';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { MockExamIntroModal } from '../components/MockExamIntroModal';
 import { useMockExamList } from '../hooks/useMockExamList';
 import { formatMockExamDuration } from '../utils/mockExamDraftUtils';
@@ -37,46 +36,38 @@ export default function MockExamListPage() {
     // Hiển thị màn hình chờ trong khi đang tải danh sách bộ đề thi thử ETS
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="mock-page-main">
-                    <div className="diag-state-page" style={{ minHeight: '60vh' }}>
-                        <div className="diag-spinner" />
-                        <p>Đang tải danh sách đề thi thật ETS 200 câu...</p>
-                    </div>
-                </main>
-            </div>
+            <main className="mock-page-main">
+                <div className="diag-state-page" style={{ minHeight: '60vh' }}>
+                    <div className="diag-spinner" />
+                    <p>Đang tải danh sách đề thi thật ETS 200 câu...</p>
+                </div>
+            </main>
         );
     }
 
     // Hiển thị màn hình báo lỗi kèm nút Thử lại khi gọi API danh sách thất bại
     if (errorMessage || !listData) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="mock-page-main">
-                    <div className="mock-section-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-                        <AlertTriangle size={34} color="#dc2626" style={{ marginBottom: 12 }} />
-                        <h2 style={{ margin: '0 0 8px', color: '#0f172a' }}>
-                            Không thể tải phòng thi thử ETS
-                        </h2>
-                        <p style={{ margin: '0 0 20px', color: '#64748b' }}>
-                            {errorMessage ?? 'Đã có sự cố kết nối máy chủ.'}
-                        </p>
-                        <button type="button" className="mock-btn-primary" onClick={() => void retryLoad()}>
-                            <RefreshCw size={16} />
-                            <span>Thử lại</span>
-                        </button>
-                    </div>
-                </main>
-            </div>
+            <main className="mock-page-main">
+                <div className="mock-section-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+                    <AlertTriangle size={34} color="#dc2626" style={{ marginBottom: 12 }} />
+                    <h2 style={{ margin: '0 0 8px', color: '#0f172a' }}>
+                        Không thể tải phòng thi thử ETS
+                    </h2>
+                    <p style={{ margin: '0 0 20px', color: '#64748b' }}>
+                        {errorMessage ?? 'Đã có sự cố kết nối máy chủ.'}
+                    </p>
+                    <button type="button" className="mock-btn-primary" onClick={() => void retryLoad()}>
+                        <RefreshCw size={16} />
+                        <span>Thử lại</span>
+                    </button>
+                </div>
+            </main>
         );
     }
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
+        <>
             <main className="mock-page-main">
                 {/* Banner khôi phục nhanh nếu đang có bài thi thử làm dở */}
                 {listData.activeAttemptId && (
@@ -392,6 +383,6 @@ export default function MockExamListPage() {
                 onClose={closeStartModal}
                 onConfirmStart={() => void handleConfirmStart()}
             />
-        </div>
+        </>
     );
 }
