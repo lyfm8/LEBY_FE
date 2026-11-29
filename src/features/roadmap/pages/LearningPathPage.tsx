@@ -11,7 +11,6 @@ import {
     CheckCircle2,
     ArrowRight,
 } from 'lucide-react';
-import { SidebarNav } from '../components/SidebarNav';
 import { ModuleTimelineItem } from '../components/ModuleTimelineItem';
 import { RoadmapSkeleton } from '../components/RoadmapSkeleton';
 import { useRoadmap } from '../hooks/useRoadmap';
@@ -125,59 +124,50 @@ export default function LearningPathPage() {
 
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <RoadmapSkeleton variant="roadmap" />
-                </main>
-            </div>
+            <main className="roadmap-main">
+                <RoadmapSkeleton variant="roadmap" />
+            </main>
         );
     }
 
     if (error) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <div className="roadmap-state-card">
-                        <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
-                        <h2 className="roadmap-state-card__title">Không thể tải lộ trình học</h2>
-                        <p className="roadmap-state-card__desc">{error}</p>
-                        <button type="button" className="roadmap-btn-primary" onClick={refetch}>
-                            <RotateCcw size={16} />
-                            <span>Thử lại</span>
-                        </button>
-                    </div>
-                </main>
-            </div>
+            <main className="roadmap-main">
+                <div className="roadmap-state-card">
+                    <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
+                    <h2 className="roadmap-state-card__title">Không thể tải lộ trình học</h2>
+                    <p className="roadmap-state-card__desc">{error}</p>
+                    <button type="button" className="roadmap-btn-primary" onClick={refetch}>
+                        <RotateCcw size={16} />
+                        <span>Thử lại</span>
+                    </button>
+                </div>
+            </main>
         );
     }
 
     if (!data) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <div className="roadmap-state-card">
-                        <Compass size={52} className="roadmap-state-card__icon is-empty" />
-                        <h2 className="roadmap-state-card__title">Bạn chưa có lộ trình học cá nhân</h2>
-                        <p className="roadmap-state-card__desc">
-                            Hãy chọn mục tiêu điểm TOEIC và hoàn thành bài đánh giá đầu vào để hệ thống xây dựng
-                            lộ trình ôn luyện phù hợp nhất với trình độ của bạn.
-                        </p>
-                        <div className="roadmap-state-card__actions">
-                            <Link to="/diagnostic/room" className="roadmap-btn-primary">
-                                <Compass size={16} />
-                                <span>Làm bài đánh giá đầu vào</span>
-                            </Link>
-                            <Link to="/target-selection" className="roadmap-btn-secondary">
-                                <Target size={16} />
-                                <span>Thiết lập mục tiêu</span>
-                            </Link>
-                        </div>
+            <main className="roadmap-main">
+                <div className="roadmap-state-card">
+                    <Compass size={52} className="roadmap-state-card__icon is-empty" />
+                    <h2 className="roadmap-state-card__title">Bạn chưa có lộ trình học cá nhân</h2>
+                    <p className="roadmap-state-card__desc">
+                        Hãy chọn mục tiêu điểm TOEIC và hoàn thành bài đánh giá đầu vào để hệ thống xây dựng
+                        lộ trình ôn luyện phù hợp nhất với trình độ của bạn.
+                    </p>
+                    <div className="roadmap-state-card__actions">
+                        <Link to="/diagnostic/room" className="roadmap-btn-primary">
+                            <Compass size={16} />
+                            <span>Làm bài đánh giá đầu vào</span>
+                        </Link>
+                        <Link to="/target-selection" className="roadmap-btn-secondary">
+                            <Target size={16} />
+                            <span>Thiết lập mục tiêu</span>
+                        </Link>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -189,45 +179,42 @@ export default function LearningPathPage() {
 
     if (isPassedAllParts && !isViewingExemptedAfterFullPass) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <div className="roadmap-celebration-card">
-                        <div className="roadmap-celebration-card__icon-wrap">
-                            <Award size={44} />
-                        </div>
-                        <span className="roadmap-celebration-card__badge">
-                            Đạt chuẩn mục tiêu {data.targetScore} điểm
-                        </span>
-                        <h1 className="roadmap-celebration-card__title">
-                            Chúc mừng! Trình độ của bạn đã đạt chuẩn mục tiêu
-                        </h1>
-                        <p className="roadmap-celebration-card__desc">
-                            Kết quả đánh giá cho thấy bạn đã vững toàn bộ các kỹ năng cho mục tiêu{' '}
-                            <strong>{data.targetScore} điểm TOEIC</strong>. Bạn có thể tham gia bài thi thử TOEIC
-                            200 câu để kiểm chứng kết quả đầu ra hoặc mở lại các mô-đun để ôn tập tự do.
-                        </p>
-                        <div className="roadmap-state-card__actions">
-                            <Link to="/mock-exam" className="roadmap-btn-primary">
-                                <span>Làm bài thi thử TOEIC 200 câu</span>
-                                <ArrowRight size={16} />
-                            </Link>
-                            <button
-                                type="button"
-                                className="roadmap-btn-secondary"
-                                onClick={() => handleFilterChange('status', 'COMPLETED')}
-                            >
-                                <BookOpen size={16} />
-                                <span>Xem toàn bộ mô-đun (Ôn tập tự do)</span>
-                            </button>
-                            <Link to="/target-selection" className="roadmap-btn-secondary">
-                                <Target size={16} />
-                                <span>Nâng mốc mục tiêu cao hơn</span>
-                            </Link>
-                        </div>
+            <main className="roadmap-main">
+                <div className="roadmap-celebration-card">
+                    <div className="roadmap-celebration-card__icon-wrap">
+                        <Award size={44} />
                     </div>
-                </main>
-            </div>
+                    <span className="roadmap-celebration-card__badge">
+                        Đạt chuẩn mục tiêu {data.targetScore} điểm
+                    </span>
+                    <h1 className="roadmap-celebration-card__title">
+                        Chúc mừng! Trình độ của bạn đã đạt chuẩn mục tiêu
+                    </h1>
+                    <p className="roadmap-celebration-card__desc">
+                        Kết quả đánh giá cho thấy bạn đã vững toàn bộ các kỹ năng cho mục tiêu{' '}
+                        <strong>{data.targetScore} điểm TOEIC</strong>. Bạn có thể tham gia bài thi thử TOEIC
+                        200 câu để kiểm chứng kết quả đầu ra hoặc mở lại các mô-đun để ôn tập tự do.
+                    </p>
+                    <div className="roadmap-state-card__actions">
+                        <Link to="/mock-exam" className="roadmap-btn-primary">
+                            <span>Làm bài thi thử TOEIC 200 câu</span>
+                            <ArrowRight size={16} />
+                        </Link>
+                        <button
+                            type="button"
+                            className="roadmap-btn-secondary"
+                            onClick={() => handleFilterChange('status', 'COMPLETED')}
+                        >
+                            <BookOpen size={16} />
+                            <span>Xem toàn bộ mô-đun (Ôn tập tự do)</span>
+                        </button>
+                        <Link to="/target-selection" className="roadmap-btn-secondary">
+                            <Target size={16} />
+                            <span>Nâng mốc mục tiêu cao hơn</span>
+                        </Link>
+                    </div>
+                </div>
+            </main>
         );
     }
 
@@ -235,10 +222,7 @@ export default function LearningPathPage() {
     const isRoadmapCompleted = data.status === 'COMPLETED' && data.totalModules > 0;
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <main className="roadmap-main">
+        <main className="roadmap-main">
                 <div className="roadmap-container">
                     {(isRoadmapCompleted || isPassedAllParts) && (
                         <section className="roadmap-completed-banner" aria-label="Hoàn thành lộ trình">
@@ -342,6 +326,5 @@ export default function LearningPathPage() {
                     )}
                 </div>
             </main>
-        </div>
     );
 }

@@ -9,7 +9,6 @@ import {
     ArrowLeft,
     Sparkles,
 } from 'lucide-react';
-import { SidebarNav } from '../components/SidebarNav';
 import { RoadmapSkeleton } from '../components/RoadmapSkeleton';
 import { useModuleDetail } from '../hooks/useModuleDetail';
 import type { ModuleLessonItem } from '../types/roadmapTypes';
@@ -75,12 +74,9 @@ export default function ModuleDetailPage() {
     // Trạng thái 1 (Loading): Hiển thị Skeleton khớp bố cục trang Chi tiết Mô-đun
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <RoadmapSkeleton variant="module-detail" />
-                </main>
-            </div>
+            <main className="roadmap-main">
+                <RoadmapSkeleton variant="module-detail" />
+            </main>
         );
     }
 
@@ -98,43 +94,40 @@ export default function ModuleDetailPage() {
               : 'Không thể tải thông tin mô-đun';
 
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <div className="roadmap-state-card">
-                        {/* Hiện biểu tượng ổ khóa cho lỗi bị khóa, hoặc cảnh báo đỏ cho lỗi khác */}
-                        {isLockedError ? (
-                            <Lock size={48} className="roadmap-state-card__icon is-locked" />
-                        ) : (
-                            <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
+            <main className="roadmap-main">
+                <div className="roadmap-state-card">
+                    {/* Hiện biểu tượng ổ khóa cho lỗi bị khóa, hoặc cảnh báo đỏ cho lỗi khác */}
+                    {isLockedError ? (
+                        <Lock size={48} className="roadmap-state-card__icon is-locked" />
+                    ) : (
+                        <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
+                    )}
+                    <h2 className="roadmap-state-card__title">{errorTitle}</h2>
+                    <p className="roadmap-state-card__desc">
+                        {error || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.'}
+                    </p>
+                    <div className="roadmap-state-card__actions">
+                        {/* Chỉ hiện nút Tải lại khi là lỗi kết nối mạng thông thường */}
+                        {!isLockedError && !isNotFoundError && (
+                            <button type="button" className="roadmap-btn-primary" onClick={refetch}>
+                                <RotateCcw size={16} />
+                                <span>Tải lại thông tin mô-đun</span>
+                            </button>
                         )}
-                        <h2 className="roadmap-state-card__title">{errorTitle}</h2>
-                        <p className="roadmap-state-card__desc">
-                            {error || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.'}
-                        </p>
-                        <div className="roadmap-state-card__actions">
-                            {/* Chỉ hiện nút Tải lại khi là lỗi kết nối mạng thông thường */}
-                            {!isLockedError && !isNotFoundError && (
-                                <button type="button" className="roadmap-btn-primary" onClick={refetch}>
-                                    <RotateCcw size={16} />
-                                    <span>Tải lại thông tin mô-đun</span>
-                                </button>
-                            )}
-                            <Link
-                                to="/learning-path"
-                                className={
-                                    isLockedError || isNotFoundError
-                                        ? 'roadmap-btn-primary'
-                                        : 'roadmap-btn-secondary'
-                                }
-                            >
-                                <ArrowLeft size={16} />
-                                <span>Quay lại lộ trình</span>
-                            </Link>
-                        </div>
+                        <Link
+                            to="/learning-path"
+                            className={
+                                isLockedError || isNotFoundError
+                                    ? 'roadmap-btn-primary'
+                                    : 'roadmap-btn-secondary'
+                            }
+                        >
+                            <ArrowLeft size={16} />
+                            <span>Quay lại lộ trình</span>
+                        </Link>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -265,10 +258,7 @@ export default function ModuleDetailPage() {
     const needsRetakeForNewAim = Boolean(moduleTest?.needsRetakeForNewAim);
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <main className="roadmap-main">
+        <main className="roadmap-main">
                 <div className="module-detail-container">
                     {/* Thanh điều hướng quay lại trang trước nằm ngay trên cùng */}
                     <div className="module-top-bar">
@@ -521,6 +511,5 @@ export default function ModuleDetailPage() {
                     </section>
                 </div>
             </main>
-        </div>
     );
 }

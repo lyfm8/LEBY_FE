@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, RefreshCw, Unlock } from 'lucide-react';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
 import { ResultHistoryTable } from '../components/ResultHistoryTable';
 import { ResultMetricsGrid } from '../components/ResultMetricsGrid';
@@ -67,42 +66,36 @@ export default function ModuleTestResultPage() {
 
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="report-content-container">
-                    <div className="report-state-box">
-                        <p style={{ color: '#64748b' }}>Đang tải báo cáo kết quả kiểm tra...</p>
-                    </div>
-                </main>
-            </div>
+            <main className="report-content-container">
+                <div className="report-state-box">
+                    <p style={{ color: '#64748b' }}>Đang tải báo cáo kết quả kiểm tra...</p>
+                </div>
+            </main>
         );
     }
 
     if (errorMessage || !report) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="report-content-container">
-                    <div className="report-state-box is-error">
-                        <AlertTriangle size={28} color="#dc2626" />
-                        <h2>Không thể tải báo cáo kết quả</h2>
-                        <p>{errorMessage ?? 'Dữ liệu kết quả không tồn tại hoặc đã bị xóa.'}</p>
-                        <div className="report-actions-row">
-                            <Link to="/learning-path" className="report-btn-secondary">
-                                Về lộ trình học
-                            </Link>
-                            <button
-                                type="button"
-                                className="report-btn-primary"
-                                onClick={() => void loadReport()}
-                            >
-                                <RefreshCw size={16} style={{ marginRight: 6 }} />
-                                Thử lại
-                            </button>
-                        </div>
+            <main className="report-content-container">
+                <div className="report-state-box is-error">
+                    <AlertTriangle size={28} color="#dc2626" />
+                    <h2>Không thể tải báo cáo kết quả</h2>
+                    <p>{errorMessage ?? 'Dữ liệu kết quả không tồn tại hoặc đã bị xóa.'}</p>
+                    <div className="report-actions-row">
+                        <Link to="/learning-path" className="report-btn-secondary">
+                            Về lộ trình học
+                        </Link>
+                        <button
+                            type="button"
+                            className="report-btn-primary"
+                            onClick={() => void loadReport()}
+                        >
+                            <RefreshCw size={16} style={{ marginRight: 6 }} />
+                            Thử lại
+                        </button>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -110,10 +103,7 @@ export default function ModuleTestResultPage() {
     const currentAttId = report.attemptId;
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <main className="report-content-container">
+        <main className="report-content-container">
                 <header className="report-header">
                     <div className="report-meta-badge">BÁO CÁO KẾT QUẢ KIỂM TRA</div>
                     <h1 className="report-main-title">Kết quả kiểm tra: {report.moduleTitle}</h1>
@@ -187,6 +177,5 @@ export default function ModuleTestResultPage() {
                     </Link>
                 </footer>
             </main>
-        </div>
     );
 }

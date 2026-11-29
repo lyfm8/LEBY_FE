@@ -11,7 +11,6 @@ import {
     RotateCcw,
     Target,
 } from 'lucide-react';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { PartResultCard } from '../components/PartResultCard';
 import { RadarChart } from '../components/RadarChart';
 import { diagnosticService } from '../services/diagnosticService';
@@ -155,41 +154,33 @@ export default function DiagnosticResultPage() {
 
     if (isLoading) {
         return (
-            <div className="app-layout">
-                {/* Giữ nguyên thanh điều hướng chính khi đang tải báo cáo */}
-                <SidebarNav />
-                <div className="diag-loading-page">
-                    <div className="diag-spinner" />
-                    <p>Hệ thống đang hoàn thiện phân tích dữ liệu chẩn đoán của bạn. Vui lòng đợi trong giây lát...</p>
-                </div>
+            <div className="diag-loading-page">
+                <div className="diag-spinner" />
+                <p>Hệ thống đang hoàn thiện phân tích dữ liệu chẩn đoán của bạn. Vui lòng đợi trong giây lát...</p>
             </div>
         );
     }
 
     if (notCompletedYet) {
         return (
-            <div className="app-layout">
-                {/* Giữ nguyên thanh điều hướng chính khi chưa có dữ liệu báo cáo */}
-                <SidebarNav />
-                <div className="diag-state-page">
-                    <div className="diag-state-card">
-                        <div className="diag-state-card__icon">
-                            <AlertTriangle size={36} color="#ea580c" />
-                        </div>
-                        <h2 className="diag-state-card__title">Bạn chưa có dữ liệu bài thi chẩn đoán</h2>
-                        <p className="diag-state-card__desc">{error}</p>
-                        <div className="diag-state-card__actions">
-                            <button
-                                type="button"
-                                className="diag-action-btn is-submit"
-                                onClick={() => navigate('/diagnostic/room')}
-                            >
-                                Tham gia làm bài chẩn đoán ngay
-                            </button>
-                            <Link to="/dashboard" className="diag-action-btn is-outline">
-                                Quay về tổng quan
-                            </Link>
-                        </div>
+            <div className="diag-state-page">
+                <div className="diag-state-card">
+                    <div className="diag-state-card__icon">
+                        <AlertTriangle size={36} color="#ea580c" />
+                    </div>
+                    <h2 className="diag-state-card__title">Bạn chưa có dữ liệu bài thi chẩn đoán</h2>
+                    <p className="diag-state-card__desc">{error}</p>
+                    <div className="diag-state-card__actions">
+                        <button
+                            type="button"
+                            className="diag-action-btn is-submit"
+                            onClick={() => navigate('/diagnostic/room')}
+                        >
+                            Tham gia làm bài chẩn đoán ngay
+                        </button>
+                        <Link to="/dashboard" className="diag-action-btn is-outline">
+                            Quay về tổng quan
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -198,29 +189,25 @@ export default function DiagnosticResultPage() {
 
     if (!result) {
         return (
-            <div className="app-layout">
-                {/* Giữ nguyên thanh điều hướng chính khi tải báo cáo gặp lỗi */}
-                <SidebarNav />
-                <div className="diag-state-page">
-                    <div className="diag-state-card">
-                        <div className="diag-state-card__icon">
-                            <AlertTriangle size={36} color="#dc2626" />
-                        </div>
-                        <h2 className="diag-state-card__title">Không thể tải dữ liệu báo cáo</h2>
-                        <p className="diag-state-card__desc">{error || 'Không tìm thấy kết quả bài thi.'}</p>
-                        <div className="diag-state-card__actions">
-                            <button
-                                type="button"
-                                className="diag-action-btn is-submit"
-                                onClick={() => void fetchResult()}
-                            >
-                                <RotateCcw size={16} />
-                                <span>Tải lại dữ liệu báo cáo</span>
-                            </button>
-                            <Link to="/dashboard" className="diag-action-btn is-outline">
-                                Quay về trang chủ
-                            </Link>
-                        </div>
+            <div className="diag-state-page">
+                <div className="diag-state-card">
+                    <div className="diag-state-card__icon">
+                        <AlertTriangle size={36} color="#dc2626" />
+                    </div>
+                    <h2 className="diag-state-card__title">Không thể tải dữ liệu báo cáo</h2>
+                    <p className="diag-state-card__desc">{error || 'Không tìm thấy kết quả bài thi.'}</p>
+                    <div className="diag-state-card__actions">
+                        <button
+                            type="button"
+                            className="diag-action-btn is-submit"
+                            onClick={() => void fetchResult()}
+                        >
+                            <RotateCcw size={16} />
+                            <span>Tải lại dữ liệu báo cáo</span>
+                        </button>
+                        <Link to="/dashboard" className="diag-action-btn is-outline">
+                            Quay về trang chủ
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -234,10 +221,7 @@ export default function DiagnosticResultPage() {
             : 0;
 
     return (
-        <div className="app-layout">
-            {/* Thanh điều hướng ngang cố định phía trên dùng chung toàn ứng dụng */}
-            <SidebarNav />
-
+        <>
             <div className="diag-result-page">
                 <section className="diag-hero-banner">
                     <div className="diag-hero-banner__container">
@@ -497,6 +481,6 @@ export default function DiagnosticResultPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }

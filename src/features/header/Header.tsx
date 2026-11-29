@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { UserRole } from '@/features/auth/types/authTypes';
-import '../roadmap.css';
+import './header.css';
 
 const ROLE_LABELS: Record<UserRole, string> = {
     STUDENT: 'Học viên LEBY',
@@ -21,17 +21,15 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 /**
- * Thanh điều hướng ngang trên đầu (Top Navigation Bar) cho không gian học tập của người dùng (Học viên).
- * Giữ tên export `SidebarNav` để tương thích ngược 100% với tất cả các trang (Dashboard, Roadmap, Profile, ModuleTest)
- * mà không cần sửa đổi các file thuộc phạm vi đồng đội.
+ * Thanh điều hướng ngang toàn cục trên đầu (Top Navigation Bar) cho không gian học viên.
  *
  * Cấu trúc:
  * - Trái: Logo thương hiệu LEBY
- * - Giữa: Các mục tác vụ học tập nằm ngang (Tổng quan, Lộ trình học, Phòng thi, Kết quả)
+ * - Giữa: Các mục tác vụ học tập nằm ngang (Tổng quan, Lộ trình học, Phòng thi)
  * - Phải: Dropdown tài khoản có lối tắt Cổng Quản trị (nếu là ADMIN/TEACHER) và nút Đăng xuất (UC03)
  * - Di động (<= 900px): Giữ Topbar gọn (Logo + Avatar/Đăng xuất) kết hợp thanh điều hướng dưới đáy
  */
-export function SidebarNav() {
+export function Header() {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout } = useAuth();
@@ -102,7 +100,7 @@ export function SidebarNav() {
 
     // Xác định mục menu đang active theo URL hiện tại.
     // Lưu ý: isRoadmapActive loại trừ '/test' và '/result' để khi học viên xem kết quả thi vượt ải
-    // (/modules/:id/test/result) thì mục "Kết quả" được highlight thay vì trùng với "Lộ trình học".
+    // (/modules/:id/test/result) không bị highlight trùng với "Lộ trình học".
     const isDashboardActive = location.pathname === '/home' || location.pathname === '/dashboard';
     const isRoadmapActive =
         (location.pathname.startsWith('/learning-path') || location.pathname.startsWith('/modules')) &&

@@ -13,7 +13,6 @@ import {
     Sparkles,
     Target,
 } from 'lucide-react';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { BeforeAfterRadar } from '../components/BeforeAfterRadar';
 import { MockExamPartCard } from '../components/MockExamPartCard';
 import { useMockExamReport } from '../hooks/useMockExamReport';
@@ -38,49 +37,43 @@ export default function MockExamReportPage() {
     // Màn hình chờ tải dữ liệu báo cáo kết quả
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="mock-page-main">
-                    <div className="diag-state-page" style={{ minHeight: '60vh' }}>
-                        <div className="diag-spinner" />
-                        <p>Đang tổng hợp kết quả quy đổi ETS và báo cáo năng lực...</p>
-                    </div>
-                </main>
-            </div>
+            <main className="mock-page-main">
+                <div className="diag-state-page" style={{ minHeight: '60vh' }}>
+                    <div className="diag-spinner" />
+                    <p>Đang tổng hợp kết quả quy đổi ETS và báo cáo năng lực...</p>
+                </div>
+            </main>
         );
     }
 
     // Màn hình lỗi khi không tải được báo cáo lượt thi
     if (errorMessage || !report) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="mock-page-main">
-                    <div className="mock-section-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-                        <AlertTriangle size={34} color="#dc2626" style={{ marginBottom: 12 }} />
-                        <h2 style={{ margin: '0 0 8px', color: '#0f172a' }}>
-                            Không thể tải báo cáo kết quả
-                        </h2>
-                        <p style={{ margin: '0 0 20px', color: '#64748b' }}>
-                            {errorMessage ?? 'Không tìm thấy dữ liệu chấm điểm cho lượt thi thử này.'}
-                        </p>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-                            <Link to="/mock-exam" className="mock-btn-secondary">
-                                <ArrowLeft size={16} />
-                                <span>Về sảnh đề thi ETS</span>
-                            </Link>
-                            <button
-                                type="button"
-                                className="mock-btn-primary"
-                                onClick={() => void retryLoad()}
-                            >
-                                <RefreshCw size={16} />
-                                <span>Thử lại</span>
-                            </button>
-                        </div>
+            <main className="mock-page-main">
+                <div className="mock-section-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+                    <AlertTriangle size={34} color="#dc2626" style={{ marginBottom: 12 }} />
+                    <h2 style={{ margin: '0 0 8px', color: '#0f172a' }}>
+                        Không thể tải báo cáo kết quả
+                    </h2>
+                    <p style={{ margin: '0 0 20px', color: '#64748b' }}>
+                        {errorMessage ?? 'Không tìm thấy dữ liệu chấm điểm cho lượt thi thử này.'}
+                    </p>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
+                        <Link to="/mock-exam" className="mock-btn-secondary">
+                            <ArrowLeft size={16} />
+                            <span>Về sảnh đề thi ETS</span>
+                        </Link>
+                        <button
+                            type="button"
+                            className="mock-btn-primary"
+                            onClick={() => void retryLoad()}
+                        >
+                            <RefreshCw size={16} />
+                            <span>Thử lại</span>
+                        </button>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -101,10 +94,7 @@ export default function MockExamReportPage() {
         : report.partResults;
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <main className="mock-page-main">
+        <main className="mock-page-main">
                 {/* 1. Banner kết luận tổng quan & nhóm nút hành động */}
                 <section className={`mock-verdict-banner ${verdictClass}`}>
                     <div className="mock-verdict-banner__body">
@@ -316,6 +306,5 @@ export default function MockExamReportPage() {
                     </div>
                 </section>
             </main>
-        </div>
     );
 }

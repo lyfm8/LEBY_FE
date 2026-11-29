@@ -8,7 +8,6 @@ import {
     Target,
     Trophy,
 } from 'lucide-react';
-import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { useDashboard } from '../hooks/useDashboard';
 import { DashboardSkeleton } from '../components/DashboardSkeleton';
 import { DashboardOnboardingCard } from '../components/DashboardOnboardingCard';
@@ -51,11 +50,8 @@ export default function DashboardPage() {
     // Trạng thái 1 (Loading): Hiển thị Skeleton mô phỏng chính xác bố cục Dashboard thật
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <div className="app-main-viewport db-viewport">
-                    <DashboardSkeleton />
-                </div>
+            <div className="app-main-viewport db-viewport">
+                <DashboardSkeleton />
             </div>
         );
     }
@@ -65,37 +61,34 @@ export default function DashboardPage() {
         // Kiểm tra trường hợp phiên đăng nhập hết hạn để đổi nút sang Đăng nhập lại
         const isUnauthorized = errorType === 'UNAUTHORIZED';
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="app-main-viewport db-viewport">
-                    <div className="db-container">
-                        <div className="db-error-card" role="alert">
-                            <AlertCircle size={44} className="db-error-card__icon" />
-                            <h2 className="db-error-card__title">
-                                {isUnauthorized
-                                    ? 'Phiên làm việc đã hết hạn'
-                                    : 'Không thể tải dữ liệu bảng điều khiển'}
-                            </h2>
-                            <p className="db-error-card__desc">
-                                {error || 'Hệ thống tạm thời gặp sự cố kết nối. Vui lòng thử tải lại trang.'}
-                            </p>
-                            <div className="db-error-card__actions">
-                                {isUnauthorized ? (
-                                    <Link to="/login" className="db-btn-primary">
-                                        <LogIn size={16} />
-                                        <span>Đăng nhập lại</span>
-                                    </Link>
-                                ) : (
-                                    <button type="button" className="db-btn-primary" onClick={() => void refetch()}>
-                                        <RefreshCw size={16} />
-                                        <span>Tải lại trang</span>
-                                    </button>
-                                )}
-                            </div>
+            <main className="app-main-viewport db-viewport">
+                <div className="db-container">
+                    <div className="db-error-card" role="alert">
+                        <AlertCircle size={44} className="db-error-card__icon" />
+                        <h2 className="db-error-card__title">
+                            {isUnauthorized
+                                ? 'Phiên làm việc đã hết hạn'
+                                : 'Không thể tải dữ liệu bảng điều khiển'}
+                        </h2>
+                        <p className="db-error-card__desc">
+                            {error || 'Hệ thống tạm thời gặp sự cố kết nối. Vui lòng thử tải lại trang.'}
+                        </p>
+                        <div className="db-error-card__actions">
+                            {isUnauthorized ? (
+                                <Link to="/login" className="db-btn-primary">
+                                    <LogIn size={16} />
+                                    <span>Đăng nhập lại</span>
+                                </Link>
+                            ) : (
+                                <button type="button" className="db-btn-primary" onClick={() => void refetch()}>
+                                    <RefreshCw size={16} />
+                                    <span>Tải lại trang</span>
+                                </button>
+                            )}
                         </div>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -106,19 +99,16 @@ export default function DashboardPage() {
         data.dashboardState === 'SYNCING_ROADMAP'
     ) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <div className="app-main-viewport db-viewport">
-                    <main className="db-container">
-                        <DashboardOnboardingCard
-                            state={data.dashboardState}
-                            fullName={data.user.fullName}
-                            targetScore={data.user.targetScore}
-                            hasInProgressDiagnostic={data.diagnostic.hasInProgressDiagnostic}
-                            onRefresh={() => void refetch()}
-                        />
-                    </main>
-                </div>
+            <div className="app-main-viewport db-viewport">
+                <main className="db-container">
+                    <DashboardOnboardingCard
+                        state={data.dashboardState}
+                        fullName={data.user.fullName}
+                        targetScore={data.user.targetScore}
+                        hasInProgressDiagnostic={data.diagnostic.hasInProgressDiagnostic}
+                        onRefresh={() => void refetch()}
+                    />
+                </main>
             </div>
         );
     }
@@ -153,10 +143,7 @@ export default function DashboardPage() {
             : 'Tích lũy từ bài giảng Video & bài thi';
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <div className="app-main-viewport db-viewport">
+        <div className="app-main-viewport db-viewport">
                 <main className="db-container">
                     {/* Banner chúc mừng khi học viên đã hoàn thành 100% lộ trình học -> mời thi thử 200 câu */}
                     {isCompletedRoadmap && (
@@ -246,6 +233,5 @@ export default function DashboardPage() {
                     </div>
                 </main>
             </div>
-        </div>
     );
 }
