@@ -104,7 +104,6 @@ export default function DashboardPage() {
                     <DashboardOnboardingCard
                         state={data.dashboardState}
                         fullName={data.user.fullName}
-                        targetScore={data.user.targetScore}
                         hasInProgressDiagnostic={data.diagnostic.hasInProgressDiagnostic}
                         onRefresh={() => void refetch()}
                     />

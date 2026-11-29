@@ -27,6 +27,36 @@ export interface DiagnosticQuestion {
     options: DiagnosticOption[];
 }
 
+/** Bản nháp đáp án và cờ đánh dấu của một câu hỏi đã lưu trên máy chủ (BR12). */
+export interface DiagnosticDraftAnswer {
+    // ID định danh câu hỏi trong đề thi chẩn đoán
+    questionId: number;
+    // Số thứ tự hiển thị của câu hỏi trong đề thi
+    orderNo: number;
+    // Ký hiệu đáp án học viên đã chọn (A, B, C, D hoặc null nếu bỏ chọn)
+    selectedOption: OptionKey | null;
+    // Trạng thái gắn cờ đánh dấu cần xem lại của câu hỏi
+    isFlagged: boolean;
+}
+
+/** Một phần tử đáp án nháp gửi lên API lưu nháp tức thì (BR12). */
+export interface SaveDiagnosticDraftItem {
+    // ID câu hỏi cần cập nhật bản nháp
+    questionId: number;
+    // Ký hiệu đáp án A/B/C/D hoặc chuỗi rỗng khi học viên bỏ chọn
+    selectedOption: OptionKey | '';
+    // Trạng thái gắn cờ đánh dấu xem lại
+    isFlagged: boolean;
+}
+
+/** Payload đồng bộ bản nháp đáp án và cờ đánh dấu lên Backend. */
+export interface SaveDiagnosticDraftRequest {
+    // ID lượt thi chẩn đoán đang diễn ra
+    attemptId: number;
+    // Danh sách đáp án và cờ thay đổi cần lưu nháp lên máy chủ
+    answers: SaveDiagnosticDraftItem[];
+}
+
 /** Dữ liệu phòng thi chẩn đoán trả về từ Backend (UC06). */
 export interface DiagnosticTest {
     testId: number;
@@ -39,6 +69,8 @@ export interface DiagnosticTest {
     remainingSeconds?: number;
     totalQuestions: number;
     questions: DiagnosticQuestion[];
+    // Danh sách đáp án nháp và cờ đã lưu trên máy chủ để khôi phục phiên thi
+    draftAnswers?: DiagnosticDraftAnswer[];
 }
 
 /** Payload yêu cầu bắt đầu lượt thi chẩn đoán. */

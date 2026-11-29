@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import {
     ArrowRight,
     BookOpen,
-    ClipboardCheck,
     Compass,
     RefreshCw,
     Target,
@@ -13,7 +12,6 @@ import type { DashboardState } from '../types/dashboardTypes';
 interface DashboardOnboardingCardProps {
     state: Extract<DashboardState, 'NEED_TARGET' | 'NEED_DIAGNOSTIC' | 'SYNCING_ROADMAP'>;
     fullName: string;
-    targetScore: number | null;
     hasInProgressDiagnostic: boolean;
     onRefresh: () => void;
 }
@@ -27,7 +25,6 @@ interface DashboardOnboardingCardProps {
 export function DashboardOnboardingCard({
     state,
     fullName,
-    targetScore,
     hasInProgressDiagnostic,
     onRefresh,
 }: DashboardOnboardingCardProps) {
@@ -96,22 +93,10 @@ export function DashboardOnboardingCard({
     if (state === 'NEED_DIAGNOSTIC') {
         return (
             <section className="db-onboarding-card">
-                {/* Biểu tượng phòng thi chẩn đoán */}
-                <div className="db-onboarding-card__icon is-diagnostic">
-                    <ClipboardCheck size={32} />
-                </div>
-
-                {/* Nhãn hiển thị mốc mục tiêu đã chọn để xác nhận ngữ cảnh */}
-                {targetScore !== null && (
-                    <span className="db-onboarding-card__pill">
-                        Mục tiêu đã chọn: {targetScore} TOEIC
-                    </span>
-                )}
-
                 {/* Tiêu đề nhắc nhở nổi bật mời làm bài đánh giá đầu vào */}
                 <h1 className="db-onboarding-card__title">
                     {hasInProgressDiagnostic
-                        ? 'Bạn đang có bài thi chẩn đoán làm dở'
+                        ? 'Bạn đang có bài thi chẩn đoán chưa hoàn thành'
                         : 'Hoàn thành bài thi chẩn đoán để nhận lộ trình riêng'}
                 </h1>
 
@@ -124,12 +109,10 @@ export function DashboardOnboardingCard({
                 {/* Cụm nút hành động chính dẫn thẳng vào phòng thi chẩn đoán */}
                 <div className="db-onboarding-card__actions">
                     <Link to="/diagnostic/room" className="db-btn-primary">
-                        <ClipboardCheck size={17} />
-                        <span>{hasInProgressDiagnostic ? 'Tiếp tục bài thi chẩn đoán' : 'Vào phòng thi ngay'}</span>
+                        <span>{hasInProgressDiagnostic ? 'Tiếp tục bài thi chẩn đoán' : 'Bắt đầu bài thi chẩn đoán'}</span>
                         <ArrowRight size={16} />
                     </Link>
                     <Link to="/target-selection" className="db-btn-secondary">
-                        <Target size={16} />
                         <span>Điều chỉnh mục tiêu</span>
                     </Link>
                 </div>

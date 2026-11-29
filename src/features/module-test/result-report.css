@@ -397,13 +397,6 @@
     color: #0f172a;
 }
 
-.latest-tag {
-    color: #0284c7;
-    font-weight: 600;
-    font-size: 0.8rem;
-    margin-left: 4px;
-}
-
 .score-cell--pass {
     color: #10b981;
     font-weight: 700;
@@ -496,9 +489,6 @@
     display: inline-flex;
     align-items: center;
     padding: 10px 16px;
-    border-radius: 10px;
-    background-color: #fff7ed;
-    border: 1px solid #fed7aa;
     font-size: 0.9rem;
     font-weight: 600;
     color: #c2410c;
