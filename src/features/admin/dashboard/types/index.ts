@@ -58,4 +58,4 @@ export interface DashboardSummary {
   recentActivities: RecentActivity[];
 }
 
-export type TimeRangeFilter = 'all' | 'this_month' | '30d' | '7d';
+export type TimeRangeFilter = 'all' | '30d' | '7d';

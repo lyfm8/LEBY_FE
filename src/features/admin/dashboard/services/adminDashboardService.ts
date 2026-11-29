@@ -10,7 +10,7 @@ export const adminDashboardService = {
   /**
    * Lấy tổng quan dữ liệu hệ thống hiển thị trên Admin Dashboard theo bộ lọc thời gian.
    *
-   * @param {TimeRangeFilter} timeRange - Mốc thời gian lọc ('all' | 'this_month' | '30d' | '7d')
+   * @param {TimeRangeFilter} timeRange - Mốc thời gian lọc ('all' | '30d' | '7d')
    * @returns {Promise<ApiResponse<DashboardSummary>>} Object chứa các khối dữ liệu thống kê tổng hợp.
    */
   getSummary(timeRange: TimeRangeFilter = 'all'): Promise<ApiResponse<DashboardSummary>> {
