@@ -73,15 +73,12 @@ export default function MockExamListPage() {
                 {listData.activeAttemptId && (
                     <section className="mock-resume-banner" role="region" aria-label="Tiếp tục bài thi">
                         <div className="mock-resume-banner__info">
-                            <Clock size={22} color="#ea580c" />
                             <div>
                                 <h2 className="mock-resume-banner__title">
                                     Bạn đang có phiên làm bài chưa hoàn tất
                                 </h2>
                                 <p className="mock-resume-banner__desc">
-                                    Bộ đề: <strong>{listData.activeTestTitle ?? 'Đề thi thử ETS'}</strong> —
-                                    đáp án và đồng hồ đã được bảo lưu an toàn.
-                                </p>
+                                    Bộ đề: <strong>{listData.activeTestTitle ?? 'Đề thi thử ETS'}</strong></p>
                             </div>
                         </div>
                         <button

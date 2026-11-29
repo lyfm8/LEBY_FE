@@ -110,7 +110,7 @@ export default function TargetSelectionPage() {
             return;
         }
 
-        // Lần đầu thiết lập mục tiêu: gửi thẳng API và điều hướng sang bài thi chẩn đoán
+        // Lần đầu thiết lập mục tiêu: gửi thẳng API và điều hướng về màn hình chờ trước khi vào bài thi chẩn đoán
         void submitTargetSelection(selectedId);
     }
 
@@ -144,7 +144,8 @@ export default function TargetSelectionPage() {
                 if (res.data.redirectAction === 'GO_LEARNING_PATH') {
                     navigate('/learning-path', { replace: true });
                 } else {
-                    navigate('/diagnostic/room', { replace: true });
+                    // Đưa học viên về Dashboard hiển thị thẻ mời làm bài chẩn đoán thay vì mở thẳng phòng thi
+                    navigate('/dashboard', { replace: true });
                 }
             } else {
                 sessionStorage.removeItem(PENDING_TARGET_STORAGE_KEY);

@@ -140,26 +140,9 @@
     color: #ea580c;
 }
 
-.db-onboarding-card__icon.is-diagnostic {
-    background: #eff6ff;
-    color: #0284c7;
-}
-
 .db-onboarding-card__icon.is-syncing {
     background: #ecfdf5;
     color: #059669;
-}
-
-.db-onboarding-card__pill {
-    display: inline-block;
-    padding: 5px 14px;
-    margin-bottom: 14px;
-    border-radius: 9999px;
-    background: #fff7ed;
-    color: #c2410c;
-    border: 1px solid #fed7aa;
-    font-size: 13px;
-    font-weight: 700;
 }
 
 .db-onboarding-steps {
