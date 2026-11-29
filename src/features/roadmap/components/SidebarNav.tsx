@@ -197,9 +197,6 @@ export function SidebarNav() {
                                         </span>
                                         <span className="app-topbar__nav-subbody">
                                             <span className="app-topbar__nav-subtitle">Thi chẩn đoán đầu vào</span>
-                                            <span className="app-topbar__nav-subdesc">
-                                                Đánh giá năng lực 7 Part (48 câu)
-                                            </span>
                                         </span>
                                     </Link>
 
@@ -213,9 +210,6 @@ export function SidebarNav() {
                                         </span>
                                         <span className="app-topbar__nav-subbody">
                                             <span className="app-topbar__nav-subtitle">Đề thi thật ETS</span>
-                                            <span className="app-topbar__nav-subdesc">
-                                                Đề luyện tập &amp; Thi đầu ra (200 câu)
-                                            </span>
                                         </span>
                                     </Link>
                                 </div>
