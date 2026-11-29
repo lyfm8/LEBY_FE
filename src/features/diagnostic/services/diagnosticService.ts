@@ -4,6 +4,7 @@ import type { ApiResponse } from '@/core/api/apiResponse';
 import type {
     DiagnosticTest,
     DiagnosticReviewData,
+    SaveDiagnosticDraftRequest,
     StartDiagnosticRequest,
     StartDiagnosticResponse,
     SubmitDiagnosticRequest,
@@ -45,6 +46,14 @@ export const diagnosticService = {
         return apiClient.get<ApiResponse<DiagnosticTest>>(
             `/api/users/diagnostic/exam/${attemptId}`
         );
+    },
+
+    /**
+     * Lưu nháp tức thì đáp án đã chọn và cờ đánh dấu lên Backend để chống mất dữ liệu (UC06 - BR12).
+     */
+    async saveDraftAnswers(payload: SaveDiagnosticDraftRequest): Promise<ApiResponse<void>> {
+        // Gửi yêu cầu PUT cập nhật bản ghi nháp vào bảng diagnostic_answers cho phiên đang thi
+        return apiClient.put<ApiResponse<void>>('/api/users/diagnostic/answers/draft', payload);
     },
 
     /**

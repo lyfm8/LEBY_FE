@@ -2,11 +2,13 @@ import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
 import { diagnosticService } from '../services/diagnosticService';
 import type {
     DiagnosticExamStep,
     DiagnosticTest,
     OptionKey,
+    SaveDiagnosticDraftItem,
     SubmitDiagnosticRequest,
 } from '../types/diagnosticTypes';
 import {
@@ -16,6 +18,7 @@ import {
     clearDiagnosticDraft,
     clearPendingSubmit,
     getListeningAudioKeys,
+    parseDiagnosticOptionKey,
     readDiagnosticDraft,
     readPendingSubmit,
     writeDiagnosticDraft,
@@ -31,6 +34,8 @@ export type RoomBlockState =
 
 // Chu kỳ đồng bộ thời gian còn lại từ phòng thi lên máy chủ (5 giây / lần)
 const TIMER_SYNC_INTERVAL_MS = 5000;
+// Số lượng câu hỏi tối đa mỗi đợt khi đồng bộ bù bản nháp offline (nằm dưới giới hạn 250 của BE)
+const DRAFT_SYNC_BATCH_SIZE = 200;
 // Khóa đồng bộ khởi tạo phiên thi tránh gọi /start 2 lần khi React StrictMode mount kép
 let inFlightRoomInit: Promise<DiagnosticTest> | null = null;
 
@@ -87,6 +92,26 @@ export function useDiagnosticRoom() {
 
     // Ref giữ số giây còn lại mới nhất để đồng bộ tức thì khi pause/thoát mà không gây re-render thừa
     const remainingSecondsRef = useRef<number>(45 * 60);
+    // Ref giữ attemptId hiện tại phục vụ đồng bộ timer khi unmount SPA hoặc ẩn tab
+    const attemptIdRef = useRef<number | null>(null);
+    // Ref đánh dấu lượt thi đã nộp thành công để chặn cleanup unmount bắn request timer/sync thừa gây lỗi 409
+    const isSubmittedRef = useRef<boolean>(false);
+    // Ref đánh dấu đang có thay đổi đáp án/cờ khi mất mạng cần đồng bộ bù ngay lúc kết nối lại
+    const hasOfflineDirtyDraftRef = useRef<boolean>(false);
+    // Ref giữ thông tin đề thi hiện tại để listener online đọc được dữ liệu mới nhất
+    const testRef = useRef<DiagnosticTest | null>(null);
+    // Ref giữ bản đồ đáp án mới nhất phục vụ đồng bộ bù khi có mạng lại và tránh stale closure
+    const answersRef = useRef<Record<number, OptionKey | null>>({});
+    // Ref giữ tập cờ đánh dấu mới nhất phục vụ đồng bộ bù và lưu tức thì
+    const flaggedRef = useRef<Set<number>>(new Set());
+    // Ref giữ danh sách audio đã nghe mới nhất phục vụ ghi nhanh localStorage khi rời trang
+    const playedAudiosRef = useRef<Set<string>>(new Set());
+    // Ref giữ chỉ số bước hiện tại mới nhất phục vụ ghi nhanh localStorage khi rời trang
+    const currentStepIndexRef = useRef<number>(0);
+    // Ref giữ userId mới nhất phục vụ thao tác dọn/ghi localStorage theo tài khoản
+    const userIdRef = useRef<number | undefined>(user?.id);
+    // Cập nhật userIdRef ngay khi thông tin tài khoản từ AuthContext thay đổi
+    userIdRef.current = user?.id;
 
     // Tính toán danh sách màn hình câu đơn / chùm câu từ danh sách câu hỏi gốc
     const steps: DiagnosticExamStep[] = useMemo(
@@ -131,26 +156,85 @@ export function useDiagnosticRoom() {
     // Khóa mọi thao tác khi đang tạm dừng hoặc đang gửi bài
     const isInteractionLocked = isPaused || isSubmitting || isAutoSubmitting;
 
-    // Hàm nạp dữ liệu phòng thi vào state kèm khôi phục bản nháp localStorage
+    // Đồng bộ bù toàn bộ đáp án và cờ hiện tại lên Backend khi có mạng trở lại sau lúc offline
+    const syncPendingOfflineDraft = useCallback(async () => {
+        // Lấy thông tin đề thi hiện tại từ ref để tránh lệ thuộc closure cũ
+        const activeTest = testRef.current;
+        // Dừng ngay nếu chưa có đề, đã nộp bài, không có thay đổi offline hoặc trình duyệt vẫn đang mất mạng
+        if (!activeTest || isSubmittedRef.current || !hasOfflineDirtyDraftRef.current || !navigator.onLine) {
+            return;
+        }
+
+        // Chuyển toàn bộ trạng thái đáp án và cờ hiện tại thành danh sách payload chuẩn BE (bao gồm cả câu vừa bỏ cờ)
+        const allDraftItems: SaveDiagnosticDraftItem[] = activeTest.questions.map((q) => ({
+            // ID câu hỏi cần đồng bộ
+            questionId: q.questionId,
+            // Đáp án chọn hiện tại hoặc chuỗi rỗng nếu bỏ chọn
+            selectedOption: answersRef.current[q.orderNo] ?? '',
+            // Trạng thái gắn cờ hiện tại trên trình duyệt
+            isFlagged: flaggedRef.current.has(q.orderNo),
+        }));
+
+        // Nếu đề không có câu hỏi nào thì xóa cờ dirty và kết thúc
+        if (allDraftItems.length === 0) {
+            hasOfflineDirtyDraftRef.current = false;
+            return;
+        }
+
+        try {
+            // Chia từng đợt tối đa DRAFT_SYNC_BATCH_SIZE câu để tuân thủ giới hạn payload chống DoS trên BE
+            for (let idx = 0; idx < allDraftItems.length; idx += DRAFT_SYNC_BATCH_SIZE) {
+                // Cắt lát mảng đáp án nháp cho đợt hiện tại
+                const batch = allDraftItems.slice(idx, idx + DRAFT_SYNC_BATCH_SIZE);
+                // Gửi tuần tự lên API lưu nháp của phòng thi chẩn đoán
+                await diagnosticService.saveDraftAnswers({
+                    attemptId: activeTest.attemptId,
+                    answers: batch,
+                });
+            }
+            // Xác nhận đã đồng bộ xong toàn bộ dữ liệu offline và tắt cảnh báo mất mạng
+            hasOfflineDirtyDraftRef.current = false;
+            setIsOffline(false);
+        } catch (err: unknown) {
+            // Chuẩn hóa lỗi để phân biệt rớt mạng với lỗi nghiệp vụ khác
+            const parsed = parseExamApiError(err, '');
+            // Nếu vẫn lỗi mạng thì giữ nguyên cờ dirty và bật banner offline để lần sau thử lại
+            if (parsed.isNetworkError) {
+                hasOfflineDirtyDraftRef.current = true;
+                setIsOffline(true);
+            }
+        }
+    }, []);
+
+    // Hàm nạp dữ liệu phòng thi vào state kèm hợp nhất bản nháp server và localStorage
     const applyLoadedRoom = useCallback(
-        (roomData: DiagnosticTest, resetDraft = false) => {
+        (roomData: DiagnosticTest, resetDraft = false, activeUserId?: number) => {
+            // Xác định userId hiệu lực để cô lập khóa lưu nháp localStorage
+            const effectiveUserId = activeUserId ?? userIdRef.current;
             // Tính danh sách bước tạm để giới hạn chỉ số stepIndex hợp lệ khi khôi phục
             const loadedSteps = buildExamSteps(roomData.questions);
-            // Tính thời gian còn lại ưu tiên từ server
-            const serverRemaining =
-                roomData.remainingSeconds !== undefined
-                    ? roomData.remainingSeconds
-                    : roomData.durationMinutes * 60;
+            // Tính số giây còn lại từ máy chủ làm mốc cơ sở
+            const serverRemaining = Math.max(
+                0,
+                Math.floor(
+                    roomData.remainingSeconds !== undefined
+                        ? roomData.remainingSeconds
+                        : roomData.durationMinutes * 60
+                )
+            );
+
+            // Ghi nhận attemptId vào ref và đặt lại các cờ phiên thi mới/khôi phục
+            attemptIdRef.current = roomData.attemptId;
+            isSubmittedRef.current = false;
+            hasOfflineDirtyDraftRef.current = false;
+            testRef.current = roomData;
+
             // Cập nhật thông tin đề thi vào state
             setTest(roomData);
             // Xóa trạng thái chặn nếu có trước đó
             setBlockState(null);
             // Xóa thông báo lỗi cũ
             setSubmitError('');
-            // Gán thời gian đếm ngược ban đầu cho Header
-            setInitialSeconds(serverRemaining);
-            // Đồng bộ ngay vào ref giữ thời gian còn lại
-            remainingSecondsRef.current = serverRemaining;
             // Đảm bảo phòng thi ở trạng thái đang chạy
             setIsPaused(false);
             // Reset trạng thái bắt đầu audio khi tải phòng mới
@@ -159,7 +243,15 @@ export function useDiagnosticRoom() {
             // Nếu yêu cầu làm mới nháp hoàn toàn (khi học viên bấm Làm lại bài thi)
             if (resetDraft) {
                 // Xóa nháp cũ của lượt thi mới nếu vô tình tồn tại
-                clearDiagnosticDraft(roomData.attemptId);
+                clearDiagnosticDraft(effectiveUserId, roomData.attemptId);
+                // Đồng bộ các ref trạng thái về rỗng
+                answersRef.current = {};
+                flaggedRef.current = new Set();
+                playedAudiosRef.current = new Set();
+                currentStepIndexRef.current = 0;
+                // Gán thời gian đếm ngược ban đầu cho Header và ref
+                remainingSecondsRef.current = serverRemaining;
+                setInitialSeconds(serverRemaining);
                 // Đưa về bước câu hỏi đầu tiên
                 setCurrentStepIndex(0);
                 // Xóa chọn câu focus
@@ -174,33 +266,85 @@ export function useDiagnosticRoom() {
                 return;
             }
 
-            // Đọc lại bản nháp đã lưu cục bộ (BR12)
-            const draft = readDiagnosticDraft(roomData.attemptId);
-            // Nếu có bản nháp hợp lệ thì khôi phục lại toàn bộ tiến độ
-            if (draft) {
-                // Khôi phục đáp án đã chọn
-                setAnswers(draft.answers || {});
-                // Khôi phục các câu đã gắn cờ
-                setFlagged(new Set(draft.flagged || []));
-                // Khôi phục các audio đã phát xong
-                setPlayedAudios(new Set(draft.playedAudios || []));
-                // Giới hạn stepIndex nằm trong biên mảng steps hiện tại
-                const savedStep =
-                    typeof draft.currentStepIndex === 'number' && loadedSteps.length > 0
-                        ? Math.max(0, Math.min(loadedSteps.length - 1, draft.currentStepIndex))
-                        : 0;
-                // Khôi phục đúng màn hình câu hỏi đang làm trước khi F5/crash
-                setCurrentStepIndex(savedStep);
-            } else {
-                // Khởi tạo trạng thái sạch cho lượt thi mới hoàn toàn
-                setCurrentStepIndex(0);
-                setFocusedOrderNo(null);
-                setAnswers({});
-                setFlagged(new Set());
-                setPlayedAudios(new Set());
+            // Đọc bản nháp đáp án và cờ đánh dấu đã lưu trên máy chủ
+            const serverAnswers: Record<number, OptionKey | null> = {};
+            const serverFlagged = new Set<number>();
+            // Duyệt từng dòng draftAnswers trả về từ API /resume hoặc /exam
+            for (const draftItem of roomData.draftAnswers ?? []) {
+                // Giải mã an toàn OptionKey A/B/C/D từ dữ liệu máy chủ
+                const parsedOpt = parseDiagnosticOptionKey(draftItem.selectedOption);
+                // Lưu đáp án nếu hợp lệ
+                if (parsedOpt) {
+                    serverAnswers[draftItem.orderNo] = parsedOpt;
+                }
+                // Ghi nhận cờ đánh dấu nếu đang bật trên server
+                if (draftItem.isFlagged) {
+                    serverFlagged.add(draftItem.orderNo);
+                }
+            }
+
+            // Đọc lại bản nháp đã lưu cục bộ trên trình duyệt theo userId + attemptId (BR12)
+            const localDraft = readDiagnosticDraft(effectiveUserId, roomData.attemptId);
+            // Hợp nhất đáp án giữa máy chủ và bản nháp cục bộ (ưu tiên giá trị mới nhất trên trình duyệt hiện tại)
+            const mergedAnswers: Record<number, OptionKey | null> = {
+                ...serverAnswers,
+                ...(localDraft?.answers ?? {}),
+            };
+            // Nếu đang có bản nháp cục bộ hợp lệ trên trình duyệt này thì ưu tiên cờ cục bộ để không hồi sinh cờ vừa bỏ lúc offline;
+            // nếu chưa có bản nháp cục bộ (vd mở trình duyệt mới) thì khôi phục theo cờ máy chủ
+            const mergedFlagged = localDraft
+                ? new Set<number>(localDraft.flagged)
+                : serverFlagged;
+
+            // Tính toán số giây còn lại thận trọng (chọn giá trị nhỏ hơn giữa server và local để không gian lận thêm giờ)
+            const localRemaining =
+                localDraft?.secondsLeft !== undefined
+                    ? Math.max(0, Math.floor(localDraft.secondsLeft))
+                    : serverRemaining;
+            const resolvedRemaining = Math.min(serverRemaining, localRemaining);
+
+            // Khôi phục danh sách audio đã nghe xong hết 1 lượt
+            const mergedPlayedAudios = new Set<string>(localDraft?.playedAudios ?? []);
+            // Giới hạn stepIndex nằm trong biên mảng steps hiện tại
+            const savedStep =
+                typeof localDraft?.currentStepIndex === 'number' && loadedSteps.length > 0
+                    ? Math.max(0, Math.min(loadedSteps.length - 1, localDraft.currentStepIndex))
+                    : 0;
+
+            // Đồng bộ các ref với trạng thái hợp nhất trước khi cập nhật state React
+            remainingSecondsRef.current = resolvedRemaining;
+            answersRef.current = mergedAnswers;
+            flaggedRef.current = mergedFlagged;
+            playedAudiosRef.current = mergedPlayedAudios;
+            currentStepIndexRef.current = savedStep;
+
+            // Cập nhật state đồng hồ, đáp án, cờ, audio và bước đang làm
+            setInitialSeconds(resolvedRemaining);
+            setAnswers(mergedAnswers);
+            setFlagged(mergedFlagged);
+            setPlayedAudios(mergedPlayedAudios);
+            setCurrentStepIndex(savedStep);
+
+            // Nếu localDraft có thay đổi chưa kịp lên server (vd mất mạng rồi F5), đánh dấu dirty và sync bù nếu đang online
+            if (localDraft) {
+                // Kiểm tra xem có câu nào giữa bản hợp nhất và máy chủ đang lệch nhau không
+                const hasUnsyncedDiff = roomData.questions.some((q) => {
+                    const localOpt = mergedAnswers[q.orderNo] ?? null;
+                    const serverOpt = serverAnswers[q.orderNo] ?? null;
+                    const localFlag = mergedFlagged.has(q.orderNo);
+                    const serverFlag = serverFlagged.has(q.orderNo);
+                    return localOpt !== serverOpt || localFlag !== serverFlag;
+                });
+                // Nếu có chênh lệch dữ liệu cục bộ so với server thì kích hoạt luồng sync bù
+                if (hasUnsyncedDiff) {
+                    hasOfflineDirtyDraftRef.current = true;
+                    if (navigator.onLine) {
+                        void syncPendingOfflineDraft();
+                    }
+                }
             }
         },
-        []
+        [syncPendingOfflineDraft]
     );
 
     // Chuyển đổi mã lỗi từ Backend sang màn hình thông báo chặn thân thiện
@@ -265,12 +409,17 @@ export function useDiagnosticRoom() {
         }
     }, []);
 
-    // Lắng nghe trạng thái kết nối mạng (UC06 Ngoại lệ 5b)
+    // Lắng nghe trạng thái kết nối mạng (UC06 Ngoại lệ 5b) và tự đồng bộ bù khi có mạng lại
     useEffect(() => {
-        // Cập nhật trạng thái offline khi mất mạng
+        // Cập nhật trạng thái offline khi trình duyệt mất mạng
         const handleOffline = () => setIsOffline(true);
-        // Cập nhật trạng thái online khi có mạng trở lại
-        const handleOnline = () => setIsOffline(false);
+        // Cập nhật trạng thái online và đồng bộ bù toàn bộ đáp án/cờ khi có mạng trở lại
+        const handleOnline = () => {
+            // Tắt cảnh báo ngoại tuyến trên giao diện
+            setIsOffline(false);
+            // Đẩy đồng bộ bù các thay đổi đã thực hiện trong lúc mất mạng lên máy chủ
+            void syncPendingOfflineDraft();
+        };
         // Đăng ký sự kiện trên window
         window.addEventListener('offline', handleOffline);
         window.addEventListener('online', handleOnline);
@@ -279,7 +428,7 @@ export function useDiagnosticRoom() {
             window.removeEventListener('offline', handleOffline);
             window.removeEventListener('online', handleOnline);
         };
-    }, []);
+    }, [syncPendingOfflineDraft]);
 
     // Nạp phiên làm bài hiện tại hoặc khởi tạo mới khi vào phòng thi
     // Tách sẵn hai trường nguyên thủy từ user để dependency của effect ổn định và sạch cảnh báo hook
@@ -302,8 +451,11 @@ export function useDiagnosticRoom() {
                     const submitRes = await diagnosticService.submitTest(pending.request);
                     // Xóa payload tạm khi nộp thành công
                     clearPendingSubmit();
-                    // Xóa nháp của lượt đã nộp
-                    clearDiagnosticDraft(pending.request.attemptId);
+                    // Đánh dấu đã nộp bài thành công để tránh syncTimer khi unmount
+                    isSubmittedRef.current = true;
+                    hasOfflineDirtyDraftRef.current = false;
+                    // Xóa nháp của lượt đã nộp theo đúng userId
+                    clearDiagnosticDraft(userId, pending.request.attemptId);
                     // Điều hướng thẳng sang trang kết quả báo cáo
                     if (submitRes.success && submitRes.data) {
                         navigate(`/diagnostic/results/${submitRes.data.attemptId}`, { replace: true });
@@ -363,8 +515,8 @@ export function useDiagnosticRoom() {
                 const roomData = await inFlightRoomInit;
                 // Bỏ qua nếu component đã unmount
                 if (!isMounted) return;
-                // Áp dữ liệu phòng thi và khôi phục nháp vào state
-                applyLoadedRoom(roomData, false);
+                // Áp dữ liệu phòng thi và hợp nhất bản nháp vào state theo đúng userId hiện tại
+                applyLoadedRoom(roomData, false, userId);
             } catch (err: unknown) {
                 // Bỏ qua nếu component đã unmount
                 if (!isMounted) return;
@@ -386,54 +538,81 @@ export function useDiagnosticRoom() {
         };
     }, [userId, userTargetProfileId, navigate, applyLoadedRoom, applyErrorBlockState]);
 
-    // BR12: Lưu tự động đáp án, cờ, audio đã phát và vị trí màn hình vào localStorage
+    // BR12: Lưu tự động đáp án, cờ, audio đã phát, vị trí màn hình và số giây còn lại vào localStorage
     useEffect(() => {
-        // Chỉ lưu khi đã có thông tin lượt thi hợp lệ
-        if (!test) return;
-        // Ghi toàn bộ trạng thái làm bài hiện tại vào nháp
-        writeDiagnosticDraft(test.attemptId, {
+        // Cập nhật đồng bộ các ref phụ phục vụ thao tác lưu nhanh lúc ẩn tab/rời trang
+        playedAudiosRef.current = playedAudios;
+        currentStepIndexRef.current = currentStepIndex;
+        // Chỉ lưu khi đã có thông tin lượt thi hợp lệ và bài thi chưa được nộp
+        if (!test || isSubmittedRef.current) return;
+        // Ghi toàn bộ trạng thái làm bài hiện tại vào nháp cô lập theo userId + attemptId
+        writeDiagnosticDraft(userId, test.attemptId, {
             answers,
             flagged: Array.from(flagged),
             playedAudios: Array.from(playedAudios),
             currentStepIndex,
+            secondsLeft: Math.max(0, Math.floor(remainingSecondsRef.current)),
         });
-    }, [test, answers, flagged, playedAudios, currentStepIndex]);
+    }, [test, userId, answers, flagged, playedAudios, currentStepIndex]);
 
     // Đồng bộ định kỳ số giây còn lại lên server để ngưng đọng đồng hồ nếu crash/thoát ngang
     useEffect(() => {
-        // Không gửi heartbeat khi chưa có bài thi, đang tạm dừng hoặc đang nộp bài
-        if (!test || isPaused || isSubmitting || isAutoSubmitting) return;
+        // Không gửi heartbeat khi chưa có bài thi, đang tạm dừng, đang nộp bài hoặc đã nộp xong
+        if (!test || isPaused || isSubmitting || isAutoSubmitting || isSubmittedRef.current) return;
 
         // Cứ mỗi 5 giây gửi lại số giây còn lại mới nhất lên Backend
-        const intervalId = window.setInterval(() => {
-            // Bỏ qua nếu trình duyệt đang rớt mạng
-            if (!navigator.onLine) return;
-            // Gửi yêu cầu đồng bộ đồng hồ nhưng không chặn luồng làm bài nếu gặp lỗi tạm thời
-            void diagnosticService
-                .syncTimer({
+        const intervalId = window.setInterval(async () => {
+            // Bỏ qua nếu trình duyệt đang rớt mạng hoặc lượt thi vừa hoàn tất nộp bài
+            if (!navigator.onLine || isSubmittedRef.current) return;
+            try {
+                // Gửi yêu cầu đồng bộ đồng hồ lên Backend
+                await diagnosticService.syncTimer({
                     attemptId: test.attemptId,
                     remainingSeconds: Math.max(0, Math.floor(remainingSecondsRef.current)),
-                })
-                .catch(() => {
-                    // Lần sync tiếp theo sẽ cập nhật bù
                 });
+                // Xác nhận kết nối máy chủ thông suốt
+                setIsOffline(false);
+                // Nếu còn bản nháp dirty từ lúc rớt mạng trước đó thì đẩy đồng bộ bù luôn
+                if (hasOfflineDirtyDraftRef.current) {
+                    void syncPendingOfflineDraft();
+                }
+            } catch (err: unknown) {
+                // Phân loại lỗi từ Axios/Backend để phát hiện mất kết nối tới máy chủ
+                const parsed = parseExamApiError(err, '');
+                // Nếu là lỗi mạng thì bật cảnh báo ngoại tuyến trên giao diện
+                if (parsed.isNetworkError) {
+                    setIsOffline(true);
+                }
+            }
         }, TIMER_SYNC_INTERVAL_MS);
 
         // Xóa interval khi tạm dừng, nộp bài hoặc unmount
         return () => window.clearInterval(intervalId);
-    }, [test, isPaused, isSubmitting, isAutoSubmitting]);
+    }, [test, isPaused, isSubmitting, isAutoSubmitting, syncPendingOfflineDraft]);
 
-    // Đồng bộ ngay lập tức bằng keepalive khi học viên đóng tab, reload (F5) hoặc chuyển sang ứng dụng khác
+    // Đồng bộ ngay lập tức khi học viên đóng tab, reload (F5), ẩn tab hoặc chuyển route trong SPA
     useEffect(() => {
-        // Chỉ đăng ký khi đang có phiên thi hoạt động
+        // Chỉ đăng ký khi đang có phiên thi hoạt động và chưa nộp bài
         if (!test || isSubmitting || isAutoSubmitting) return;
 
-        // Hàm gửi số giây hiện tại qua fetch keepalive
+        // Hàm lưu nhanh đồng hồ cục bộ và gửi số giây hiện tại qua fetch keepalive
         const syncOnBrowserHideOrUnload = () => {
+            // Bỏ qua nếu bài thi đã nộp hoặc không còn attemptId hiệu lực
+            if (isSubmittedRef.current || !attemptIdRef.current) return;
+            // Làm tròn số giây còn lại hiện tại về số nguyên không âm
+            const safeSeconds = Math.max(0, Math.floor(remainingSecondsRef.current));
+            // Lưu nhanh số giây còn lại mới nhất xuống localStorage phòng trường hợp rớt mạng lúc thoát
+            writeDiagnosticDraft(userIdRef.current, attemptIdRef.current, {
+                answers: answersRef.current,
+                flagged: Array.from(flaggedRef.current),
+                playedAudios: Array.from(playedAudiosRef.current),
+                currentStepIndex: currentStepIndexRef.current,
+                secondsLeft: safeSeconds,
+            });
             // Gọi endpoint syncTimer bằng keepalive để giữ nguyên thời gian lúc rời đi
             diagnosticService.syncTimerOnExit({
-                attemptId: test.attemptId,
-                remainingSeconds: Math.max(0, Math.floor(remainingSecondsRef.current)),
+                attemptId: attemptIdRef.current,
+                remainingSeconds: safeSeconds,
             });
         };
 
@@ -447,25 +626,86 @@ export function useDiagnosticRoom() {
         // Lắng nghe cả visibilitychange và pagehide để phủ đủ cả desktop lẫn mobile browser
         document.addEventListener('visibilitychange', handleVisibilityChange);
         window.addEventListener('pagehide', syncOnBrowserHideOrUnload);
-        // Dọn dẹp listener khi unmount hoặc trạng thái bài thi đổi
+        // Dọn dẹp listener và gửi thêm 1 nhịp sync timer khi điều hướng sang màn khác trong SPA
         return () => {
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('pagehide', syncOnBrowserHideOrUnload);
+            // Chỉ đồng bộ timer khi rời route SPA nếu bài thi chưa được nộp thành công
+            if (!isSubmittedRef.current && attemptIdRef.current) {
+                void diagnosticService
+                    .syncTimer({
+                        attemptId: attemptIdRef.current,
+                        remainingSeconds: Math.max(0, Math.floor(remainingSecondsRef.current)),
+                    })
+                    .catch(() => undefined);
+            }
         };
     }, [test, isSubmitting, isAutoSubmitting]);
+
+    // Lưu nháp từng câu hỏi tức thì lên Backend ngay khi học viên chọn đáp án hoặc gắn/bỏ cờ (BR12)
+    const persistSingleDraft = useCallback(
+        (orderNo: number, selectedOption: OptionKey | null, isFlagged: boolean) => {
+            // Không đồng bộ khi chưa có dữ liệu đề thi hoặc bài đã nộp xong
+            if (!test || isSubmittedRef.current) return;
+            // Tìm câu hỏi tương ứng theo orderNo để lấy questionId chuẩn xác
+            const targetQuestion = test.questions.find((q) => q.orderNo === orderNo);
+            // Dừng nếu không tìm thấy câu hỏi tương ứng
+            if (!targetQuestion) return;
+
+            // Nếu trình duyệt đang offline thì đánh dấu dirty và bật cảnh báo để đồng bộ bù ngay khi có mạng lại
+            if (!navigator.onLine) {
+                hasOfflineDirtyDraftRef.current = true;
+                setIsOffline(true);
+                return;
+            }
+
+            // Gọi API PUT cập nhật nháp câu hỏi đơn lẻ lên cơ sở dữ liệu
+            void diagnosticService
+                .saveDraftAnswers({
+                    attemptId: test.attemptId,
+                    answers: [
+                        {
+                            questionId: targetQuestion.questionId,
+                            selectedOption: selectedOption ?? '',
+                            isFlagged,
+                        },
+                    ],
+                })
+                .then(() => {
+                    // Xóa cảnh báo ngoại tuyến khi lưu nháp thành công
+                    setIsOffline(false);
+                })
+                .catch((err: unknown) => {
+                    // Kiểm tra xem lỗi phát sinh có phải do mất kết nối mạng không
+                    const parsed = parseExamApiError(err, '');
+                    // Nếu lỗi mạng thì đánh dấu dirty và bật banner offline để sync bù sau
+                    if (parsed.isNetworkError) {
+                        hasOfflineDirtyDraftRef.current = true;
+                        setIsOffline(true);
+                    }
+                });
+        },
+        [test]
+    );
 
     // Ghi nhận chọn đáp án cho một câu hỏi cụ thể (hỗ trợ cả câu đơn lẫn câu trong chùm)
     const handleSelectOption = useCallback(
         (orderNo: number, opt: OptionKey) => {
             // Khóa chọn khi đang tạm dừng hoặc đang nộp bài
             if (isInteractionLocked) return;
-            // Cập nhật đáp án theo đúng orderNo của câu hỏi được chọn
-            setAnswers((prev) => ({
-                ...prev,
+            // Tạo bản đồ đáp án mới dựa trên ref mới nhất để tránh stale state khi thao tác nhanh
+            const nextAnswers: Record<number, OptionKey | null> = {
+                ...answersRef.current,
                 [orderNo]: opt,
-            }));
+            };
+            // Cập nhật ref ngay lập tức trước khi setState
+            answersRef.current = nextAnswers;
+            // Cập nhật đáp án theo đúng orderNo vào state React
+            setAnswers(nextAnswers);
+            // Lưu nháp tức thì đáp án mới kèm trạng thái cờ hiện tại lên Backend
+            persistSingleDraft(orderNo, opt, flaggedRef.current.has(orderNo));
         },
-        [isInteractionLocked]
+        [isInteractionLocked, persistSingleDraft]
     );
 
     // Bật hoặc tắt icon Flag đánh dấu cho một câu hỏi cụ thể
@@ -473,18 +713,23 @@ export function useDiagnosticRoom() {
         (orderNo: number) => {
             // Khóa thao tác khi đang tạm dừng hoặc đang nộp bài
             if (isInteractionLocked) return;
-            // Sao chép Set cũ và đảo trạng thái gắn cờ của câu hỏi tương ứng
-            setFlagged((prev) => {
-                const next = new Set(prev);
-                if (next.has(orderNo)) {
-                    next.delete(orderNo);
-                } else {
-                    next.add(orderNo);
-                }
-                return next;
-            });
+            // Tính trạng thái cờ đảo ngược hiện tại từ ref mới nhất
+            const nextIsFlagged = !flaggedRef.current.has(orderNo);
+            // Tạo Set mới và cập nhật trạng thái gắn cờ của câu hỏi tương ứng
+            const nextFlagged = new Set(flaggedRef.current);
+            if (nextIsFlagged) {
+                nextFlagged.add(orderNo);
+            } else {
+                nextFlagged.delete(orderNo);
+            }
+            // Cập nhật ref cờ ngay lập tức để thao tác sync bù/saveDraft đọc được trạng thái mới nhất
+            flaggedRef.current = nextFlagged;
+            // Cập nhật Set cờ vào state React
+            setFlagged(nextFlagged);
+            // Lưu nháp tức thì trạng thái cờ mới kèm đáp án hiện tại lên Backend
+            persistSingleDraft(orderNo, answersRef.current[orderNo] ?? null, nextIsFlagged);
         },
-        [isInteractionLocked]
+        [isInteractionLocked, persistSingleDraft]
     );
 
     // Xử lý khi bản ghi âm hiện tại phát xong: khóa audio đó và tự động chuyển sang trang/câu tiếp theo
@@ -620,8 +865,11 @@ export function useDiagnosticRoom() {
                 clearPendingSubmit();
 
                 if (res.success && res.data) {
-                    // Xóa nháp bài làm sau khi chấm điểm hoàn tất
-                    clearDiagnosticDraft(test.attemptId);
+                    // Đánh dấu đã nộp thành công để cleanup unmount không gọi timer/sync gây 409
+                    isSubmittedRef.current = true;
+                    hasOfflineDirtyDraftRef.current = false;
+                    // Xóa nháp bài làm sau khi chấm điểm hoàn tất theo đúng userId
+                    clearDiagnosticDraft(userIdRef.current, test.attemptId);
                     // Chuyển sang trang Báo cáo kết quả UC07
                     navigate(`/diagnostic/results/${res.data.attemptId}`, { replace: true });
                 } else {
@@ -683,8 +931,8 @@ export function useDiagnosticRoom() {
             }
             // Đóng hộp thoại xác nhận làm lại
             setIsRetakeConfirmOpen(false);
-            // Nạp phòng thi mới với nháp sạch hoàn toàn
-            applyLoadedRoom(examRes.data, true);
+            // Nạp phòng thi mới với nháp sạch hoàn toàn theo đúng userId hiện tại
+            applyLoadedRoom(examRes.data, true, user?.id);
         } catch (err: unknown) {
             // Đóng modal xác nhận và hiển thị lỗi nếu không khởi tạo được
             setIsRetakeConfirmOpen(false);
