@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -15,7 +15,7 @@ import { SidebarNav } from '@/features/roadmap/components/SidebarNav';
 import { PartResultCard } from '../components/PartResultCard';
 import { RadarChart } from '../components/RadarChart';
 import { diagnosticService } from '../services/diagnosticService';
-import type { DiagnosticResult } from '../types/diagnosticTypes';
+import type { DiagnosticResult, PartAbilityBreakdown } from '../types/diagnosticTypes';
 import '../diagnostic.css';
 
 /**
@@ -76,6 +76,19 @@ export default function DiagnosticResultPage() {
         void fetchResult();
     }, [fetchResult]);
 
+    // Danh sách các năng lực đạt chuẩn & được miễn học (bao gồm cả Part PASS và từng Ability STABLE ở Part nhánh CONFIRM/ABILITY_DIAGNOSTIC)
+    const exemptedAbilities = useMemo<PartAbilityBreakdown[]>(() => {
+        if (!result) return [];
+        if (Array.isArray(result.exemptedAbilities)) {
+            return result.exemptedAbilities;
+        }
+        return result.partResults.flatMap((part) => {
+            if (part.directive === 'FULL_PART') return [];
+            if (part.directive === 'PASS') return part.abilities;
+            return part.abilities.filter((ab) => ab.status === 'STABLE');
+        });
+    }, [result]);
+
     const handleSelectPartFromRadar = (partNo: number) => {
         setExpandedPartNo((prev) => (prev === partNo ? null : partNo));
         const targetEl = document.getElementById(`diag-part-card-${partNo}`);
@@ -108,6 +121,13 @@ export default function DiagnosticResultPage() {
                       (ab) => `- [Part ${ab.partNo}] ${ab.abilityName}: ${ab.accuracyPercent}% (${ab.correctCount}/${ab.totalCount})`
                   )
                 : ['- Khong co nang luc yeu dang ke']),
+            ``,
+            `NHOM NANG LUC DAT CHUAN & DUOC MIEN HOC:`,
+            ...(exemptedAbilities.length > 0
+                ? exemptedAbilities.map(
+                      (ab) => `- [Part ${ab.partNo}] ${ab.abilityName}: ${ab.accuracyPercent}% (${ab.correctCount}/${ab.totalCount})`
+                  )
+                : ['- Chua co nang luc nao vuot nguong mien hoc']),
             ``,
             `KHUYEN NGHI LO TRINH:`,
             result.aiRoadmapSummary?.radarInsight || '',
@@ -329,20 +349,27 @@ export default function DiagnosticResultPage() {
                             <div className="diag-summary-box">
                                 <h3 className="diag-summary-box__title">
                                     <Award size={18} color="#059669" />
-                                    <span>Phần thi đạt chuẩn &amp; được miễn học ({result.passedParts.length})</span>
+                                    <span>Năng lực đạt chuẩn &amp; được miễn học ({exemptedAbilities.length})</span>
                                 </h3>
-                                {result.passedParts.length > 0 ? (
+                                {exemptedAbilities.length > 0 ? (
                                     <ul className="diag-summary-list">
-                                        {result.passedParts.map((partName) => (
-                                            <li key={partName} className="diag-summary-list__item is-pass">
-                                                <span>{partName}</span>
-                                                <CheckCircle2 size={16} color="#059669" />
+                                        {exemptedAbilities.map((ab) => (
+                                            <li key={`${ab.partNo}-${ab.abilityId}`} className="diag-summary-list__item is-pass">
+                                                <div>
+                                                    <strong>Part {ab.partNo}:</strong> {ab.abilityName}
+                                                </div>
+                                                <div className="diag-summary-list__pass-right">
+                                                    <span className="diag-summary-list__score is-pass">
+                                                        {ab.accuracyPercent}% ({ab.correctCount}/{ab.totalCount})
+                                                    </span>
+                                                    <CheckCircle2 size={16} color="#059669" />
+                                                </div>
                                             </li>
                                         ))}
                                     </ul>
                                 ) : (
                                     <p className="diag-summary-box__empty">
-                                        Hiện chưa có phần thi nào vượt ngưỡng miễn học. Hệ thống sẽ tối ưu từng mô-đun theo năng lực của bạn.
+                                        Hiện chưa có năng lực nào vượt ngưỡng miễn học. Hệ thống sẽ tối ưu từng mô-đun theo năng lực của bạn.
                                     </p>
                                 )}
                             </div>

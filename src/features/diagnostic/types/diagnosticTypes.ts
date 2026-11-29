@@ -242,6 +242,7 @@ export interface DiagnosticResult {
     partResults: PartResult[];
     abilitiesRadar: AbilityRadar[];
     weakAbilities: PartAbilityBreakdown[];
+    exemptedAbilities?: PartAbilityBreakdown[];
     passedParts: string[];
     aiRoadmapSummary: AiRoadmapSummary;
     hasViewedReview?: boolean;

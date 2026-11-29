@@ -421,13 +421,23 @@
     background: #ecfdf5;
     border-color: #d1fae5;
     color: #065f46;
-    font-weight: 600;
+}
+
+.diag-summary-list__pass-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .diag-summary-list__score {
     font-weight: 700;
     color: #c2410c;
     white-space: nowrap;
+}
+
+.diag-summary-list__score.is-pass {
+    color: #059669;
 }
 
 .diag-summary-box__empty {
