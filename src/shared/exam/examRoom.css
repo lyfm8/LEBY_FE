@@ -946,53 +946,9 @@
 }
 
 .diag-palette-legend__indicator.is-answered { background-color: #0f172a; }
-.diag-palette-legend__indicator.is-current { background-color: #ea580c; }
 .diag-palette-legend__indicator.is-unanswered {
     background-color: #f1f5f9;
     border: 1px solid #e2e8f0;
-}
-.diag-palette-legend__indicator.is-flagged {
-    background-color: #ffffff;
-    border: 1.5px solid #f59e0b;
-}
-
-.diag-palette-filters {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    margin-bottom: 14px;
-}
-
-.diag-palette-filters.is-review {
-    grid-template-columns: repeat(2, 1fr);
-}
-
-.diag-palette-filter-btn {
-    padding: 6px 4px;
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    background: #f8fafc;
-    color: #64748b;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    white-space: nowrap;
-}
-
-.diag-palette-filter-btn.is-active {
-    background: #fff7ed;
-    border-color: #ea580c;
-    color: #c2410c;
-}
-
-.diag-palette-empty {
-    padding: 24px 12px;
-    text-align: center;
-    font-size: 13px;
-    color: #64748b;
-    background: #f8fafc;
-    border-radius: 10px;
 }
 
 .diag-palette-sections {
@@ -1575,10 +1531,6 @@
 
 .diag-palette-legend__indicator.is-review-correct { background-color: #16a34a; }
 .diag-palette-legend__indicator.is-review-incorrect { background-color: #dc2626; }
-.diag-palette-legend__indicator.is-review-current {
-    background-color: #ffffff;
-    border: 2.5px solid #ea580c;
-}
 
 .diag-palette-btn.is-review-correct {
     background-color: #16a34a;

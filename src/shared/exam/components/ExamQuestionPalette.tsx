@@ -1,8 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Flag, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import type { BaseExamQuestion, ExamRoomMode, OptionKey } from '../types/examTypes';
-
-type PaletteFilter = 'ALL' | 'UNANSWERED' | 'FLAGGED' | 'CORRECT' | 'INCORRECT';
 
 interface ExamQuestionPaletteProps<TQuestion extends BaseExamQuestion = BaseExamQuestion> {
     questions: TQuestion[];
@@ -23,9 +21,9 @@ interface ExamQuestionPaletteProps<TQuestion extends BaseExamQuestion = BaseExam
 
 /**
  * Bản đồ câu hỏi chia khu vực Nghe & Đọc (tự động ẩn khu vực không có câu hỏi ở Module Test / Practice):
- * - mode = 'EXAM': khóa chuyển câu khi phần Nghe chưa chạy xong hết; đánh dấu đã làm / đang xem / chưa làm / cờ.
- * - mode = 'PRACTICE': mở nhảy câu tự do, câu đã bấm kiểm tra tô xanh lá (đúng) hoặc đỏ (sai).
- * - mode = 'REVIEW': mở khóa toàn bộ, tô xanh lá / đỏ và lọc theo câu đúng/sai/đánh dấu.
+ * - mode = 'EXAM': khóa chuyển câu khi phần Nghe chưa chạy xong hết; thống kê Đã làm / Chưa làm.
+ * - mode = 'PRACTICE': mở nhảy câu tự do, thống kê Đúng / Sai cho các câu đã kiểm tra.
+ * - mode = 'REVIEW': mở khóa toàn bộ, tô xanh lá / đỏ và thống kê Đúng / Sai.
  */
 export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExamQuestion>({
     questions,
@@ -45,8 +43,6 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
     const resolvedMode: ExamRoomMode = mode ?? (isReviewMode ? 'REVIEW' : 'EXAM');
     const isReviewLike = resolvedMode === 'REVIEW';
     const isPractice = resolvedMode === 'PRACTICE';
-
-    const [activeFilter, setActiveFilter] = useState<PaletteFilter>('ALL');
 
     const total = questions.length;
     const answeredCount = useMemo(
@@ -78,30 +74,16 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
 
     const { listeningQuestions, readingQuestions } = useMemo(() => {
         const sorted = [...questions].sort((a, b) => a.orderNo - b.orderNo);
-        const matchesFilter = (q: TQuestion) => {
-            const isAnswered = answers[q.orderNo] !== null && answers[q.orderNo] !== undefined;
-            const isItemFlagged = flagged.has(q.orderNo);
-            const isChecked = isReviewLike || Boolean(revealedOrderNos?.has(q.orderNo));
-            const isCorrectItem = isChecked && Boolean(reviewStatusMap?.[q.orderNo]);
-            const isIncorrectItem = isChecked && !reviewStatusMap?.[q.orderNo];
-
-            if (activeFilter === 'UNANSWERED' && isAnswered) return false;
-            if (activeFilter === 'FLAGGED' && !isItemFlagged) return false;
-            if (activeFilter === 'CORRECT' && !isCorrectItem) return false;
-            if (activeFilter === 'INCORRECT' && !isIncorrectItem) return false;
-            return true;
-        };
-
-        const listening = sorted.filter((q) => q.section === 'LISTENING' && matchesFilter(q));
-        const reading = sorted.filter((q) => q.section === 'READING' && matchesFilter(q));
+        const listening = sorted.filter((q) => q.section === 'LISTENING');
+        const reading = sorted.filter((q) => q.section === 'READING');
         return { listeningQuestions: listening, readingQuestions: reading };
-    }, [questions, answers, flagged, activeFilter, reviewStatusMap, isReviewLike, revealedOrderNos]);
+    }, [questions]);
 
     // Tính tổng số câu và số câu đã làm/đúng theo từng Part phục vụ hiển thị tiêu đề nhóm Part 1-7
     const partProgressMap = useMemo(() => {
         // Khởi tạo bản đồ thống kê tiến độ cho từng mã Part
         const stats = new Map<number, { done: number; total: number }>();
-        // Duyệt toàn bộ danh sách câu hỏi gốc để đếm số lượng theo Part bất kể bộ lọc hiện tại
+        // Duyệt toàn bộ danh sách câu hỏi gốc để đếm số lượng theo Part
         for (const q of questions) {
             // Lấy thống kê hiện có hoặc tạo mới cho partNo hiện tại
             const entry = stats.get(q.partNo) ?? { done: 0, total: 0 };
@@ -213,7 +195,7 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
         const partGroups: { partNo: number; partName: string; items: TQuestion[] }[] = [];
         // Dùng Map phụ để tra cứu nhanh nhóm Part đã khởi tạo
         const groupMap = new Map<number, { partNo: number; partName: string; items: TQuestion[] }>();
-        // Duyệt từng câu hỏi đã lọc để phân bổ vào đúng nhóm Part
+        // Duyệt từng câu hỏi trong khu vực để phân bổ vào đúng nhóm Part
         for (const q of sectionQuestions) {
             // Tìm nhóm Part tương ứng theo partNo
             let group = groupMap.get(q.partNo);
@@ -261,7 +243,6 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
         );
     };
 
-    const hasVisibleItems = listeningQuestions.length > 0 || readingQuestions.length > 0;
     const isNavigationLocked = !isReviewLike && !isPractice && !isListeningCompleted;
 
     return (
@@ -280,7 +261,7 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
                 </button>
             </div>
 
-            {isReviewLike ? (
+            {isReviewLike || isPractice ? (
                 <div className="diag-palette-legend">
                     <div className="diag-palette-legend__item">
                         <span className="diag-palette-legend__indicator is-review-correct" />
@@ -289,33 +270,6 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
                     <div className="diag-palette-legend__item">
                         <span className="diag-palette-legend__indicator is-review-incorrect" />
                         <span>Sai ({incorrectCount})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-review-current" />
-                        <span>Đang xem ({activeOrderNos.size})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-flagged" />
-                        <span>Đánh dấu ({flaggedCount})</span>
-                    </div>
-                </div>
-            ) : isPractice ? (
-                <div className="diag-palette-legend">
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-review-correct" />
-                        <span>Đúng ({correctCount})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-review-incorrect" />
-                        <span>Sai ({incorrectCount})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-current" />
-                        <span>Đang làm ({activeOrderNos.size})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-flagged" />
-                        <span>Cần ôn lại ({flaggedCount})</span>
                     </div>
                 </div>
             ) : (
@@ -325,114 +279,31 @@ export function ExamQuestionPalette<TQuestion extends BaseExamQuestion = BaseExa
                         <span>Đã làm ({answeredCount})</span>
                     </div>
                     <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-current" />
-                        <span>Đang xem ({activeOrderNos.size})</span>
-                    </div>
-                    <div className="diag-palette-legend__item">
                         <span className="diag-palette-legend__indicator is-unanswered" />
                         <span>Chưa làm ({unansweredCount})</span>
                     </div>
-                    <div className="diag-palette-legend__item">
-                        <span className="diag-palette-legend__indicator is-flagged" />
-                        <span>Đánh dấu ({flaggedCount})</span>
+                </div>
+            )}
+
+            <div className="diag-palette-sections">
+                {listeningQuestions.length > 0 && (
+                    <div className={`diag-palette-section ${isNavigationLocked ? 'is-dimmed' : ''}`}>
+                        <div className="diag-palette-section__header">
+                            <span className="diag-palette-section__title">Phần Nghe (Listening)</span>
+                        </div>
+                        {renderSectionContent(listeningQuestions, isNavigationLocked)}
                     </div>
-                </div>
-            )}
+                )}
 
-            {isReviewLike || isPractice ? (
-                <div className="diag-palette-filters is-review" role="tablist" aria-label="Lọc câu hỏi">
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'ALL'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'ALL' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('ALL')}
-                    >
-                        Tất cả ({total})
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'CORRECT'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'CORRECT' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('CORRECT')}
-                    >
-                        Câu đúng ({correctCount})
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'INCORRECT'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'INCORRECT' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('INCORRECT')}
-                    >
-                        Câu sai ({incorrectCount})
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'FLAGGED'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'FLAGGED' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('FLAGGED')}
-                    >
-                        Đánh dấu ({flaggedCount})
-                    </button>
-                </div>
-            ) : (
-                <div className="diag-palette-filters" role="tablist" aria-label="Lọc câu hỏi">
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'ALL'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'ALL' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('ALL')}
-                    >
-                        Tất cả ({total})
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'UNANSWERED'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'UNANSWERED' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('UNANSWERED')}
-                    >
-                        Chưa làm ({unansweredCount})
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeFilter === 'FLAGGED'}
-                        className={`diag-palette-filter-btn ${activeFilter === 'FLAGGED' ? 'is-active' : ''}`}
-                        onClick={() => setActiveFilter('FLAGGED')}
-                    >
-                        Đánh dấu ({flaggedCount})
-                    </button>
-                </div>
-            )}
-
-            {!hasVisibleItems ? (
-                <div className="diag-palette-empty">Không có câu hỏi nào thuộc mục lọc này.</div>
-            ) : (
-                <div className="diag-palette-sections">
-                    {listeningQuestions.length > 0 && (
-                        <div className={`diag-palette-section ${isNavigationLocked ? 'is-dimmed' : ''}`}>
-                            <div className="diag-palette-section__header">
-                                <span className="diag-palette-section__title">Phần Nghe (Listening)</span>
-                            </div>
-                            {renderSectionContent(listeningQuestions, isNavigationLocked)}
+                {readingQuestions.length > 0 && (
+                    <div className={`diag-palette-section ${isNavigationLocked ? 'is-locked-wait' : ''}`}>
+                        <div className="diag-palette-section__header">
+                            <span className="diag-palette-section__title">Phần Đọc (Reading)</span>
                         </div>
-                    )}
-
-                    {readingQuestions.length > 0 && (
-                        <div className={`diag-palette-section ${isNavigationLocked ? 'is-locked-wait' : ''}`}>
-                            <div className="diag-palette-section__header">
-                                <span className="diag-palette-section__title">Phần Đọc (Reading)</span>
-                            </div>
-                            {renderSectionContent(readingQuestions, isNavigationLocked)}
-                        </div>
-                    )}
-                </div>
-            )}
+                        {renderSectionContent(readingQuestions, isNavigationLocked)}
+                    </div>
+                )}
+            </div>
         </aside>
     );
 }
