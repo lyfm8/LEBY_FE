@@ -1756,27 +1756,10 @@ table.thresholds-table {
   text-align: center;
 }
 
-.thresholds-table th.col-actions,
-.thresholds-table td.col-actions {
-  width: 130px;
-  text-align: center;
-}
-
 .thresholds-rate-cell {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.thresholds-saved-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  color: #16a34a;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .thresholds-empty-cell {

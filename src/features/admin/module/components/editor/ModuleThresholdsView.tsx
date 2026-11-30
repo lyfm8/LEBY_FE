@@ -27,10 +27,6 @@ interface LocalThresholdItem {
   requiredCompletionRate: number;
   // Cờ đánh dấu dòng đang có thay đổi chưa lưu
   isDirty: boolean;
-  // Cờ đánh dấu dòng đang trong quá trình gửi API lưu
-  isSaving: boolean;
-  // Cờ hiển thị trạng thái đã lưu thành công tạm thời
-  isSavedSuccess: boolean;
 }
 
 export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
@@ -42,6 +38,8 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
   const [items, setItems] = useState<LocalThresholdItem[]>([]);
   // State lưu từ khóa tìm kiếm lọc module theo tên hoặc Part
   const [keyword, setKeyword] = useState<string>('');
+  // Trạng thái đang gửi API lưu hàng loạt toàn bộ dòng thay đổi
+  const [isSavingAll, setIsSavingAll] = useState<boolean>(false);
 
   // Đồng bộ dữ liệu cục bộ mỗi khi danh sách modules từ component cha thay đổi
   useEffect(() => {
@@ -54,13 +52,11 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
         defaultPassScore: m.defaultPassScore ?? 65,
         requiredCompletionRate: m.requiredCompletionRate ?? 80,
         isDirty: false,
-        isSaving: false,
-        isSavedSuccess: false,
       }))
     );
   }, [modules]);
 
-  // Cập nhật tạm thời tỷ lệ bài học khi quản trị viên nhập số (sẽ chuẩn hóa trong [50, 100] khi blur/lưu)
+  // Cập nhật tạm thời tỷ lệ bài học khi quản trị viên nhập số (sẽ chuẩn hóa trong [50, 100] khi lưu)
   const handleRateChange = (id: number, val: number) => {
     // Cập nhật giá trị mới và bật cờ dirty cho đúng dòng đang chỉnh
     setItems((prev) =>
@@ -70,80 +66,56 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
               ...item,
               requiredCompletionRate: val,
               isDirty: true,
-              isSavedSuccess: false,
             }
           : item
       )
     );
   };
 
-  // Lưu thay đổi tỷ lệ hoàn thành cho một module cụ thể
-  const handleSaveRow = async (id: number) => {
-    // Tìm dòng dữ liệu cần lưu theo id
-    const target = items.find((it) => it.id === id);
-    // Thoát sớm nếu không tìm thấy dòng tương ứng
-    if (!target) return;
-
-    // Đảm bảo tỷ lệ hoàn thành gửi lên nằm trong khoảng hợp lệ 50-100%
-    const safeRate = Math.max(50, Math.min(100, target.requiredCompletionRate || 50));
-
-    // Bật trạng thái đang lưu và đồng bộ giá trị đã chuẩn hóa lên UI
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === id
-          ? { ...it, requiredCompletionRate: safeRate, isSaving: true }
-          : it
-      )
-    );
-
-    try {
-      // Gọi API cập nhật ngưỡng, giữ nguyên defaultPassScore hiện có của module để đáp ứng validation BE
-      const res = await adminModuleService.updateModuleThresholds(id, {
-        defaultPassScore: target.defaultPassScore,
-        requiredCompletionRate: safeRate,
-      });
-
-      // Nếu API thành công thì tắt loading, tắt dirty và bật nhãn Đã lưu trong 3 giây
-      if (res.success) {
-        setItems((prev) =>
-          prev.map((it) =>
-            it.id === id
-              ? { ...it, isSaving: false, isDirty: false, isSavedSuccess: true }
-              : it
-          )
-        );
-        // Tự động ẩn nhãn Đã lưu sau 3 giây để trở về nút Lưu mặc định
-        setTimeout(() => {
-          setItems((prev) =>
-            prev.map((it) =>
-              it.id === id ? { ...it, isSavedSuccess: false } : it
-            )
-          );
-        }, 3000);
-      }
-    } catch (error) {
-      // Ghi log lỗi và thông báo khi lưu thất bại, đồng thời tắt spinner loading
-      console.error('Lỗi cập nhật tỷ lệ hoàn thành:', error);
-      alert('Không thể cập nhật thông số. Vui lòng thử lại!');
-      setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, isSaving: false } : it))
-      );
-    }
-  };
-
   // Lưu lần lượt toàn bộ các dòng đang có thay đổi chưa lưu
   const handleSaveAllDirty = async () => {
     // Lọc ra các dòng có cờ isDirty === true
     const dirtyItems = items.filter((it) => it.isDirty);
-    // Dừng lại nếu không có dòng nào thay đổi
-    if (dirtyItems.length === 0) return;
+    // Dừng lại nếu đang lưu hoặc chưa có dòng nào thay đổi
+    if (dirtyItems.length === 0 || isSavingAll) return;
 
-    // Lưu tuần tự từng dòng đang thay đổi
-    for (const item of dirtyItems) {
-      await handleSaveRow(item.id);
+    setIsSavingAll(true);
+    let hasError = false;
+
+    try {
+      // Lưu tuần tự từng dòng đang thay đổi với giá trị nằm trong [50, 100]
+      for (const item of dirtyItems) {
+        const safeRate = Math.max(50, Math.min(100, item.requiredCompletionRate || 50));
+        try {
+          const res = await adminModuleService.updateModuleThresholds(item.id, {
+            defaultPassScore: item.defaultPassScore,
+            requiredCompletionRate: safeRate,
+          });
+          if (res.success) {
+            setItems((prev) =>
+              prev.map((it) =>
+                it.id === item.id
+                  ? { ...it, requiredCompletionRate: safeRate, isDirty: false }
+                  : it
+              )
+            );
+          } else {
+            hasError = true;
+          }
+        } catch (error) {
+          console.error('Lỗi cập nhật tỷ lệ hoàn thành:', error);
+          hasError = true;
+        }
+      }
+
+      if (hasError) {
+        alert('Một số thông số chưa thể cập nhật. Vui lòng thử lại!');
+      }
+      // Làm mới dữ liệu danh sách module ở component cha
+      onRefresh();
+    } finally {
+      setIsSavingAll(false);
     }
-    // Làm mới dữ liệu danh sách module ở component cha
-    onRefresh();
   };
 
   // Lọc danh sách hiển thị theo tên module hoặc tên Part khớp từ khóa tìm kiếm
@@ -172,9 +144,9 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
             type="button"
             className="btn-primary"
             onClick={handleSaveAllDirty}
-            disabled={totalDirty === 0}
+            disabled={totalDirty === 0 || isSavingAll}
           >
-            <span>Lưu tất cả ({totalDirty})</span>
+            <span>{isSavingAll ? 'Đang lưu...' : `Lưu tất cả (${totalDirty})`}</span>
           </button>
         </div>
       </div>
@@ -193,21 +165,20 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
           </div>
         </div>
 
-        {/* Bảng cấu hình tỷ lệ hoàn thành 4 cột căn chỉnh cân đối */}
+        {/* Bảng cấu hình tỷ lệ hoàn thành 3 cột căn chỉnh cân đối */}
         <div className="thresholds-table-wrapper">
           <table className="thresholds-table">
             <thead>
               <tr>
-                <th className="col-seq">Thứ tự</th>
+                <th className="col-seq">STT</th>
                 <th className="col-module">Tên Module & Part</th>
                 <th className="col-rate">Tỷ lệ bài học</th>
-                <th className="col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="thresholds-empty-cell">
+                  <td colSpan={3} className="thresholds-empty-cell">
                     Không tìm thấy module nào phù hợp với từ khóa "{keyword}".
                   </td>
                 </tr>
@@ -256,27 +227,6 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
                           ariaLabel={`Tỷ lệ bài học của ${item.title}`}
                         />
                       </div>
-                    </td>
-
-                    {/* Cột thao tác lưu từng dòng */}
-                    <td className="col-actions">
-                      {item.isSavedSuccess ? (
-                        <span className="thresholds-saved-badge">
-                          <span>Đã lưu</span>
-                        </span>
-                      ) : (
-                        <div className="admin-actions-cell is-center">
-                          <button
-                            type="button"
-                            className={`admin-btn-action ${item.isDirty ? 'is-dirty' : ''}`}
-                            onClick={() => handleSaveRow(item.id)}
-                            disabled={!item.isDirty || item.isSaving}
-                            title="Lưu tỷ lệ hoàn thành"
-                          >
-                            <span>{item.isSaving ? 'Đang lưu...' : 'Lưu'}</span>
-                          </button>
-                        </div>
-                      )}
                     </td>
                   </tr>
                 ))
