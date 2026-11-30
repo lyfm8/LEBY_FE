@@ -15,6 +15,8 @@ interface ExamHeaderProps {
     passScoreBadge?: string;
     backToUrl?: string;
     backLabel?: string;
+    onExitExam?: () => void;
+    exitLabel?: string;
     onBackToReport?: () => void;
     initialSeconds?: number;
     showTimer?: boolean;
@@ -44,6 +46,8 @@ export function ExamHeader({
     passScoreBadge,
     backToUrl,
     backLabel = 'Quay lại mô-đun',
+    onExitExam,
+    exitLabel = 'Dừng thi và quay về',
     onBackToReport,
     initialSeconds = 0,
     showTimer,
@@ -100,7 +104,16 @@ export function ExamHeader({
         <header className="diag-header">
             <div className="diag-header__container">
                 <div className="exam-header__left-group">
-                    {backToUrl ? (
+                    {onExitExam ? (
+                        <button
+                            type="button"
+                            className="diag-header__back-btn"
+                            onClick={onExitExam}
+                        >
+                            <ChevronLeft size={16} />
+                            <span>{exitLabel}</span>
+                        </button>
+                    ) : backToUrl ? (
                         <Link to={backToUrl} className="diag-header__back-btn">
                             <ChevronLeft size={16} />
                             <span>{backLabel}</span>

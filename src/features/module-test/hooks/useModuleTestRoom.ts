@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamStep } from '../../../shared/exam/types/examTypes';
 import { parseExamApiError } from '../../../shared/exam/utils/examErrorUtils';
+import { sendDraftInChunks } from '../../../shared/exam/utils/examDraftSyncUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -114,6 +115,8 @@ export function useModuleTestRoom(moduleIdParam?: string) {
     const [isPaletteCollapsed, setIsPaletteCollapsed] = useState<boolean>(false);
     const [isPaused, setIsPaused] = useState<boolean>(false);
     const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
+    const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
+    const [isSavingDraftOnExit, setIsSavingDraftOnExit] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [isAutoSubmitting, setIsAutoSubmitting] = useState<boolean>(false);
     const [isTimedOut, setIsTimedOut] = useState<boolean>(false);
@@ -289,7 +292,15 @@ export function useModuleTestRoom(moduleIdParam?: string) {
 
     // Đồng bộ đồng hồ lên Backend mỗi 5 giây khi đang làm bài
     useEffect(() => {
-        if (!roomData || isPaused || isSubmitting || isAutoSubmitting || isTimedOut) {
+        if (
+            !roomData ||
+            isPaused ||
+            isSubmitting ||
+            isAutoSubmitting ||
+            isTimedOut ||
+            isExitModalOpen ||
+            isSavingDraftOnExit
+        ) {
             return;
         }
 
@@ -312,7 +323,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
         }, 5000);
 
         return () => window.clearInterval(interval);
-    }, [roomData, isPaused, isSubmitting, isAutoSubmitting, isTimedOut]);
+    }, [roomData, isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit]);
 
     // Lưu thời gian còn lại khi thoát tab hoặc điều hướng SPA
     useEffect(() => {
@@ -387,19 +398,23 @@ export function useModuleTestRoom(moduleIdParam?: string) {
 
     const handleSelectOption = useCallback(
         (orderNo: number, option: OptionKey) => {
-            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut) return;
+            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit) {
+                return;
+            }
             setAnswers((prev) => ({
                 ...prev,
                 [orderNo]: option,
             }));
             persistSingleDraft(orderNo, option, flagged.has(orderNo));
         },
-        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, flagged, persistSingleDraft]
+        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit, flagged, persistSingleDraft]
     );
 
     const handleToggleFlag = useCallback(
         (orderNo: number) => {
-            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut) return;
+            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit) {
+                return;
+            }
             const nextIsFlagged = !flagged.has(orderNo);
             setFlagged((prev) => {
                 const next = new Set(prev);
@@ -412,11 +427,11 @@ export function useModuleTestRoom(moduleIdParam?: string) {
             });
             persistSingleDraft(orderNo, answers[orderNo] ?? null, nextIsFlagged);
         },
-        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, flagged, answers, persistSingleDraft]
+        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit, flagged, answers, persistSingleDraft]
     );
 
     const handleTogglePause = useCallback(() => {
-        if (!roomData || isSubmitting || isAutoSubmitting || isTimedOut) return;
+        if (!roomData || isSubmitting || isAutoSubmitting || isTimedOut || isSavingDraftOnExit) return;
         setIsPaused((prev) => {
             const nextPaused = !prev;
             if (nextPaused && attemptIdRef.current) {
@@ -426,7 +441,61 @@ export function useModuleTestRoom(moduleIdParam?: string) {
             }
             return nextPaused;
         });
-    }, [roomData, isSubmitting, isAutoSubmitting, isTimedOut]);
+    }, [roomData, isSubmitting, isAutoSubmitting, isTimedOut, isSavingDraftOnExit]);
+
+    // Mở hộp thoại xác nhận dừng thi vượt ải (tạm khóa thao tác & đồng hồ trong lúc chọn)
+    const openExitModal = useCallback(() => {
+        if (isSubmitting || isAutoSubmitting || isTimedOut || isSavingDraftOnExit) return;
+        setIsExitModalOpen(true);
+    }, [isSubmitting, isAutoSubmitting, isTimedOut, isSavingDraftOnExit]);
+
+    // Đóng hộp thoại xác nhận để tiếp tục thi vượt ải
+    const closeExitModal = useCallback(() => {
+        if (isSavingDraftOnExit) return;
+        setIsExitModalOpen(false);
+    }, [isSavingDraftOnExit]);
+
+    // Lưu nháp toàn bộ thay đổi xuống DB + localStorage và quay về trang mô-đun
+    const handleConfirmSaveDraftAndExit = useCallback(async () => {
+        if (!roomData || isSubmittedRef.current || isSavingDraftOnExit) return;
+
+        setIsSavingDraftOnExit(true);
+        const safeSeconds = Math.max(0, Math.floor(secondsLeftRef.current));
+
+        if (typeof userId === 'number' && userId > 0) {
+            writeModuleTestDraft(userId, roomData.attemptId, {
+                answers,
+                flagged: Array.from(flagged),
+                playedAudios: Array.from(playedAudios),
+                currentStepIndex,
+                secondsLeft: safeSeconds,
+            });
+        }
+
+        const draftItems = roomData.questions.map((q) => ({
+            questionId: q.questionId,
+            selectedOption: answers[q.orderNo] ?? null,
+            isFlagged: flagged.has(q.orderNo),
+        }));
+
+        try {
+            await sendDraftInChunks(draftItems, 200, (batch) =>
+                moduleTestService.saveDraftAnswers(roomData.moduleId, {
+                    attemptId: roomData.attemptId,
+                    answers: batch,
+                })
+            );
+            await moduleTestService.syncTimer(roomData.moduleId, roomData.attemptId, safeSeconds);
+        } catch {
+            // Đã lưu an toàn trên localStorage nên bỏ qua lỗi mạng và cho phép thoát về
+        } finally {
+            setIsSavingDraftOnExit(false);
+            setIsExitModalOpen(false);
+            navigate(roomData.moduleId ? `/modules/${roomData.moduleId}` : '/learning-path', {
+                replace: true,
+            });
+        }
+    }, [roomData, isSavingDraftOnExit, userId, answers, flagged, playedAudios, currentStepIndex, navigate]);
 
     const handleSecondsChange = useCallback((secondsLeft: number) => {
         secondsLeftRef.current = secondsLeft;
@@ -580,6 +649,8 @@ export function useModuleTestRoom(moduleIdParam?: string) {
         isPaletteCollapsed,
         isPaused,
         isSubmitModalOpen,
+        isExitModalOpen,
+        isSavingDraftOnExit,
         isSubmitting,
         isAutoSubmitting,
         isTimedOut,
@@ -595,6 +666,9 @@ export function useModuleTestRoom(moduleIdParam?: string) {
         togglePaletteCollapse: () => setIsPaletteCollapsed((prev) => !prev),
         openSubmitModal: () => setIsSubmitModalOpen(true),
         closeSubmitModal: () => setIsSubmitModalOpen(false),
+        openExitModal,
+        closeExitModal,
+        handleConfirmSaveDraftAndExit,
         handleSelectOption,
         handleToggleFlag,
         handleTogglePause,

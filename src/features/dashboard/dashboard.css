@@ -700,17 +700,35 @@
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 10px;
-    border-radius: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
     text-decoration: none;
     color: inherit;
-    border: 1px solid transparent;
+    background: #ffffffa6;
+    border: 1px solid #e2e8f0;
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .act-item.is-clickable:hover {
-    background: #f8fafc;
-    border-color: #e2e8f0;
+    background: #fffaf5;
+    border-color: #fdba74;
+}
+
+.act-item__index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: #ea580c;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
 }
 
 .act-item__icon {

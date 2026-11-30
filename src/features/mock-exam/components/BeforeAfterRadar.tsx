@@ -100,12 +100,8 @@ export function BeforeAfterRadar({
             <div className="mock-radar-card__header">
                 <div>
                     <h2 className="mock-radar-card__title">
-                        Biểu đồ năng lực Trước &amp; Sau lộ trình (7 Part)
+                        Biểu đồ năng lực Trước &amp; Sau lộ trình
                     </h2>
-                    <p className="mock-radar-card__subtitle">
-                        So sánh trực tiếp kết quả Chẩn đoán đầu vào (xám) với Bài thi đầu ra hôm nay
-                        (xanh dương). Bấm vào một Part để lọc chi tiết bên dưới.
-                    </p>
                 </div>
 
                 <div className="mock-radar-toggle" role="tablist" aria-label="Chế độ xem đối sánh">
@@ -186,23 +182,6 @@ export function BeforeAfterRadar({
                                     strokeWidth="1"
                                     strokeDasharray="3 3"
                                 />
-                            );
-                        })}
-
-                        {/* Nhãn giá trị thang phần trăm dọc trục đỉnh 12 giờ */}
-                        {RADAR_RINGS.map((ringValue) => {
-                            const labelPos = polarToCartesian(0, axisCount, ringValue);
-                            return (
-                                <text
-                                    key={`lbl-${ringValue}`}
-                                    x={labelPos.x + 6}
-                                    y={labelPos.y + 3}
-                                    fontSize="10"
-                                    fill="#94a3b8"
-                                    fontWeight={600}
-                                >
-                                    {ringValue}%
-                                </text>
                             );
                         })}
 

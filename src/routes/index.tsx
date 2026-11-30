@@ -99,8 +99,7 @@ function AppRoutes() {
                     <Route path="/learning-path" element={<LearningPathPage />} />
                     <Route path="/modules/:moduleId" element={<ModuleDetailPage />} />
 
-                    {/* Phòng thi & Báo cáo chẩn đoán (UC06 - UC07) */}
-                    <Route path="/diagnostic/room" element={<DiagnosticRoomPage />} />
+                    {/* Kết quả chẩn đoán (UC07) */}
                     <Route path="/diagnostic/results/:attemptId" element={<DiagnosticResultPage />} />
                     <Route path="/diagnostic/results" element={<DiagnosticResultPage />} />
 
@@ -132,6 +131,14 @@ function AppRoutes() {
                     element={
                         <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                             <TargetSelectionPage />
+                        </AuthGuard>
+                    }
+                />
+                <Route
+                    path="/diagnostic/room"
+                    element={
+                        <AuthGuard requireAuth={true} allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                            <DiagnosticRoomPage />
                         </AuthGuard>
                     }
                 />

@@ -12,6 +12,7 @@ import {
     WifiOff,
 } from 'lucide-react';
 import { ExamAudioPlayer } from '../../../shared/exam/components/ExamAudioPlayer';
+import { ExamExitDraftModal } from '../../../shared/exam/components/ExamExitDraftModal';
 import { ExamHeader } from '../../../shared/exam/components/ExamHeader';
 import { ExamQuestionCard } from '../../../shared/exam/components/ExamQuestionCard';
 import { ExamQuestionPalette } from '../../../shared/exam/components/ExamQuestionPalette';
@@ -44,6 +45,8 @@ export default function ModuleTestRoomPage() {
         isPaletteCollapsed,
         isPaused,
         isSubmitModalOpen,
+        isExitModalOpen,
+        isSavingDraftOnExit,
         isSubmitting,
         isAutoSubmitting,
         isTimedOut,
@@ -59,6 +62,9 @@ export default function ModuleTestRoomPage() {
         togglePaletteCollapse,
         openSubmitModal,
         closeSubmitModal,
+        openExitModal,
+        closeExitModal,
+        handleConfirmSaveDraftAndExit,
         handleSelectOption,
         handleToggleFlag,
         handleTogglePause,
@@ -165,7 +171,8 @@ export default function ModuleTestRoomPage() {
         );
     }
 
-    const isInteractionLocked = isPaused || isSubmitting || isAutoSubmitting || isTimedOut;
+    const isInteractionLocked =
+        isPaused || isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit;
 
     return (
         <div className="diag-room-page">
@@ -193,13 +200,12 @@ export default function ModuleTestRoomPage() {
                 currentQuestion={firstOrderNo}
                 totalQuestions={roomData.totalQuestions}
                 questionLabel={questionLabel}
-                backToUrl={backToModuleUrl}
-                backLabel="Quay lại mô-đun"
+                onExitExam={openExitModal}
                 initialSeconds={initialSeconds}
                 showTimer={true}
                 showPauseButton={true}
                 isPaused={isPaused}
-                isLocked={isSubmitting || isAutoSubmitting || isTimedOut}
+                isLocked={isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit}
                 onTogglePause={handleTogglePause}
                 onSecondsChange={handleSecondsChange}
                 onTimeOut={handleTimeOut}
@@ -275,7 +281,7 @@ export default function ModuleTestRoomPage() {
                                 type="button"
                                 className="diag-action-btn is-submit"
                                 onClick={openSubmitModal}
-                                disabled={isSubmitting || isAutoSubmitting || isTimedOut}
+                                disabled={isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit}
                             >
                                 Nộp bài thi
                             </button>
@@ -353,6 +359,13 @@ export default function ModuleTestRoomPage() {
                 confirmLabel="Nộp bài ngay"
                 onClose={closeSubmitModal}
                 onConfirm={() => void submitExam(false)}
+            />
+
+            <ExamExitDraftModal
+                isOpen={isExitModalOpen}
+                isSaving={isSavingDraftOnExit}
+                onCancel={closeExitModal}
+                onConfirmSaveDraft={() => void handleConfirmSaveDraftAndExit()}
             />
         </div>
     );

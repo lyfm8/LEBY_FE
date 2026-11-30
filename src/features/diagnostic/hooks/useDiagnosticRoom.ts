@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
 import { diagnosticService } from '../services/diagnosticService';
 import type {
     DiagnosticExamStep,
@@ -81,6 +82,10 @@ export function useDiagnosticRoom() {
     const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
     // Trạng thái mở hộp thoại xác nhận làm lại bài thi chẩn đoán
     const [isRetakeConfirmOpen, setIsRetakeConfirmOpen] = useState<boolean>(false);
+    // Trạng thái mở hộp thoại xác nhận dừng thi và lưu nháp khi thoát phòng thi
+    const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
+    // Trạng thái đang đồng bộ nháp và thời gian trước khi quay về Dashboard
+    const [isSavingDraftOnExit, setIsSavingDraftOnExit] = useState<boolean>(false);
     // Trạng thái mất kết nối internet trên trình duyệt (Ngoại lệ 5b)
     const [isOffline, setIsOffline] = useState<boolean>(() => !navigator.onLine);
     // Trạng thái chặn vào phòng thi (đã thi xong / chưa có AIM / đề chưa kích hoạt / lỗi)
@@ -153,8 +158,9 @@ export function useDiagnosticRoom() {
         currentStep?.section === 'LISTENING' &&
         Boolean(currentStep.audioUrl) &&
         !isCurrentAudioLocked;
-    // Khóa mọi thao tác khi đang tạm dừng hoặc đang gửi bài
-    const isInteractionLocked = isPaused || isSubmitting || isAutoSubmitting;
+    // Khóa mọi thao tác khi đang tạm dừng, đang gửi bài hoặc đang mở hộp thoại dừng thi
+    const isInteractionLocked =
+        isPaused || isSubmitting || isAutoSubmitting || isExitModalOpen || isSavingDraftOnExit;
 
     // Đồng bộ bù toàn bộ đáp án và cờ hiện tại lên Backend khi có mạng trở lại sau lúc offline
     const syncPendingOfflineDraft = useCallback(async () => {
@@ -183,15 +189,12 @@ export function useDiagnosticRoom() {
 
         try {
             // Chia từng đợt tối đa DRAFT_SYNC_BATCH_SIZE câu để tuân thủ giới hạn payload chống DoS trên BE
-            for (let idx = 0; idx < allDraftItems.length; idx += DRAFT_SYNC_BATCH_SIZE) {
-                // Cắt lát mảng đáp án nháp cho đợt hiện tại
-                const batch = allDraftItems.slice(idx, idx + DRAFT_SYNC_BATCH_SIZE);
-                // Gửi tuần tự lên API lưu nháp của phòng thi chẩn đoán
-                await diagnosticService.saveDraftAnswers({
+            await sendDraftInChunks(allDraftItems, DRAFT_SYNC_BATCH_SIZE, (batch) =>
+                diagnosticService.saveDraftAnswers({
                     attemptId: activeTest.attemptId,
                     answers: batch,
-                });
-            }
+                })
+            );
             // Xác nhận đã đồng bộ xong toàn bộ dữ liệu offline và tắt cảnh báo mất mạng
             hasOfflineDirtyDraftRef.current = false;
             setIsOffline(false);
@@ -557,8 +560,18 @@ export function useDiagnosticRoom() {
 
     // Đồng bộ định kỳ số giây còn lại lên server để ngưng đọng đồng hồ nếu crash/thoát ngang
     useEffect(() => {
-        // Không gửi heartbeat khi chưa có bài thi, đang tạm dừng, đang nộp bài hoặc đã nộp xong
-        if (!test || isPaused || isSubmitting || isAutoSubmitting || isSubmittedRef.current) return;
+        // Không gửi heartbeat khi chưa có bài thi, đang tạm dừng, đang mở modal dừng thi hoặc đang nộp bài
+        if (
+            !test ||
+            isPaused ||
+            isSubmitting ||
+            isAutoSubmitting ||
+            isExitModalOpen ||
+            isSavingDraftOnExit ||
+            isSubmittedRef.current
+        ) {
+            return;
+        }
 
         // Cứ mỗi 5 giây gửi lại số giây còn lại mới nhất lên Backend
         const intervalId = window.setInterval(async () => {
@@ -588,7 +601,7 @@ export function useDiagnosticRoom() {
 
         // Xóa interval khi tạm dừng, nộp bài hoặc unmount
         return () => window.clearInterval(intervalId);
-    }, [test, isPaused, isSubmitting, isAutoSubmitting, syncPendingOfflineDraft]);
+    }, [test, isPaused, isSubmitting, isAutoSubmitting, isExitModalOpen, isSavingDraftOnExit, syncPendingOfflineDraft]);
 
     // Đồng bộ ngay lập tức khi học viên đóng tab, reload (F5), ẩn tab hoặc chuyển route trong SPA
     useEffect(() => {
@@ -792,8 +805,8 @@ export function useDiagnosticRoom() {
 
     // Bật hoặc tắt trạng thái Tạm dừng đồng thời đồng bộ ngay số giây hiện tại lên Backend
     const handleTogglePause = useCallback(() => {
-        // Không cho bật/tắt Pause khi đang nộp bài
-        if (isSubmitting || isAutoSubmitting) return;
+        // Không cho bật/tắt Pause khi đang nộp bài hoặc đang lưu nháp để thoát
+        if (isSubmitting || isAutoSubmitting || isSavingDraftOnExit) return;
         // Nếu đang chuẩn bị tạm dừng hoặc tiếp tục -> gửi ngay remainingSeconds hiện tại về server
         if (test && navigator.onLine) {
             void diagnosticService
@@ -807,7 +820,63 @@ export function useDiagnosticRoom() {
         }
         // Đảo trạng thái isPaused trên giao diện
         setIsPaused((prev) => !prev);
-    }, [test, isSubmitting, isAutoSubmitting]);
+    }, [test, isSubmitting, isAutoSubmitting, isSavingDraftOnExit]);
+
+    // Mở hộp thoại xác nhận dừng thi (tạm đóng băng đồng hồ qua prop isLocked trên Header)
+    const handleOpenExitModal = useCallback(() => {
+        if (isSubmitting || isAutoSubmitting || isSavingDraftOnExit) return;
+        setIsExitModalOpen(true);
+    }, [isSubmitting, isAutoSubmitting, isSavingDraftOnExit]);
+
+    // Đóng hộp thoại xác nhận để tiếp tục làm bài thi
+    const handleCloseExitModal = useCallback(() => {
+        if (isSavingDraftOnExit) return;
+        setIsExitModalOpen(false);
+    }, [isSavingDraftOnExit]);
+
+    // Lưu nháp toàn bộ đáp án/cờ + đồng hồ xuống DB và localStorage rồi quay về Dashboard
+    const handleConfirmSaveDraftAndExit = useCallback(async () => {
+        if (!test || isSubmittedRef.current || isSavingDraftOnExit) return;
+
+        setIsSavingDraftOnExit(true);
+        const safeSeconds = Math.max(0, Math.floor(remainingSecondsRef.current));
+
+        // Lưu tức thì bản nháp cục bộ theo userId + attemptId kèm mốc thời gian còn lại
+        writeDiagnosticDraft(userIdRef.current, test.attemptId, {
+            answers: answersRef.current,
+            flagged: Array.from(flaggedRef.current),
+            playedAudios: Array.from(playedAudiosRef.current),
+            currentStepIndex: currentStepIndexRef.current,
+            secondsLeft: safeSeconds,
+        });
+
+        // Đóng gói toàn bộ đáp án và cờ hiện tại để đồng bộ lên Backend
+        const allDraftItems: SaveDiagnosticDraftItem[] = test.questions.map((q) => ({
+            questionId: q.questionId,
+            selectedOption: answersRef.current[q.orderNo] ?? '',
+            isFlagged: flaggedRef.current.has(q.orderNo),
+        }));
+
+        try {
+            await sendDraftInChunks(allDraftItems, DRAFT_SYNC_BATCH_SIZE, (batch) =>
+                diagnosticService.saveDraftAnswers({
+                    attemptId: test.attemptId,
+                    answers: batch,
+                })
+            );
+            await diagnosticService.syncTimer({
+                attemptId: test.attemptId,
+                remainingSeconds: safeSeconds,
+            });
+            hasOfflineDirtyDraftRef.current = false;
+        } catch {
+            // Đã bảo lưu trong localStorage nên bỏ qua lỗi mạng và cho phép thoát an toàn
+        } finally {
+            setIsSavingDraftOnExit(false);
+            setIsExitModalOpen(false);
+            navigate('/dashboard', { replace: true });
+        }
+    }, [test, isSavingDraftOnExit, navigate]);
 
     // Thực hiện nộp toàn bộ bài thi lên Backend chấm điểm 2 tầng và chuyển trang kết quả
     const submitExamPayload = useCallback(
@@ -976,6 +1045,8 @@ export function useDiagnosticRoom() {
         isPaletteCollapsed,
         isSubmitModalOpen,
         isRetakeConfirmOpen,
+        isExitModalOpen,
+        isSavingDraftOnExit,
         isOffline,
         blockState,
         submitError,
@@ -996,6 +1067,9 @@ export function useDiagnosticRoom() {
         handleSelectQuestionFromPalette,
         handleSecondsChange,
         handleTogglePause,
+        handleOpenExitModal,
+        handleCloseExitModal,
+        handleConfirmSaveDraftAndExit,
         submitExamPayload,
         handleTimeOut,
         handleConfirmRetake,
