@@ -156,22 +156,6 @@ export function CurrentModuleFocusCard({ module }: CurrentModuleFocusCardProps) 
                                                 <span className="db-focus-lesson-row__title">
                                                     {lesson.orderNo}. {lesson.title}
                                                 </span>
-                                                <span className="db-focus-lesson-row__meta">
-                                                    <span>{isPractice ? 'Bài luyện tập' : 'Bài giảng'}</span>
-                                                    <span aria-hidden="true">•</span>
-                                                    {isPractice ? (
-                                                        <span>
-                                                            {lesson.questionCount > 0
-                                                                ? `${lesson.questionCount} câu hỏi`
-                                                                : 'Luyện tập kỹ năng'}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="db-focus-lesson-row__time">
-                                                            <Clock size={12} />
-                                                            {formatLessonDuration(lesson.durationSeconds)}
-                                                        </span>
-                                                    )}
-                                                </span>
                                             </div>
                                         </Link>
                                     );
@@ -195,7 +179,6 @@ export function CurrentModuleFocusCard({ module }: CurrentModuleFocusCardProps) 
 
                         {module.moduleId !== null && (
                             <Link to={`/modules/${module.moduleId}`} className="db-btn-secondary">
-                                <Compass size={16} />
                                 <span>Chi tiết mô-đun</span>
                             </Link>
                         )}

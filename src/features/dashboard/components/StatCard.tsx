@@ -17,7 +17,6 @@ export function StatCard({
     type,
     value,
     title,
-    subtext,
     progressPercent,
     isHighlighted = false,
 }: StatCardProps) {
@@ -86,8 +85,7 @@ export function StatCard({
             {/* Giá trị số liệu chính nổi bật */}
             <div className="stat-card__value">{value}</div>
 
-            {/* Dòng giải thích ngữ cảnh thật đi kèm */}
-            <div className="stat-card__subtext">{subtext}</div>
+            
         </article>
     );
 }

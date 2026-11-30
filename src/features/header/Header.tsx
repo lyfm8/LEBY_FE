@@ -150,7 +150,6 @@ export function Header() {
                             to="/dashboard"
                             className={`app-topbar__nav-item ${isDashboardActive ? 'is-active' : ''}`}
                         >
-                            <LayoutDashboard size={18} />
                             <span>Tổng quan</span>
                         </Link>
 
@@ -158,7 +157,6 @@ export function Header() {
                             to="/learning-path"
                             className={`app-topbar__nav-item ${isRoadmapActive ? 'is-active' : ''}`}
                         >
-                            <Compass size={18} />
                             <span>Lộ trình học</span>
                         </Link>
 
@@ -171,7 +169,6 @@ export function Header() {
                                 aria-expanded={isExamMenuOpen}
                                 aria-haspopup="menu"
                             >
-                                <ClipboardCheck size={18} />
                                 <span>Phòng thi</span>
                                 <ChevronDown
                                     size={15}
@@ -190,9 +187,6 @@ export function Header() {
                                         className={`app-topbar__nav-subitem ${isDiagnosticRoomActive ? 'is-active' : ''}`}
                                         role="menuitem"
                                     >
-                                        <span className="app-topbar__nav-subicon is-diagnostic">
-                                            <ClipboardCheck size={16} />
-                                        </span>
                                         <span className="app-topbar__nav-subbody">
                                             <span className="app-topbar__nav-subtitle">Thi chẩn đoán đầu vào</span>
                                         </span>
@@ -203,9 +197,7 @@ export function Header() {
                                         className={`app-topbar__nav-subitem ${isMockExamActive ? 'is-active' : ''}`}
                                         role="menuitem"
                                     >
-                                        <span className="app-topbar__nav-subicon is-mock">
-                                            <FileText size={16} />
-                                        </span>
+
                                         <span className="app-topbar__nav-subbody">
                                             <span className="app-topbar__nav-subtitle">Đề thi thật ETS</span>
                                         </span>

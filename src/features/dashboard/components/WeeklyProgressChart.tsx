@@ -54,10 +54,6 @@ export function WeeklyProgressChart({
                             className={`db-weekly-col ${day.isToday ? 'is-today' : ''} ${dayActivities > 0 ? 'has-data' : ''}`}
                             title={tooltipText}
                         >
-                            {/* Tổng số hoạt động hoàn thành hiển thị gọn phía trên đầu cột */}
-                            <span className="db-weekly-col__value">
-                                {dayActivities > 0 ? `${dayActivities}` : '0'}
-                            </span>
 
                             {/* Khung cột chứa thanh dữ liệu chiều cao động */}
                             <div className="db-weekly-col__track">

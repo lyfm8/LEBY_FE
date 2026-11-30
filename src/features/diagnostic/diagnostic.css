@@ -673,18 +673,10 @@
     border-color: #94a3b8;
 }
 
-/* Đảm bảo trang phòng thi và màn hình trạng thái nằm gọn dưới thanh Topbar (68px) */
-.diag-loading-page,
-.diag-error-page,
-.diag-state-page {
+/* Chỉ thu gọn chiều cao khi hiển thị bên trong StudentLayout (có thanh Topbar 68px như trang Kết quả) */
+.app-layout .diag-loading-page,
+.app-layout .diag-error-page,
+.app-layout .diag-state-page {
     flex: 1;
     min-height: calc(100vh - 68px);
-}
-
-.diag-room-page.is-with-topbar {
-    min-height: calc(100vh - 68px);
-}
-
-.diag-room-page.is-with-topbar .diag-header {
-    top: 68px;
 }

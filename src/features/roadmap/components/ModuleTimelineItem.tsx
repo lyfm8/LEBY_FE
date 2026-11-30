@@ -114,7 +114,6 @@ export function ModuleTimelineItem({ item, isLast }: ModuleTimelineItemProps) {
                         className="timeline-card__ability-tag"
                         title="Kỹ năng trọng tâm của mô-đun"
                     >
-                        <Sparkles size={12} />
                         <span>{adaptiveReasonText}</span>
                     </span>
                 </div>

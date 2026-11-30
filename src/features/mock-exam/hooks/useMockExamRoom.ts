@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamStep, OptionKey } from '@/shared/exam/types/examTypes';
 import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -13,6 +14,7 @@ import { mockExamService } from '../services/mockExamService';
 import type {
     MockExamQuestion,
     MockExamRoomData,
+    SaveMockExamDraftItem,
     SubmitMockExamAnswerItem,
     SubmitMockExamRequest,
 } from '../types/mockExamTypes';
@@ -69,6 +71,10 @@ export function useMockExamRoom(attemptIdParam?: string) {
     const [isPaused, setIsPaused] = useState<boolean>(false);
     // Trạng thái mở hộp thoại xác nhận nộp bài
     const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
+    // Trạng thái mở hộp thoại xác nhận dừng thi và lưu nháp
+    const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
+    // Trạng thái đang đồng bộ nháp và thời gian trước khi quay về sảnh đề
+    const [isSavingDraftOnExit, setIsSavingDraftOnExit] = useState<boolean>(false);
     // Trạng thái đang gửi API nộp bài thủ công
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     // Trạng thái hệ thống đang tự động thu bài khi hết 120 phút (BR07)
@@ -357,8 +363,16 @@ export function useMockExamRoom(attemptIdParam?: string) {
 
     // Đồng bộ đồng hồ đếm ngược lên Backend định kỳ mỗi 5 giây khi đang thi
     useEffect(() => {
-        // Ngừng đồng bộ khi tạm dừng, đang nộp hoặc đã hết giờ
-        if (!roomData || isPaused || isSubmitting || isAutoSubmitting || isTimedOut) {
+        // Ngừng đồng bộ khi tạm dừng, đang mở modal thoát, đang nộp hoặc đã hết giờ
+        if (
+            !roomData ||
+            isPaused ||
+            isSubmitting ||
+            isAutoSubmitting ||
+            isTimedOut ||
+            isExitModalOpen ||
+            isSavingDraftOnExit
+        ) {
             return;
         }
         // Khởi tạo timer chạy mỗi 5000ms
@@ -382,7 +396,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
         }, 5000);
         // Dọn timer khi dependencies thay đổi hoặc rời trang
         return () => window.clearInterval(interval);
-    }, [roomData, isPaused, isSubmitting, isAutoSubmitting, isTimedOut]);
+    }, [roomData, isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit]);
 
     // Lưu thời gian còn lại bằng fetch keepalive khi học viên ẩn tab, đóng trình duyệt hoặc chuyển route
     useEffect(() => {
@@ -466,8 +480,10 @@ export function useMockExamRoom(attemptIdParam?: string) {
     // Xử lý khi học viên chọn đáp án A/B/C/D cho một câu hỏi
     const handleSelectOption = useCallback(
         (orderNo: number, option: OptionKey) => {
-            // Chặn sửa bài khi đang tạm dừng, đang nộp hoặc đã hết giờ
-            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut) return;
+            // Chặn sửa bài khi đang tạm dừng, đang mở modal dừng thi, đang nộp hoặc đã hết giờ
+            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit) {
+                return;
+            }
             // Cập nhật ngay đáp án vào state giao diện
             setAnswers((prev) => ({
                 ...prev,
@@ -476,14 +492,16 @@ export function useMockExamRoom(attemptIdParam?: string) {
             // Đồng bộ ngay đáp án vừa chọn lên Backend
             persistSingleDraft(orderNo, option, flagged.has(orderNo));
         },
-        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, flagged, persistSingleDraft]
+        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit, flagged, persistSingleDraft]
     );
 
     // Xử lý bật/tắt cờ đánh dấu xem lại trên câu hỏi
     const handleToggleFlag = useCallback(
         (orderNo: number) => {
             // Chặn sửa bài khi phòng thi đang bị khóa tương tác
-            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut) return;
+            if (isPaused || isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit) {
+                return;
+            }
             // Tính trạng thái cờ đảo ngược hiện tại
             const nextIsFlagged = !flagged.has(orderNo);
             // Cập nhật Set cờ trong state
@@ -499,12 +517,12 @@ export function useMockExamRoom(attemptIdParam?: string) {
             // Đồng bộ trạng thái cờ lên Backend
             persistSingleDraft(orderNo, answers[orderNo] ?? null, nextIsFlagged);
         },
-        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, flagged, answers, persistSingleDraft]
+        [isPaused, isSubmitting, isAutoSubmitting, isTimedOut, isExitModalOpen, isSavingDraftOnExit, flagged, answers, persistSingleDraft]
     );
 
     // Bật/tắt tạm dừng đồng hồ thi và đồng bộ ngay thời gian xuống server khi tạm dừng
     const handleTogglePause = useCallback(() => {
-        if (!roomData || isSubmitting || isAutoSubmitting || isTimedOut) return;
+        if (!roomData || isSubmitting || isAutoSubmitting || isTimedOut || isSavingDraftOnExit) return;
         setIsPaused((prev) => {
             const nextPaused = !prev;
             // Khi chuyển sang tạm dừng thì đồng bộ ngay giây hiện tại lên Backend
@@ -515,7 +533,60 @@ export function useMockExamRoom(attemptIdParam?: string) {
             }
             return nextPaused;
         });
-    }, [roomData, isSubmitting, isAutoSubmitting, isTimedOut]);
+    }, [roomData, isSubmitting, isAutoSubmitting, isTimedOut, isSavingDraftOnExit]);
+
+    // Mở hộp thoại xác nhận dừng thi thử ETS (tạm đóng băng đồng hồ trong lúc chọn)
+    const openExitModal = useCallback(() => {
+        if (isSubmitting || isAutoSubmitting || isTimedOut || isSavingDraftOnExit) return;
+        setIsExitModalOpen(true);
+    }, [isSubmitting, isAutoSubmitting, isTimedOut, isSavingDraftOnExit]);
+
+    // Đóng hộp thoại xác nhận để tiếp tục làm bài thi thử ETS
+    const closeExitModal = useCallback(() => {
+        if (isSavingDraftOnExit) return;
+        setIsExitModalOpen(false);
+    }, [isSavingDraftOnExit]);
+
+    // Lưu nháp toàn bộ 200 câu + đồng hồ xuống DB và localStorage rồi quay về sảnh thi thử
+    const handleConfirmSaveDraftAndExit = useCallback(async () => {
+        if (!roomData || isSubmittedRef.current || isSavingDraftOnExit) return;
+
+        setIsSavingDraftOnExit(true);
+        const safeSeconds = Math.max(0, Math.floor(secondsLeftRef.current));
+
+        if (typeof userId === 'number' && userId > 0) {
+            saveMockExamLocalDraft(userId, roomData.attemptId, {
+                answers,
+                flagged: Array.from(flagged),
+                playedAudios: Array.from(playedAudios),
+                currentStepIndex,
+                secondsLeft: safeSeconds,
+                updatedAt: Date.now(),
+            });
+        }
+
+        const draftItems: SaveMockExamDraftItem[] = roomData.questions.map((q) => ({
+            questionId: q.questionId,
+            selectedOption: answers[q.orderNo] ?? '',
+            isFlagged: flagged.has(q.orderNo),
+        }));
+
+        try {
+            await sendDraftInChunks(draftItems, 200, (batch) =>
+                mockExamService.saveDraftAnswers({
+                    attemptId: roomData.attemptId,
+                    answers: batch,
+                })
+            );
+            await mockExamService.syncTimer(roomData.attemptId, safeSeconds);
+        } catch {
+            // Đã lưu an toàn trên localStorage nên bỏ qua lỗi mạng và cho phép thoát về
+        } finally {
+            setIsSavingDraftOnExit(false);
+            setIsExitModalOpen(false);
+            navigate('/mock-exam', { replace: true });
+        }
+    }, [roomData, isSavingDraftOnExit, userId, answers, flagged, playedAudios, currentStepIndex, navigate]);
 
     // Cập nhật ref số giây còn lại do ExamHeader bắn ra mỗi giây
     const handleSecondsChange = useCallback((secondsLeft: number) => {
@@ -698,6 +769,8 @@ export function useMockExamRoom(attemptIdParam?: string) {
         isPaletteCollapsed,
         isPaused,
         isSubmitModalOpen,
+        isExitModalOpen,
+        isSavingDraftOnExit,
         isSubmitting,
         isAutoSubmitting,
         isTimedOut,
@@ -713,6 +786,9 @@ export function useMockExamRoom(attemptIdParam?: string) {
         togglePaletteCollapse: () => setIsPaletteCollapsed((prev) => !prev),
         openSubmitModal: () => setIsSubmitModalOpen(true),
         closeSubmitModal: () => setIsSubmitModalOpen(false),
+        openExitModal,
+        closeExitModal,
+        handleConfirmSaveDraftAndExit,
         handleSelectOption,
         handleToggleFlag,
         handleTogglePause,
