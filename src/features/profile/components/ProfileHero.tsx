@@ -107,9 +107,6 @@ export function ProfileHero({ user, onUpdateAvatar }: ProfileHeroProps) {
                         </span>
                     </div>
 
-                    <p className="pf-hero-meta">
-                        {user.email}
-                    </p>
                     <span className="pf-hero-joined">
                         Tham gia từ: {new Date(user.createdAt).toLocaleDateString('vi-VN')}
                     </span>
