@@ -160,9 +160,6 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">Tổng quan hệ thống</h1>
-          <p className="admin-page-subtitle">
-            Trung tâm chỉ huy theo dõi hoạt động học tập, kết quả thi và tăng trưởng nền tảng
-          </p>
         </div>
 
         <div className="dashboard-controls">

@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
-import { useModuleTestConfig } from '../../hooks/useModuleTestConfig';
-import { QuestionBankPickerModal } from '../editor/QuestionBankPickerModal';
-import { QuickCreateQuestionModal } from '../editor/QuickCreateQuestionModal';
+import { QuestionBankPickerModal } from '@/features/admin/module/components/editor/QuestionBankPickerModal';
+import { QuickCreateQuestionModal } from '@/features/admin/module/components/editor/QuickCreateQuestionModal';
+import { useModuleTestConfig } from '../hooks/useModuleTestConfig';
 import { ModuleTestQuestionList } from './ModuleTestQuestionList';
 import { AbilityMismatchConfirmModal } from './AbilityMismatchConfirmModal';
+import '../admin-module-test.css';
 import {
   Award,
   ArrowLeft,

@@ -58,13 +58,7 @@ export const RecentActivityTable: React.FC<RecentActivityTableProps> = ({ activi
             <Clock size={16} className="activity-title-icon" />
             <span>Nhật ký hoạt động học tập gần đây</span>
           </h3>
-          <p className="activity-subtitle">
-            Các lượt nộp bài thi, thi chẩn đoán và học viên đăng ký mới nhất
-          </p>
         </div>
-        <span className="activity-count-badge">
-          {activities.length} hoạt động
-        </span>
       </div>
 
       <div className="activity-table-wrapper">

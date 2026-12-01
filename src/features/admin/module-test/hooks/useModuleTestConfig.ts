@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import type { PracticeQuestionResponse } from '@/features/admin/module/types';
 import { adminModuleTestService } from '../services/adminModuleTestService';
 import { moduleTestConfigSchema } from '../utils/schema';
 import type {
   ModuleTestConfigDetail,
   ModuleTestQuestionItem,
   ModuleTestSelectionMode,
-  PracticeQuestionResponse,
 } from '../types';
 import { useToast } from '@/core/ui';
 

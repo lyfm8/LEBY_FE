@@ -4,7 +4,7 @@ import { ModuleTreeView } from '../components/tree/ModuleTreeView';
 import { ModuleEditorView } from '../components/editor/ModuleEditorView';
 import { ModuleThresholdsView } from '../components/editor/ModuleThresholdsView';
 import { LessonEditorView } from '../components/editor/LessonEditorView';
-import { ModuleTestView } from '../components/test/ModuleTestView';
+import { ModuleTestView } from '@/features/admin/module-test/components/ModuleTestView';
 import { adminModuleService } from '../services/adminModuleService';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
 import { PanelLeftOpen } from 'lucide-react';
