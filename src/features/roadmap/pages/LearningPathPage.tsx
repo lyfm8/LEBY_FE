@@ -8,7 +8,6 @@ import {
     Target,
     Filter,
     Award,
-    CheckCircle2,
     ArrowRight,
 } from 'lucide-react';
 import { ModuleTimelineItem } from '../components/ModuleTimelineItem';
@@ -224,34 +223,6 @@ export default function LearningPathPage() {
     return (
         <main className="roadmap-main">
                 <div className="roadmap-container">
-                    {(isRoadmapCompleted || isPassedAllParts) && (
-                        <section className="roadmap-completed-banner" aria-label="Hoàn thành lộ trình">
-                            <div className="roadmap-completed-banner__left">
-                                <CheckCircle2 size={24} className="roadmap-completed-banner__icon" />
-                                <div>
-                                    <h2 className="roadmap-completed-banner__title">
-                                        {isPassedAllParts
-                                            ? `Bạn đã đạt chuẩn toàn bộ mục tiêu ${data.targetScore} điểm!`
-                                            : 'Bạn đã hoàn thành toàn bộ lộ trình học!'}
-                                    </h2>
-                                    <p className="roadmap-completed-banner__desc">
-                                        Bài thi thử TOEIC 200 câu đã sẵn sàng hoặc bạn có thể ôn tập tự do các mô-đun bên dưới.
-                                    </p>
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                                <Link to="/mock-exam" className="roadmap-btn-primary">
-                                    <span>Làm bài thi đầu ra ETS</span>
-                                    <ArrowRight size={16} />
-                                </Link>
-                                <Link to="/target-selection" className="roadmap-btn-secondary">
-                                    <Target size={16} />
-                                    <span>Đổi mục tiêu mới</span>
-                                </Link>
-                            </div>
-                        </section>
-                    )}
-
                     <section className="roadmap-filter-bar" aria-label="Bộ lọc lộ trình">
                         <div className="roadmap-filter-group">
                             <span className="roadmap-filter-group__label">
