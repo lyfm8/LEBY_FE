@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ModuleTestQuestionItem } from '../../types';
+import type { ModuleTestQuestionItem } from '../types';
 import {
   Library,
   Plus,

@@ -47,7 +47,7 @@ import {
     QuestionGroupEditorPage,
 } from '@/features/admin/question';
 import { AdminModulePage } from '@/features/admin/module/pages/AdminModulePage';
-import { AdminModuleTestPage } from '@/features/admin/module/pages/AdminModuleTestPage';
+import { AdminModuleTestPage } from '@/features/admin/module-test/pages/AdminModuleTestPage';
 import { AdminTargetPage } from '@/features/admin/target/pages/AdminTargetPage';
 import { AdminThresholdPage } from '@/features/admin/threshold/pages/AdminThresholdPage';
 import { AdminDiagnosticTestPage } from '@/features/admin/diagnostic-test/pages/AdminDiagnosticTestPage';

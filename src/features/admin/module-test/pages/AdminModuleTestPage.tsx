@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useModuleTestOverview, type ModuleTestStatusFilter } from '../hooks/useModuleTestOverview';
-import { ModuleTestView } from '../components/test/ModuleTestView';
-import { adminModuleService } from '../services/adminModuleService';
+import { adminModuleService } from '@/features/admin/module/services/adminModuleService';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
+import { useModuleTestOverview, type ModuleTestStatusFilter } from '../hooks/useModuleTestOverview';
+import { ModuleTestView } from '../components/ModuleTestView';
+import '@/features/admin/module/admin-module.css';
+import '../admin-module-test.css';
 import {
   Search,
-  Award,
-  Clock,
-  CheckCircle2,
   AlertTriangle,
   RefreshCw,
   RotateCcw,
-  SlidersHorizontal,
-  Shuffle,
   FileCheck2,
 } from 'lucide-react';
-import '../admin-module.css';
 
 /**
  * Trang quản lý tổng quan và cấu hình Bài thi vượt ải cho toàn bộ Mô-đun.
@@ -251,7 +247,6 @@ export const AdminModuleTestPage: React.FC = () => {
                               className="pq-badge mt-badge-mismatch"
                               title="Mô-đun chưa có bài giảng lý thuyết nào"
                             >
-                              <AlertTriangle size={11} />
                               <span>Chưa có bài giảng</span>
                             </span>
                           )}
@@ -274,12 +269,10 @@ export const AdminModuleTestPage: React.FC = () => {
                     <td>
                       {item.hasTestConfigured ? (
                         <span className="mt-status-pill is-ready">
-                          <CheckCircle2 size={13} />
                           <span>Đã có đề thi</span>
                         </span>
                       ) : (
                         <span className="mt-status-pill is-pending">
-                          <AlertTriangle size={13} />
                           <span>Chưa có đề thi</span>
                         </span>
                       )}
@@ -288,7 +281,6 @@ export const AdminModuleTestPage: React.FC = () => {
                     {/* Cột số câu hỏi hiện có / mục tiêu */}
                     <td>
                       <div className="mt-cell-metric">
-                        <Award size={14} className="text-orange" />
                         <span>
                           {item.selectionMode === 'RANDOM_BY_ABILITY'
                             ? `${item.questionCount} câu (ngẫu nhiên)`
@@ -300,7 +292,6 @@ export const AdminModuleTestPage: React.FC = () => {
                     {/* Cột thời gian làm bài */}
                     <td>
                       <div className="mt-cell-metric">
-                        <Clock size={14} className="text-blue" />
                         <span>{item.durationMinutes} phút</span>
                       </div>
                     </td>
@@ -315,7 +306,6 @@ export const AdminModuleTestPage: React.FC = () => {
                         </span>
                         {item.shuffleQuestions && (
                           <span className="mt-shuffle-tag" title="Tự động xáo trộn câu hỏi và đáp án">
-                            <Shuffle size={12} />
                             <span>Xáo trộn</span>
                           </span>
                         )}
@@ -330,7 +320,6 @@ export const AdminModuleTestPage: React.FC = () => {
                           className="admin-btn-action"
                           onClick={() => selectModule(item.moduleId)}
                         >
-                          <SlidersHorizontal size={14} />
                           <span>Cấu hình đề</span>
                         </button>
                       </div>

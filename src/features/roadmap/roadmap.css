@@ -912,11 +912,6 @@
         flex-direction: column;
         align-items: flex-start;
     }
-
-    .roadmap-completed-banner {
-        flex-direction: column;
-        align-items: flex-start;
-    }
 }
 
 /* ── Skeleton Loader (Roadmap & Module Detail) ─────────────── */
@@ -1129,42 +1124,6 @@
     line-height: 1.65;
     margin: 0;
     max-width: 52ch;
-}
-
-.roadmap-completed-banner {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    border-radius: 16px;
-    padding: 18px 24px;
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.roadmap-completed-banner__left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.roadmap-completed-banner__icon {
-    color: #059669;
-    flex-shrink: 0;
-}
-
-.roadmap-completed-banner__title {
-    font-size: 15.5px !important;
-    font-weight: 800 !important;
-    color: #065f46 !important;
-    margin: 0 0 2px !important;
-}
-
-.roadmap-completed-banner__desc {
-    font-size: 13px;
-    color: #047857;
-    margin: 0;
 }
 
 .timeline-card.is-clickable-locked {
