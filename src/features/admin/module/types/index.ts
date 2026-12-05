@@ -85,56 +85,6 @@ export interface QuestionDetailDto {
   subQuestions?: QuestionDetailSubItem[];
 }
 
-export interface QuestionMediaAttachItem {
-  mediaId: number;
-  orderNo: number;
-}
-
-export interface QuickCreateQuestionPayload {
-  name: string;
-  partId: number;
-  abilityIds: number[];
-  difficulty: number;
-  text: string;
-  options: Array<{ key: 'A' | 'B' | 'C' | 'D'; text: string }>;
-  correctKey: 'A' | 'B' | 'C' | 'D';
-  explanation?: {
-    transcript?: string;
-    analysis?: string;
-    translation?: string;
-    clue?: string;
-  };
-  medias?: QuestionMediaAttachItem[];
-  descriptions?: string;
-}
-
-export interface QuickCreateGroupSubItemPayload {
-  name: string;
-  orderNo: number;
-  text: string;
-  options: Array<{ key: 'A' | 'B' | 'C' | 'D'; text: string }>;
-  correctKey: 'A' | 'B' | 'C' | 'D';
-  abilityIds: number[];
-  difficulty: number;
-  explanation?: {
-    analysis?: string;
-    translation?: string;
-    clue?: string;
-  };
-}
-
-export interface QuickCreateQuestionGroupPayload {
-  name: string;
-  partId: number;
-  instruction?: string;
-  passage?: string;
-  transcript?: string;
-  translation?: string;
-  medias?: QuestionMediaAttachItem[];
-  items: QuickCreateGroupSubItemPayload[];
-  descriptions?: string;
-}
-
 export interface ModuleFilterParams {
   page?: number;
   pageSize?: number;
