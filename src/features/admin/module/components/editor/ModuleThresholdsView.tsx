@@ -23,10 +23,32 @@ interface LocalThresholdItem {
   partName: string | null;
   // Giữ lại điểm đỗ mặc định hiện có để truyền lại khi API update yêu cầu trường bắt buộc
   defaultPassScore: number;
+  // Giá trị tỷ lệ hoàn thành gốc trên server để đối chiếu dirty chính xác
+  originalCompletionRate: number;
   // Tỷ lệ hoàn thành bài giảng tối thiểu (%) để mở bài thi vượt ải
   requiredCompletionRate: number;
   // Cờ đánh dấu dòng đang có thay đổi chưa lưu
   isDirty: boolean;
+}
+
+/**
+ * Kiểm tra tỷ lệ hoàn thành bài giảng tối thiểu phải là số nguyên trong đoạn [50, 100].
+ * Trả về thông báo lỗi tiếng Việt hoặc null nếu hợp lệ.
+ */
+function validateCompletionRate(rate: number): string | null {
+  if (Number.isNaN(rate)) {
+    return 'Vui lòng nhập tỷ lệ hoàn thành';
+  }
+  if (!Number.isInteger(rate)) {
+    return 'Tỷ lệ phải là số nguyên';
+  }
+  if (rate < 50) {
+    return 'Tỷ lệ tối thiểu là 50%';
+  }
+  if (rate > 100) {
+    return 'Tỷ lệ tối đa là 100%';
+  }
+  return null;
 }
 
 export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
@@ -40,62 +62,84 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
   const [keyword, setKeyword] = useState<string>('');
   // Trạng thái đang gửi API lưu hàng loạt toàn bộ dòng thay đổi
   const [isSavingAll, setIsSavingAll] = useState<boolean>(false);
+  // Thông báo lỗi hiển thị khi người dùng cố lưu dòng có dữ liệu không hợp lệ hoặc API trả lỗi
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Đồng bộ dữ liệu cục bộ mỗi khi danh sách modules từ component cha thay đổi
   useEffect(() => {
     setItems(
-      modules.map((m) => ({
-        id: m.id,
-        title: m.title,
-        sequence: m.sequence,
-        partName: m.partName,
-        defaultPassScore: m.defaultPassScore ?? 65,
-        requiredCompletionRate: m.requiredCompletionRate ?? 80,
-        isDirty: false,
-      }))
+      modules.map((m) => {
+        const rate = m.requiredCompletionRate ?? 80;
+        return {
+          id: m.id,
+          title: m.title,
+          sequence: m.sequence,
+          partName: m.partName,
+          defaultPassScore: m.defaultPassScore ?? 65,
+          originalCompletionRate: rate,
+          requiredCompletionRate: rate,
+          isDirty: false,
+        };
+      })
     );
+    setSaveError(null);
   }, [modules]);
 
-  // Cập nhật tạm thời tỷ lệ bài học khi quản trị viên nhập số (sẽ chuẩn hóa trong [50, 100] khi lưu)
+  // Cập nhật tỷ lệ bài học nguyên bản khi quản trị viên nhập số (không tự ý ép giá trị về [50, 100])
   const handleRateChange = (id: number, val: number) => {
-    // Cập nhật giá trị mới và bật cờ dirty cho đúng dòng đang chỉnh
+    setSaveError(null);
     setItems((prev) =>
       prev.map((item) =>
         item.id === id
           ? {
               ...item,
               requiredCompletionRate: val,
-              isDirty: true,
+              isDirty: Number.isNaN(val) || val !== item.originalCompletionRate,
             }
           : item
       )
     );
   };
 
-  // Lưu lần lượt toàn bộ các dòng đang có thay đổi chưa lưu
+  // Lưu lần lượt toàn bộ các dòng đang có thay đổi hợp lệ
   const handleSaveAllDirty = async () => {
     // Lọc ra các dòng có cờ isDirty === true
     const dirtyItems = items.filter((it) => it.isDirty);
     // Dừng lại nếu đang lưu hoặc chưa có dòng nào thay đổi
     if (dirtyItems.length === 0 || isSavingAll) return;
 
+    // Chặn gửi API nếu còn bất kỳ dòng thay đổi nào vi phạm khoảng [50, 100] hoặc không phải số nguyên
+    const invalidItems = dirtyItems.filter(
+      (it) => validateCompletionRate(it.requiredCompletionRate) !== null
+    );
+    if (invalidItems.length > 0) {
+      setSaveError(
+        `Có ${invalidItems.length} mô-đun chứa tỷ lệ hoàn thành không hợp lệ. Vui lòng nhập số nguyên từ 50% đến 100% trước khi lưu.`
+      );
+      return;
+    }
+
+    setSaveError(null);
     setIsSavingAll(true);
     let hasError = false;
 
     try {
-      // Lưu tuần tự từng dòng đang thay đổi với giá trị nằm trong [50, 100]
+      // Lưu tuần tự từng dòng đang thay đổi sau khi đã qua kiểm tra hợp lệ
       for (const item of dirtyItems) {
-        const safeRate = Math.max(50, Math.min(100, item.requiredCompletionRate || 50));
         try {
           const res = await adminModuleService.updateModuleThresholds(item.id, {
             defaultPassScore: item.defaultPassScore,
-            requiredCompletionRate: safeRate,
+            requiredCompletionRate: item.requiredCompletionRate,
           });
           if (res.success) {
             setItems((prev) =>
               prev.map((it) =>
                 it.id === item.id
-                  ? { ...it, requiredCompletionRate: safeRate, isDirty: false }
+                  ? {
+                      ...it,
+                      originalCompletionRate: item.requiredCompletionRate,
+                      isDirty: false,
+                    }
                   : it
               )
             );
@@ -109,7 +153,7 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
       }
 
       if (hasError) {
-        alert('Một số thông số chưa thể cập nhật. Vui lòng thử lại!');
+        setSaveError('Một số thông số chưa thể cập nhật. Vui lòng kiểm tra lại dữ liệu và thử lại.');
       }
       // Làm mới dữ liệu danh sách module ở component cha
       onRefresh();
@@ -153,6 +197,12 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
 
       {/* Khu vực tìm kiếm và bảng tỷ lệ hoàn thành */}
       <div className="thresholds-management-body">
+        {saveError && (
+          <div className="thresholds-validation-banner" role="alert">
+            {saveError}
+          </div>
+        )}
+
         {/* Thanh tìm kiếm module */}
         <div className="thresholds-filter-bar">
           <div className="search-box">
@@ -172,7 +222,7 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
               <tr>
                 <th className="col-seq">STT</th>
                 <th className="col-module">Tên Module & Part</th>
-                <th className="col-rate">Tỷ lệ bài học</th>
+                <th className="col-rate">Tỷ lệ bài học (50–100%)</th>
               </tr>
             </thead>
             <tbody>
@@ -183,53 +233,64 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredItems.map((item) => (
-                  <tr
-                    key={item.id}
-                    className={item.isDirty ? 'row-dirty' : ''}
-                  >
-                    {/* Cột thứ tự module */}
-                    <td className="col-seq font-semibold text-muted">
-                      #{item.sequence}
-                    </td>
+                filteredItems.map((item) => {
+                  const rateError = validateCompletionRate(item.requiredCompletionRate);
+                  const rowClass = rateError
+                    ? 'row-invalid'
+                    : item.isDirty
+                    ? 'row-dirty'
+                    : '';
 
-                    {/* Cột tên module và thẻ Part tương ứng */}
-                    <td className="col-module">
-                      <div className="module-name-cell">
-                        {onEditModule ? (
-                          <button
-                            type="button"
-                            className="name"
-                            onClick={() => onEditModule(item.id)}
-                            title="Bấm để mở chỉnh sửa chi tiết Module"
-                          >
-                            {item.title}
-                          </button>
-                        ) : (
-                          <span className="name">{item.title}</span>
-                        )}
-                        {item.partName && (
-                          <span className="part-tag">{item.partName}</span>
-                        )}
-                      </div>
-                    </td>
+                  return (
+                    <tr key={item.id} className={rowClass}>
+                      {/* Cột thứ tự module */}
+                      <td className="col-seq font-semibold text-muted">
+                        #{item.sequence}
+                      </td>
 
-                    {/* Cột nhập tỷ lệ hoàn thành bài học tối thiểu */}
-                    <td className="col-rate">
-                      <div className="thresholds-rate-cell">
-                        <ThresholdNumberInput
-                          value={item.requiredCompletionRate}
-                          onChange={(val) => handleRateChange(item.id, val)}
-                          unit="%"
-                          min={50}
-                          max={100}
-                          clampOnBlur
-                          ariaLabel={`Tỷ lệ bài học của ${item.title}`}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      {/* Cột tên module và thẻ Part tương ứng */}
+                      <td className="col-module">
+                        <div className="module-name-cell">
+                          {onEditModule ? (
+                            <button
+                              type="button"
+                              className="name"
+                              onClick={() => onEditModule(item.id)}
+                              title="Bấm để mở chỉnh sửa chi tiết Module"
+                            >
+                              {item.title}
+                            </button>
+                          ) : (
+                            <span className="name">{item.title}</span>
+                          )}
+                          {item.partName && (
+                            <span className="part-tag">{item.partName}</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Cột nhập tỷ lệ hoàn thành bài học tối thiểu (hiển thị lỗi inline thay vì tự ép số) */}
+                      <td className="col-rate">
+                        <div className="thresholds-rate-cell">
+                          <ThresholdNumberInput
+                            value={item.requiredCompletionRate}
+                            onChange={(val) => handleRateChange(item.id, val)}
+                            unit="%"
+                            min={50}
+                            max={100}
+                            hasError={Boolean(rateError)}
+                            ariaLabel={`Tỷ lệ bài học của ${item.title}`}
+                          />
+                          {rateError && (
+                            <span className="thresholds-inline-error" role="alert">
+                              {rateError}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

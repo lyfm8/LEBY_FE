@@ -168,7 +168,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
       ? selectedAbilityIds.filter((item) => item !== id)
       : [...selectedAbilityIds, id];
     setSelectedAbilityIds(updated);
-    setValue('abilityIds', updated, { shouldDirty: true });
+    setValue('abilityIds', updated, { shouldDirty: true, shouldValidate: true });
   };
 
   const handleFormSubmit = async (values: ModuleFormValues) => {
@@ -231,7 +231,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
       </div>
 
       {/* 2. Form Content */}
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="editor-pane-body">
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="editor-pane-body" noValidate>
         <div className="editor-form-grid">
           {/* Card 1: Thông tin cơ bản */}
           <div className="editor-card">
@@ -342,7 +342,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
 
             <div className="form-group">
               <label className="form-label">
-                Năng lực rèn luyện (Ability)
+                Năng lực rèn luyện (Ability) <span className="text-red">*</span>
                 <span className="label-hint"> (Có thể chọn nhiều năng lực)</span>
               </label>
 
@@ -370,6 +370,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                     : 'Vui lòng chọn Part ở trên để hiển thị danh sách Năng lực.'}
                 </p>
               )}
+              {errors.abilityIds && <p className="form-error">{errors.abilityIds.message}</p>}
             </div>
           </div>
 
@@ -391,7 +392,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                 <div style={{ marginTop: '0.35rem' }}>
                   {/* Ô nhập số trực tiếp cho điểm đỗ mặc định (50-100đ) */}
                   <ThresholdNumberInput
-                    value={watch('defaultPassScore') ?? 65}
+                    value={watch('defaultPassScore')}
                     onChange={(val) =>
                       setValue('defaultPassScore', val, {
                         shouldDirty: true,
@@ -402,6 +403,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                     min={50}
                     max={100}
                     size="large"
+                    hasError={Boolean(errors.defaultPassScore)}
                     ariaLabel="Điểm đỗ mặc định bài thi vượt ải"
                   />
                 </div>
@@ -418,7 +420,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                 <div style={{ marginTop: '0.35rem' }}>
                   {/* Ô nhập số trực tiếp cho tỷ lệ hoàn thành bài giảng (50-100%) */}
                   <ThresholdNumberInput
-                    value={watch('requiredCompletionRate') ?? 80}
+                    value={watch('requiredCompletionRate')}
                     onChange={(val) =>
                       setValue('requiredCompletionRate', val, {
                         shouldDirty: true,
@@ -429,6 +431,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                     min={50}
                     max={100}
                     size="large"
+                    hasError={Boolean(errors.requiredCompletionRate)}
                     ariaLabel="Tỷ lệ bài giảng hoàn thành tối thiểu"
                   />
                 </div>
