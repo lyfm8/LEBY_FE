@@ -1,8 +1,45 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { Lock, Check, AlertCircle, Pencil, X } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
+
+// Giới hạn độ dài mật khẩu an toàn theo chuẩn BCrypt (tối đa 72 byte UTF-8)
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72;
+
+interface BackendErrorBody {
+    message?: string;
+    errors?: Record<string, string>;
+}
+
+/**
+ * Trích xuất thông báo lỗi chi tiết từ phản hồi Backend (ưu tiên lỗi validation từng trường).
+ *
+ * @param err Đối tượng lỗi bắt được từ Axios
+ * @returns Chuỗi thông báo lỗi tiếng Việt rõ ràng cho người dùng
+ */
+function extractChangePasswordError(err: unknown): string {
+    // Kiểm tra có phải lỗi phản hồi HTTP từ Axios hay không
+    if (axios.isAxiosError<BackendErrorBody>(err)) {
+        const data = err.response?.data;
+        // Ưu tiên lấy chi tiết lỗi validation theo từng field (trường hợp Backend trả "Validation failed")
+        if (data?.errors && typeof data.errors === 'object') {
+            const fieldMessages = Object.values(data.errors).filter(
+                (item): item is string => typeof item === 'string' && item.trim().length > 0
+            );
+            if (fieldMessages.length > 0) {
+                return fieldMessages.join(' ');
+            }
+        }
+        // Fallback sang thông điệp nghiệp vụ trực tiếp từ Backend nếu không phải chuỗi chung chung
+        if (data?.message && data.message !== 'Validation failed') {
+            return data.message;
+        }
+    }
+    return 'Đã xảy ra lỗi khi đổi mật khẩu. Vui lòng thử lại sau.';
+}
 
 /**
  * Tab quản lý bảo mật tài khoản và đổi mật khẩu người dùng (UC16).
@@ -42,8 +79,15 @@ export function ProfileSecurityTab() {
             return;
         }
 
-        if (newPassword.length < 8) {
-            setError('Mật khẩu mới phải có tối thiểu 8 ký tự.');
+        if (newPassword.length < MIN_PASSWORD_LENGTH) {
+            setError(`Mật khẩu mới phải có tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`);
+            return;
+        }
+
+        // Kiểm tra giới hạn tối đa 72 byte UTF-8 khớp chuẩn BCrypt ở Backend
+        const newPasswordBytes = new TextEncoder().encode(newPassword).length;
+        if (newPassword.length > MAX_PASSWORD_BYTES || newPasswordBytes > MAX_PASSWORD_BYTES) {
+            setError(`Mật khẩu mới không được vượt quá ${MAX_PASSWORD_BYTES} ký tự.`);
             return;
         }
 
@@ -75,11 +119,11 @@ export function ProfileSecurityTab() {
                     },
                 });
             } else {
-                setError(res.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.');
+                setError(res.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại thông tin.');
             }
         } catch (err: unknown) {
-            console.error('Lỗi khi đổi mật khẩu:', err);
-            setError('Mật khẩu hiện tại không đúng hoặc đã xảy ra lỗi trong quá trình xử lý.');
+            // Hiển thị chính xác thông báo lỗi validation / nghiệp vụ trả về từ Backend
+            setError(extractChangePasswordError(err));
         } finally {
             setIsSubmitting(false);
         }
