@@ -98,7 +98,9 @@ export const PartList: React.FC<PartListProps> = ({
                 >
                   <div className="part-card-top">
                     <div className="part-card-title-group">
-                      <h3 className="part-card-title">{part.name}</h3>
+                      <h3 className="part-card-title" title={part.name}>
+                        {part.name}
+                      </h3>
                       <div className="part-card-tags">
                         <SectionBadge section={part.sections} />
                         <span className="part-ability-badge">
@@ -131,7 +133,9 @@ export const PartList: React.FC<PartListProps> = ({
                   </div>
 
                   {part.description && (
-                    <p className="part-card-desc">{part.description}</p>
+                    <p className="part-card-desc" title={part.description}>
+                      {part.description}
+                    </p>
                   )}
                 </div>
               );
