@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Lock, AlertCircle, Pencil, X } from 'lucide-react';
+import { Lock, AlertCircle, Pencil, X, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
 
@@ -54,6 +54,10 @@ export function ProfileSecurityTab() {
     const [confirmPassword, setConfirmPassword] = useState('');
     // Trạng thái cho phép chỉnh sửa mật khẩu (mặc định khóa các trường)
     const [isEditing, setIsEditing] = useState(false);
+    // Trạng thái ẩn/hiện riêng biệt cho từng ô nhập mật khẩu
+    const [isOldPasswordVisible, setIsOldPasswordVisible] = useState(false);
+    const [isNewPasswordVisible, setIsNewPasswordVisible] = useState(false);
+    const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -64,6 +68,9 @@ export function ProfileSecurityTab() {
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
+        setIsOldPasswordVisible(false);
+        setIsNewPasswordVisible(false);
+        setIsConfirmPasswordVisible(false);
         setError('');
         setIsEditing(false);
     }
@@ -152,33 +159,61 @@ export function ProfileSecurityTab() {
 
                 <form className="pf-form" onSubmit={handlePasswordChange}>
                     <div className="pf-form__group">
-                        <label className="pf-form__label">
+                        <label className="pf-form__label" htmlFor="pf-old-password">
                             Mật khẩu hiện tại <span className="pf-required">*</span>
                         </label>
-                        <input
-                            type="password"
-                            className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
-                            value={oldPassword}
-                            onChange={(e) => setOldPassword(e.target.value)}
-                            placeholder={isEditing ? 'Nhập mật khẩu đang dùng' : '••••••••'}
-                            disabled={!isEditing}
-                            required
-                        />
+                        <div className="pf-password-wrapper">
+                            <input
+                                id="pf-old-password"
+                                type={isOldPasswordVisible ? 'text' : 'password'}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                value={oldPassword}
+                                onChange={(e) => setOldPassword(e.target.value)}
+                                placeholder={isEditing ? 'Nhập mật khẩu đang dùng' : '••••••••'}
+                                disabled={!isEditing}
+                                required
+                            />
+                            {/* Nút bật/tắt hiển thị mật khẩu hiện tại */}
+                            <button
+                                type="button"
+                                className="pf-password-toggle"
+                                onClick={() => setIsOldPasswordVisible((prev) => !prev)}
+                                disabled={!isEditing}
+                                aria-label={isOldPasswordVisible ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'}
+                                title={isOldPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                            >
+                                {isOldPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="pf-form__group">
-                        <label className="pf-form__label">
+                        <label className="pf-form__label" htmlFor="pf-new-password">
                             Mật khẩu mới <span className="pf-required">*</span>
                         </label>
-                        <input
-                            type="password"
-                            className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder={isEditing ? '8–72 ký tự gồm chữ hoa, chữ thường và số' : '••••••••'}
-                            disabled={!isEditing}
-                            required
-                        />
+                        <div className="pf-password-wrapper">
+                            <input
+                                id="pf-new-password"
+                                type={isNewPasswordVisible ? 'text' : 'password'}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                placeholder={isEditing ? '8–72 ký tự gồm chữ hoa, chữ thường và số' : '••••••••'}
+                                disabled={!isEditing}
+                                required
+                            />
+                            {/* Nút bật/tắt hiển thị mật khẩu mới */}
+                            <button
+                                type="button"
+                                className="pf-password-toggle"
+                                onClick={() => setIsNewPasswordVisible((prev) => !prev)}
+                                disabled={!isEditing}
+                                aria-label={isNewPasswordVisible ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
+                                title={isNewPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                            >
+                                {isNewPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
                         {/* Hiển thị gợi ý quy tắc mật khẩu đồng bộ với đăng ký khi ở chế độ chỉnh sửa */}
                         {isEditing && (
                             <span className="pf-form__hint">
@@ -188,18 +223,32 @@ export function ProfileSecurityTab() {
                     </div>
 
                     <div className="pf-form__group">
-                        <label className="pf-form__label">
+                        <label className="pf-form__label" htmlFor="pf-confirm-password">
                             Xác nhận mật khẩu mới <span className="pf-required">*</span>
                         </label>
-                        <input
-                            type="password"
-                            className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder={isEditing ? 'Nhập lại mật khẩu mới' : '••••••••'}
-                            disabled={!isEditing}
-                            required
-                        />
+                        <div className="pf-password-wrapper">
+                            <input
+                                id="pf-confirm-password"
+                                type={isConfirmPasswordVisible ? 'text' : 'password'}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                placeholder={isEditing ? 'Nhập lại mật khẩu mới' : '••••••••'}
+                                disabled={!isEditing}
+                                required
+                            />
+                            {/* Nút bật/tắt hiển thị xác nhận mật khẩu mới */}
+                            <button
+                                type="button"
+                                className="pf-password-toggle"
+                                onClick={() => setIsConfirmPasswordVisible((prev) => !prev)}
+                                disabled={!isEditing}
+                                aria-label={isConfirmPasswordVisible ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'}
+                                title={isConfirmPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                            >
+                                {isConfirmPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="pf-form__actions">

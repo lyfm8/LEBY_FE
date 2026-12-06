@@ -290,6 +290,43 @@
     line-height: 1.4;
 }
 
+.pf-password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pf-password-wrapper .pf-form__input {
+    width: 100%;
+    padding-right: 44px;
+}
+
+.pf-password-toggle {
+    position: absolute;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.pf-password-toggle:hover:not(:disabled) {
+    color: #0f172a;
+    background-color: #f1f5f9;
+}
+
+.pf-password-toggle:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
 .pf-form__actions {
     display: flex;
     align-items: center;
