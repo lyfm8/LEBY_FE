@@ -15,8 +15,8 @@ export const partFormSchema = z.object({
 export type PartFormValues = z.infer<typeof partFormSchema>;
 
 export const abilityFormSchema = z.object({
-  name: z.string().min(2, 'Tên năng lực phải từ 2 ký tự trở lên'),
-  description: z.string().optional(),
+  name: z.string().trim().min(2, 'Tên năng lực phải từ 2 ký tự trở lên'),
+  description: z.string().trim().min(1, 'Mô tả năng lực không được để trống'),
 });
 
 export type AbilityFormValues = z.infer<typeof abilityFormSchema>;
