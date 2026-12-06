@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Lock, Check, AlertCircle, Pencil, X } from 'lucide-react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
 
 /**
@@ -7,6 +9,8 @@ import { profileService } from '../services/profileService';
  * Mặc định các trường mật khẩu bị khóa cho đến khi người dùng bấm nút Chỉnh sửa.
  */
 export function ProfileSecurityTab() {
+    const navigate = useNavigate();
+    const { setUser } = useAuth();
     const [oldPassword, setOldPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -58,11 +62,18 @@ export function ProfileSecurityTab() {
         try {
             const res = await profileService.changePassword({ oldPassword, newPassword, confirmPassword });
             if (res.success) {
-                setMsg('Đổi mật khẩu thành công! Các phiên đăng nhập trên thiết bị khác đã được vô hiệu hóa.');
                 setOldPassword('');
                 setNewPassword('');
                 setConfirmPassword('');
                 setIsEditing(false);
+                // Xóa trạng thái phiên phía client và đưa về trang đăng nhập để đăng nhập lại bằng mật khẩu mới
+                setUser(null);
+                navigate('/login', {
+                    replace: true,
+                    state: {
+                        successMessage: 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.',
+                    },
+                });
             } else {
                 setError(res.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.');
             }
