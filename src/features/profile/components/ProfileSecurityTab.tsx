@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Lock, Check, AlertCircle, Pencil, X } from 'lucide-react';
+import { Lock, AlertCircle, Pencil, X } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
 
-// Giới hạn độ dài mật khẩu an toàn theo chuẩn BCrypt (tối đa 72 byte UTF-8)
+// Giới hạn độ dài và quy tắc độ mạnh mật khẩu đồng bộ với màn hình Đăng ký (UC01)
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72;
+const PASSWORD_STRENGTH_REGEX = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
 
 interface BackendErrorBody {
     message?: string;
@@ -54,7 +55,6 @@ export function ProfileSecurityTab() {
     // Trạng thái cho phép chỉnh sửa mật khẩu (mặc định khóa các trường)
     const [isEditing, setIsEditing] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [msg, setMsg] = useState('');
     const [error, setError] = useState('');
 
     /**
@@ -71,7 +71,6 @@ export function ProfileSecurityTab() {
     async function handlePasswordChange(e: React.FormEvent) {
         e.preventDefault();
         setError('');
-        setMsg('');
 
         // Bước 1: Kiểm tra tính hợp lệ của mật khẩu hiện tại và mật khẩu mới
         if (!oldPassword) {
@@ -88,6 +87,12 @@ export function ProfileSecurityTab() {
         const newPasswordBytes = new TextEncoder().encode(newPassword).length;
         if (newPassword.length > MAX_PASSWORD_BYTES || newPasswordBytes > MAX_PASSWORD_BYTES) {
             setError(`Mật khẩu mới không được vượt quá ${MAX_PASSWORD_BYTES} ký tự.`);
+            return;
+        }
+
+        // Kiểm tra độ mạnh mật khẩu khớp quy tắc đăng ký: tối thiểu 1 chữ hoa, 1 chữ thường và 1 chữ số
+        if (!PASSWORD_STRENGTH_REGEX.test(newPassword)) {
+            setError('Mật khẩu mới phải chứa ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số.');
             return;
         }
 
@@ -138,13 +143,6 @@ export function ProfileSecurityTab() {
                     <h3 className="pf-card__title">Đổi mật khẩu tài khoản</h3>
                 </div>
 
-                {msg && (
-                    <div className="pf-alert-success" role="alert">
-                        <Check size={16} />
-                        <span>{msg}</span>
-                    </div>
-                )}
-
                 {error && (
                     <div className="pf-alert-error" role="alert">
                         <AlertCircle size={16} />
@@ -177,10 +175,16 @@ export function ProfileSecurityTab() {
                             className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder={isEditing ? 'Tối thiểu 8 ký tự' : '••••••••'}
+                            placeholder={isEditing ? '8–72 ký tự gồm chữ hoa, chữ thường và số' : '••••••••'}
                             disabled={!isEditing}
                             required
                         />
+                        {/* Hiển thị gợi ý quy tắc mật khẩu đồng bộ với đăng ký khi ở chế độ chỉnh sửa */}
+                        {isEditing && (
+                            <span className="pf-form__hint">
+                                Từ 8 đến 72 ký tự, bao gồm ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số.
+                            </span>
+                        )}
                     </div>
 
                     <div className="pf-form__group">

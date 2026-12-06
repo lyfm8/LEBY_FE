@@ -273,6 +273,12 @@
     border-color: #e2e8f0;
 }
 
+.pf-form__hint {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
 .pf-form__actions {
     display: flex;
     align-items: center;
