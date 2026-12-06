@@ -29,17 +29,17 @@ export type AbilityRuleFormValues = z.infer<typeof abilityRuleSchema>;
 export const partThresholdSchema = z.object({
   partId: z.number({ message: 'Vui lòng chọn Part' }).min(1, 'Vui lòng chọn Part'),
   targetProfileId: z.number({ message: 'Vui lòng chọn Mục tiêu AIM' }).min(1, 'Vui lòng chọn Mục tiêu AIM'),
-  passScore: z.number({ message: 'Vui lòng nhập điểm đạt chuẩn' })
-    .min(0, 'Điểm đạt chuẩn tối thiểu là 0%')
-    .max(100, 'Điểm đạt chuẩn tối đa là 100%'),
-  confirmingScore: z.number({ message: 'Vui lòng nhập điểm cận chuẩn' })
-    .min(0, 'Điểm cận chuẩn tối thiểu là 0%')
-    .max(100, 'Điểm cận chuẩn tối đa là 100%')
+  passScore: z.number({ message: 'Vui lòng nhập ngưỡng đạt chuẩn' })
+    .min(0, 'Ngưỡng đạt chuẩn phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng đạt chuẩn phải nằm trong khoảng từ 0% đến 100%.'),
+  confirmingScore: z.number({ message: 'Vui lòng nhập ngưỡng cận chuẩn' })
+    .min(0, 'Ngưỡng cận chuẩn phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng cận chuẩn phải nằm trong khoảng từ 0% đến 100%.')
     .nullable()
     .optional(),
-  fullPartThreshold: z.number({ message: 'Vui lòng nhập điểm mất gốc' })
-    .min(0, 'Điểm mất gốc tối thiểu là 0%')
-    .max(100, 'Điểm mất gốc tối đa là 100%')
+  fullPartThreshold: z.number({ message: 'Vui lòng nhập ngưỡng mất gốc' })
+    .min(0, 'Ngưỡng mất gốc phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng mất gốc phải nằm trong khoảng từ 0% đến 100%.')
     .nullable()
     .optional(),
 }).refine(data => {

@@ -97,7 +97,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="threshold-modal-form">
+        <form onSubmit={handleSubmit(onSubmit)} className="threshold-modal-form" noValidate>
           {/* Dropdown Năng lực */}
           <div className="form-group">
             <label className="form-label" htmlFor="ability-rule-select">
