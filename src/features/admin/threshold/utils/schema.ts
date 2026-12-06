@@ -16,7 +16,7 @@ export const abilityRuleSchema = z.object({
     .min(1, 'Tối thiểu 1 câu hỏi kiểm chứng')
     .max(50, 'Tối đa 50 câu hỏi kiểm chứng'),
 }).refine(data => data.weakMax <= data.stableMin, {
-  message: 'Ngưỡng Yếu (weakMax) không được vượt quá ngưỡng Vững vàng (stableMin)',
+  message: 'Ngưỡng yếu không được vượt quá ngưỡng vững vàng.',
   path: ['weakMax'],
 });
 
@@ -49,7 +49,7 @@ export const partThresholdSchema = z.object({
   }
   return true;
 }, {
-  message: 'Điểm cận chuẩn (confirmingScore) phải nhỏ hơn điểm đạt chuẩn (passScore)',
+  message: 'Ngưỡng cận chuẩn phải nhỏ hơn Ngưỡng đạt chuẩn.',
   path: ['confirmingScore'],
 }).refine(data => {
   // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng cận chuẩn (không cho phép bằng nhau)
@@ -58,7 +58,7 @@ export const partThresholdSchema = z.object({
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) phải nhỏ hơn điểm cận chuẩn (confirmingScore)',
+  message: 'Ngưỡng mất gốc phải nhỏ hơn Ngưỡng cận chuẩn.',
   path: ['fullPartThreshold'],
 }).refine(data => {
   // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng đạt chuẩn
@@ -67,7 +67,7 @@ export const partThresholdSchema = z.object({
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) phải nhỏ hơn điểm đạt chuẩn (passScore)',
+  message: 'Ngưỡng mất gốc phải nhỏ hơn Ngưỡng đạt chuẩn.',
   path: ['fullPartThreshold'],
 });
 
