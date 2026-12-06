@@ -279,6 +279,17 @@
     line-height: 1.4;
 }
 
+.pf-form__input.is-error {
+    border-color: #dc2626;
+}
+
+.pf-form__error {
+    font-size: 12px;
+    font-weight: 500;
+    color: #dc2626;
+    line-height: 1.4;
+}
+
 .pf-form__actions {
     display: flex;
     align-items: center;
