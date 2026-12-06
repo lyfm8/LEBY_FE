@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useModuleLessonEditor } from '../hooks/useModuleLessonEditor';
 import { ModuleTreeView } from '../components/tree/ModuleTreeView';
 import { ModuleEditorView } from '../components/editor/ModuleEditorView';
@@ -16,6 +17,7 @@ import '../admin-module.css';
  * Bố cục 2 cột (Left Tree 370px - Right Studio 1fr) với chiều cao vừa khít khung nhìn, không tạo thanh cuộn kép.
  */
 export const AdminModulePage: React.FC = () => {
+  const navigate = useNavigate();
   const {
     modules,
     isLoading,
@@ -196,7 +198,8 @@ export const AdminModulePage: React.FC = () => {
               onBack={() =>
                 navigateView({ type: 'MODULE_EDIT', moduleId: activeView.moduleId })
               }
-              onOpenThresholds={() => navigateView({ type: 'MODULE_CONFIGS' })}
+              // Điều hướng sang trang Ma trận Điểm đỗ Mô-đun để cấu hình ngưỡng đỗ theo từng mốc AIM
+              onOpenThresholds={() => navigate('/admin/thresholds?tab=matrix')}
               onSaved={() => void fetchModules()}
             />
           )}
