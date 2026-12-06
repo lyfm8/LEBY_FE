@@ -24,7 +24,7 @@ export type AbilityRuleFormValues = z.infer<typeof abilityRuleSchema>;
 
 /**
  * Schema validation cho Form Ngưỡng điểm phần thi (TargetPartThreshold).
- * Ràng buộc thứ tự sư phạm: fullPartThreshold <= confirmingScore <= passScore.
+ * Ràng buộc thứ tự sư phạm nghiêm ngặt: fullPartThreshold < confirmingScore < passScore.
  */
 export const partThresholdSchema = z.object({
   partId: z.number({ message: 'Vui lòng chọn Part' }).min(1, 'Vui lòng chọn Part'),
@@ -43,28 +43,31 @@ export const partThresholdSchema = z.object({
     .nullable()
     .optional(),
 }).refine(data => {
+  // Ngưỡng cận chuẩn bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng đạt chuẩn (không cho phép bằng nhau)
   if (data.confirmingScore != null && data.passScore != null) {
-    return data.confirmingScore <= data.passScore;
+    return data.confirmingScore < data.passScore;
   }
   return true;
 }, {
-  message: 'Điểm cận chuẩn (confirmingScore) không được lớn hơn điểm đạt chuẩn (passScore)',
+  message: 'Điểm cận chuẩn (confirmingScore) phải nhỏ hơn điểm đạt chuẩn (passScore)',
   path: ['confirmingScore'],
 }).refine(data => {
+  // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng cận chuẩn (không cho phép bằng nhau)
   if (data.fullPartThreshold != null && data.confirmingScore != null) {
-    return data.fullPartThreshold <= data.confirmingScore;
+    return data.fullPartThreshold < data.confirmingScore;
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) không được lớn hơn điểm cận chuẩn (confirmingScore)',
+  message: 'Điểm mất gốc (fullPartThreshold) phải nhỏ hơn điểm cận chuẩn (confirmingScore)',
   path: ['fullPartThreshold'],
 }).refine(data => {
+  // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng đạt chuẩn
   if (data.fullPartThreshold != null && data.passScore != null) {
-    return data.fullPartThreshold <= data.passScore;
+    return data.fullPartThreshold < data.passScore;
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) không được lớn hơn điểm đạt chuẩn (passScore)',
+  message: 'Điểm mất gốc (fullPartThreshold) phải nhỏ hơn điểm đạt chuẩn (passScore)',
   path: ['fullPartThreshold'],
 });
 
