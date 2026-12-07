@@ -133,6 +133,7 @@ export const AdminModulePage: React.FC = () => {
           {activeView.type === 'MODULE_CREATE' && (
             <ModuleEditorView
               parts={parts}
+              allAbilities={abilities}
               onSave={handleSaveModule}
               onCancel={() => navigateView({ type: 'MODULE_CONFIGS' })}
               isSubmitting={isSubmitting}
@@ -145,6 +146,7 @@ export const AdminModulePage: React.FC = () => {
               moduleId={activeView.moduleId}
               existingModule={activeModule}
               parts={parts}
+              allAbilities={abilities}
               onSave={handleSaveModule}
               onCancel={() => navigateView({ type: 'MODULE_CONFIGS' })}
               onDelete={handleDeleteModule}

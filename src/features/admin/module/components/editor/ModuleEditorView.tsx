@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { moduleFormSchema, type ModuleFormValues } from '../../utils/schema';
@@ -13,6 +13,7 @@ import {
   BookOpen,
   CheckCircle2,
   Trash2,
+  Search,
 } from 'lucide-react';
 import { ThresholdNumberInput } from './ThresholdNumberInput';
 
@@ -30,6 +31,7 @@ interface ModuleEditorViewProps {
   moduleId?: number; // Nếu có là edit, không có là create
   existingModule?: ModuleResponse | null;
   parts?: PartResponse[];
+  allAbilities?: AbilityResponse[];
   onSave: (data: CreateModuleRequest, isEdit: boolean, id?: number) => Promise<void>;
   onCancel: () => void;
   onDelete?: (id: number) => void;
@@ -40,6 +42,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
   moduleId,
   existingModule,
   parts: partsProp,
+  allAbilities: allAbilitiesProp,
   onSave,
   onCancel,
   onDelete,
@@ -51,6 +54,8 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     partsProp && partsProp.length > 0 ? partsProp : DEFAULT_TOEIC_PARTS
   );
   const [abilities, setAbilities] = useState<AbilityResponse[]>([]);
+  const [fallbackAllAbilities, setFallbackAllAbilities] = useState<AbilityResponse[]>([]);
+  const [abilitySearch, setAbilitySearch] = useState<string>('');
   const [selectedAbilityIds, setSelectedAbilityIds] = useState<number[]>([]);
 
   const {
@@ -107,12 +112,57 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
       });
   }, []);
 
-  // Tải Abilities theo Part được chọn
+  // Nạp toàn bộ Abilities xuyên Part làm fallback nếu component cha chưa kịp truyền allAbilities
+  const effectiveAllAbilities = useMemo(
+    () => (allAbilitiesProp && allAbilitiesProp.length > 0 ? allAbilitiesProp : fallbackAllAbilities),
+    [allAbilitiesProp, fallbackAllAbilities]
+  );
+
   useEffect(() => {
+    if (allAbilitiesProp && allAbilitiesProp.length > 0) return;
+    let isCancelled = false;
+
+    const loadAllAcrossParts = async () => {
+      const collected: AbilityResponse[] = [];
+      for (const part of parts) {
+        try {
+          const raw = (await adminModuleService.getAbilities(part.id)) as unknown;
+          const responseData = raw as { data?: AbilityResponse[] };
+          const list: AbilityResponse[] = Array.isArray(raw)
+            ? (raw as AbilityResponse[])
+            : Array.isArray(responseData?.data)
+            ? responseData.data
+            : [];
+          collected.push(...list);
+        } catch {
+          // Bỏ qua lỗi riêng lẻ của từng Part
+        }
+      }
+      if (!isCancelled && collected.length > 0) {
+        setFallbackAllAbilities(collected);
+      }
+    };
+
+    void loadAllAcrossParts();
+    return () => {
+      isCancelled = true;
+    };
+  }, [allAbilitiesProp, parts]);
+
+  // Tải Abilities theo Part được chọn, hoặc hiển thị toàn bộ Abilities 7 Part khi tạo Module tổng (partId === null)
+  useEffect(() => {
+    let isCancelled = false;
+
     if (selectedPartId) {
+      const cachedForPart = effectiveAllAbilities.filter((ab) => ab.partId === Number(selectedPartId));
+      if (cachedForPart.length > 0) {
+        setAbilities(cachedForPart);
+      }
+
       adminModuleService
         .getAbilities(Number(selectedPartId))
         .then((res) => {
+          if (isCancelled) return;
           const raw = res as unknown;
           const responseData = raw as { data?: AbilityResponse[] };
           const list: AbilityResponse[] = Array.isArray(raw)
@@ -123,13 +173,68 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
           setAbilities(list);
         })
         .catch((err: unknown) => {
+          if (isCancelled) return;
           console.warn('Lỗi tải Năng lực theo Part:', err);
-          setAbilities([]);
+          setAbilities(cachedForPart);
         });
     } else {
-      setAbilities([]);
+      // Module tổng ôn toàn diện (Không chia Part): cho phép chọn Ability từ tất cả các Part
+      setAbilities(effectiveAllAbilities);
     }
-  }, [selectedPartId]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedPartId, effectiveAllAbilities]);
+
+  // Gom nhóm Abilities theo Part và lọc theo từ khóa khi đang ở chế độ Module tổng (Không chia Part)
+  const groupedAbilitiesForAllParts = useMemo(() => {
+    if (selectedPartId) return [];
+    const partNameById = new Map<number, string>(parts.map((p) => [p.id, p.name]));
+    const keyword = abilitySearch.trim().toLowerCase();
+
+    const filtered = keyword
+      ? abilities.filter((ab) => {
+          const partName = (partNameById.get(ab.partId) || '').toLowerCase();
+          return ab.name.toLowerCase().includes(keyword) || partName.includes(keyword);
+        })
+      : abilities;
+
+    const map = new Map<number, { partId: number; partName: string; items: AbilityResponse[] }>();
+    for (const ab of filtered) {
+      const existingGroup = map.get(ab.partId);
+      if (existingGroup) {
+        existingGroup.items.push(ab);
+      } else {
+        map.set(ab.partId, {
+          partId: ab.partId,
+          partName: partNameById.get(ab.partId) || `Part ${ab.partId}`,
+          items: [ab],
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.partId - b.partId);
+  }, [selectedPartId, parts, abilities, abilitySearch]);
+
+  // Khi người dùng chủ động đổi Part sang một Part cụ thể, loại bỏ các Ability cũ không thuộc Part mới
+  const handlePartChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const raw = e.target.value;
+    const nextPartId = raw === '' ? null : Number(raw);
+    setAbilitySearch('');
+    setValue('partId', nextPartId, { shouldDirty: true, shouldValidate: true });
+
+    if (nextPartId !== null && selectedAbilityIds.length > 0 && effectiveAllAbilities.length > 0) {
+      const validIdsForPart = new Set(
+        effectiveAllAbilities.filter((ab) => ab.partId === nextPartId).map((ab) => ab.id)
+      );
+      const pruned = selectedAbilityIds.filter((id) => validIdsForPart.has(id));
+      if (pruned.length !== selectedAbilityIds.length) {
+        setSelectedAbilityIds(pruned);
+        setValue('abilityIds', pruned, { shouldDirty: true, shouldValidate: true });
+      }
+    }
+  };
 
   // Tạo giá trị mặc định cho form tạo mới hoặc khôi phục lại giá trị gốc khi chỉnh sửa
   const buildInitialFormValues = (mod?: ModuleResponse | null): ModuleFormValues => {
@@ -364,9 +469,8 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             <div className="form-group">
               <label className="form-label">Phần thi TOEIC (Part)</label>
               <select
-                {...register('partId', {
-                  setValueAs: (v) => (v === '' ? null : Number(v)),
-                })}
+                value={selectedPartId ?? ''}
+                onChange={handlePartChange}
                 className="form-input"
               >
                 <option value="">Tổng ôn toàn diện (Không chia Part)</option>
@@ -379,33 +483,84 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">
-                Năng lực rèn luyện (Ability) <span className="text-red">*</span>
-                <span className="label-hint"> (Có thể chọn nhiều năng lực)</span>
-              </label>
+              <div className="ability-picker-header">
+                <label className="form-label" style={{ margin: 0 }}>
+                  Năng lực rèn luyện (Ability) <span className="text-red">*</span>
+                  <span className="label-hint"> (Có thể chọn nhiều năng lực)</span>
+                </label>
+                {selectedAbilityIds.length > 0 && (
+                  <span className="ability-selected-count">
+                    Đã chọn {selectedAbilityIds.length}
+                  </span>
+                )}
+              </div>
 
-              {abilities.length > 0 ? (
-                <div className="abilities-chip-grid">
-                  {abilities.map((ab) => {
-                    const isSelected = selectedAbilityIds.includes(ab.id);
-                    return (
-                      <button
-                        key={ab.id}
-                        type="button"
-                        onClick={() => toggleAbility(ab.id)}
-                        className={`ability-chip ${isSelected ? 'selected' : ''}`}
-                      >
-                        {isSelected && <CheckCircle2 size={13} />}
-                        <span>{ab.name}</span>
-                      </button>
-                    );
-                  })}
+              {/* Ô tìm nhanh năng lực khi chọn Module tổng (hiển thị toàn bộ 7 Part) */}
+              {!selectedPartId && abilities.length > 0 && (
+                <div className="ability-picker-search">
+                  <Search size={14} className="ability-picker-search-icon" />
+                  <input
+                    type="text"
+                    className="ability-picker-search-input"
+                    placeholder="Tìm nhanh năng lực theo tên hoặc Part..."
+                    value={abilitySearch}
+                    onChange={(e) => setAbilitySearch(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {selectedPartId ? (
+                abilities.length > 0 ? (
+                  <div className="abilities-chip-grid">
+                    {abilities.map((ab) => {
+                      const isSelected = selectedAbilityIds.includes(ab.id);
+                      return (
+                        <button
+                          key={ab.id}
+                          type="button"
+                          onClick={() => toggleAbility(ab.id)}
+                          className={`ability-chip ${isSelected ? 'selected' : ''}`}
+                        >
+                          {isSelected && <CheckCircle2 size={13} />}
+                          <span>{ab.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-muted text-sm italic">
+                    Part này hiện chưa có danh mục Năng lực.
+                  </p>
+                )
+              ) : groupedAbilitiesForAllParts.length > 0 ? (
+                <div className="abilities-grouped-scroll">
+                  {groupedAbilitiesForAllParts.map((group) => (
+                    <div key={group.partId} className="ability-part-group">
+                      <div className="ability-part-group-title">{group.partName}</div>
+                      <div className="abilities-chip-grid">
+                        {group.items.map((ab) => {
+                          const isSelected = selectedAbilityIds.includes(ab.id);
+                          return (
+                            <button
+                              key={ab.id}
+                              type="button"
+                              onClick={() => toggleAbility(ab.id)}
+                              className={`ability-chip ${isSelected ? 'selected' : ''}`}
+                            >
+                              {isSelected && <CheckCircle2 size={13} />}
+                              <span>{ab.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <p className="text-muted text-sm italic">
-                  {selectedPartId
-                    ? 'Part này hiện chưa có danh mục Năng lực.'
-                    : 'Vui lòng chọn Part ở trên để hiển thị danh sách Năng lực.'}
+                  {abilities.length === 0
+                    ? 'Đang tải danh mục Năng lực toàn hệ thống...'
+                    : `Không tìm thấy năng lực nào khớp "${abilitySearch}".`}
                 </p>
               )}
               {errors.abilityIds && <p className="form-error">{errors.abilityIds.message}</p>}
