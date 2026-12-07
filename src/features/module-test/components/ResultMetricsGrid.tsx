@@ -33,12 +33,8 @@ export function ResultMetricsGrid({
                 {/* Metric 3: Pass Score Threshold */}
                 <div className="metric-card">
                     <div className="metric-card-label">MỐC ĐIỂM ĐỖ</div>
-                    <div
-                        className={`metric-card-value ${
-                            isPassed ? 'metric-card-value--green' : 'metric-card-value--red'
-                        }`}
-                    >
-                        {score}/{passScore}
+                    <div className={"metric-card-value"}>
+                        {passScore}
                     </div>
                 </div>
             </div>
