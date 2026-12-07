@@ -306,7 +306,7 @@
 
 .report-metrics-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     flex: 1;
 }
@@ -488,7 +488,7 @@
 .report-review-link {
     display: inline-flex;
     align-items: center;
-    padding: 10px 16px;
+    
     font-size: 0.9rem;
     font-weight: 600;
     color: #c2410c;
@@ -498,8 +498,7 @@
 }
 
 .report-review-link:hover {
-    background-color: #ffedd5;
-    border-color: #fdba74;
+    text-decoration: underline;
 }
 
 /* Unlock Banner & Empty/Error States (UC14) */

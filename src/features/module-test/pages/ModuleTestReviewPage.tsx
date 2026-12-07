@@ -1,5 +1,5 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Lock, RefreshCw } from 'lucide-react';
 import { ExamAudioPlayer } from '../../../shared/exam/components/ExamAudioPlayer';
 import { ExamHeader } from '../../../shared/exam/components/ExamHeader';
 import { ExamQuestionCard } from '../../../shared/exam/components/ExamQuestionCard';
@@ -27,6 +27,7 @@ export default function ModuleTestReviewPage() {
         isPaletteCollapsed,
         isLoading,
         errorMessage,
+        isReviewLocked,
         questionLabel,
         firstOrderNo,
         isPrevDisabled,
@@ -61,9 +62,17 @@ export default function ModuleTestReviewPage() {
             <div className="diag-state-page">
                 <div className="diag-state-card">
                     <div className="diag-state-card__icon">
-                        <AlertTriangle size={28} color="#dc2626" />
+                        {isReviewLocked ? (
+                            <Lock size={28} color="#ea580c" />
+                        ) : (
+                            <AlertTriangle size={28} color="#dc2626" />
+                        )}
                     </div>
-                    <h2 className="diag-state-card__title">Không thể mở chế độ xem lại</h2>
+                    <h2 className="diag-state-card__title">
+                        {isReviewLocked
+                            ? 'Chưa đạt điểm đỗ — Không thể xem lời giải'
+                            : 'Không thể mở chế độ xem lại'}
+                    </h2>
                     <p className="diag-state-card__desc">
                         {errorMessage ?? 'Không tìm thấy dữ liệu câu hỏi cho lượt thi này.'}
                     </p>
@@ -76,14 +85,24 @@ export default function ModuleTestReviewPage() {
                             <ArrowLeft size={16} />
                             <span>Quay lại báo cáo</span>
                         </button>
-                        <button
-                            type="button"
-                            className="diag-action-btn is-submit"
-                            onClick={() => void retryLoad()}
-                        >
-                            <RefreshCw size={16} />
-                            <span>Thử lại</span>
-                        </button>
+                        {isReviewLocked && moduleId ? (
+                            <Link
+                                to={`/modules/${moduleId}/test`}
+                                className="diag-action-btn is-submit"
+                            >
+                                <RefreshCw size={16} />
+                                <span>Làm lại bài kiểm tra</span>
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                className="diag-action-btn is-submit"
+                                onClick={() => void retryLoad()}
+                            >
+                                <RefreshCw size={16} />
+                                <span>Thử lại</span>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
