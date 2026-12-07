@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useToast } from '@/core/ui';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
+import { sanitizeAdminReturnUrl } from '../utils/navigation';
+import { completeQuestionCreateReturn } from '../utils/questionReturnHelper';
 import type {
   CreateQuestionGroupPayload,
   QuestionGroupItem,
@@ -17,10 +20,27 @@ import type {
 export function useGroupQuestionEditor(id?: string) {
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const toast = useToast();
+
+  const initialPartIdParam = Number(searchParams.get('partId'));
+  const initialAbilityIdParam = Number(searchParams.get('abilityId'));
+  const lessonIdParam = Number(searchParams.get('lessonId'));
+  const moduleTestModuleIdParam = Number(searchParams.get('moduleTestModuleId'));
+  const returnUrl = sanitizeAdminReturnUrl(searchParams.get('returnUrl'));
+
+  const hasValidInitialPart =
+    !isEditMode && Number.isInteger(initialPartIdParam) && initialPartIdParam > 0;
+  const defaultInitialAbilities =
+    !isEditMode && Number.isInteger(initialAbilityIdParam) && initialAbilityIdParam > 0
+      ? [initialAbilityIdParam]
+      : [];
 
   // Group Parent State
   const [name, setName] = useState<string>('');
-  const [partId, setPartId] = useState<number | undefined>(undefined);
+  const [partId, setPartId] = useState<number | undefined>(
+    hasValidInitialPart ? initialPartIdParam : undefined
+  );
   const [instruction, setInstruction] = useState<string>('');
   const [passage, setPassage] = useState<string>('');
   const [transcript, setTranscript] = useState<string>('');
@@ -40,7 +60,7 @@ export function useGroupQuestionEditor(id?: string) {
         { key: 'D', text: '' },
       ],
       correctKey: 'A',
-      abilityIds: [],
+      abilityIds: defaultInitialAbilities,
       difficulty: 3,
       explanation: {},
     },
@@ -54,7 +74,7 @@ export function useGroupQuestionEditor(id?: string) {
         { key: 'D', text: '' },
       ],
       correctKey: 'A',
-      abilityIds: [],
+      abilityIds: defaultInitialAbilities,
       difficulty: 3,
       explanation: {},
     },
@@ -68,6 +88,26 @@ export function useGroupQuestionEditor(id?: string) {
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
+
+  // Nếu partId pre-fill từ URL không thuộc nhóm Part chùm (3, 4, 6, 7) thì reset để admin tự chọn đúng Part
+  const hasValidatedInitialGroupPartRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (
+      !hasValidInitialPart ||
+      hasValidatedInitialGroupPartRef.current ||
+      parts.length === 0
+    ) {
+      return;
+    }
+    hasValidatedInitialGroupPartRef.current = true;
+    const matched = parts.find((p) => p.id === initialPartIdParam);
+    const isGroupPart =
+      matched && [3, 4, 6, 7].some((no) => matched.name.includes(`Part ${no}`));
+    if (!isGroupPart) {
+      setPartId(undefined);
+      setItems((prev) => prev.map((it) => ({ ...it, abilityIds: [] })));
+    }
+  }, [hasValidInitialPart, initialPartIdParam, parts]);
 
   // Load data khi ở chế độ Edit
   useEffect(() => {
@@ -290,10 +330,26 @@ export function useGroupQuestionEditor(id?: string) {
       try {
         if (isEditMode) {
           await adminQuestionService.updateGroup(Number(id), payload);
+          navigate(returnUrl);
         } else {
-          await adminQuestionService.createGroup(payload);
+          const res = await adminQuestionService.createGroup(payload);
+          const nextUrl = await completeQuestionCreateReturn({
+            createdDetail: res.data,
+            lessonId:
+              Number.isInteger(lessonIdParam) && lessonIdParam > 0
+                ? lessonIdParam
+                : null,
+            moduleTestModuleId:
+              Number.isInteger(moduleTestModuleIdParam) && moduleTestModuleIdParam > 0
+                ? moduleTestModuleIdParam
+                : null,
+            returnUrl,
+          });
+          if (Number.isInteger(lessonIdParam) && lessonIdParam > 0) {
+            toast.success('Đã tạo chùm câu hỏi và gắn vào bài học!');
+          }
+          navigate(nextUrl);
         }
-        navigate('/admin/questions');
       } catch (err: unknown) {
         const message =
           (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -318,6 +374,10 @@ export function useGroupQuestionEditor(id?: string) {
       isEditMode,
       id,
       navigate,
+      lessonIdParam,
+      moduleTestModuleIdParam,
+      returnUrl,
+      toast,
     ]
   );
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, RefreshCw, Unlock } from 'lucide-react';
+import { AlertTriangle, Lock, RefreshCw, Unlock } from 'lucide-react';
 import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
 import { ResultHistoryTable } from '../components/ResultHistoryTable';
 import { ResultMetricsGrid } from '../components/ResultMetricsGrid';
@@ -124,7 +124,12 @@ export default function ModuleTestResultPage() {
 
                 <div className="report-top-grid">
                     <ResultScoreCard report={report} />
-                    <ResultMetricsGrid metrics={report.metrics} />
+                    <ResultMetricsGrid
+                        metrics={report.metrics}
+                        score={report.score}
+                        passScore={report.passScore}
+                        isPassed={report.isPassed}
+                    />
                 </div>
 
                 <ResultHistoryTable history={report.history} />
@@ -150,12 +155,14 @@ export default function ModuleTestResultPage() {
                         </Link>
                     </div>
 
-                    <Link
-                        to={`/modules/${currentModId}/test/review/${currentAttId}`}
-                        className="report-review-link"
-                    >
-                        Xem lại đáp án chi tiết &amp; giải thích từng câu hỏi →
-                    </Link>
+                    {report.isPassed && (
+                        <Link
+                            to={`/modules/${currentModId}/test/review/${currentAttId}`}
+                            className="report-review-link"
+                        >
+                            Xem lại đáp án chi tiết &amp; giải thích từng câu hỏi →
+                        </Link>
+                    )}
                 </footer>
             </main>
     );

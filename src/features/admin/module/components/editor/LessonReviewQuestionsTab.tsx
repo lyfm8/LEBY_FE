@@ -1,12 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
+import {
+  QuestionTypeChoiceModal,
+  buildQuestionCreateUrl,
+  type QuestionCreateType,
+} from '@/features/admin/question';
+import { useConfirm } from '@/core/ui';
 import type {
   PracticeQuestionItemDto,
   PracticeQuestionResponse,
-  SectionType,
 } from '../../types';
 import { QuestionBankPickerModal } from './QuestionBankPickerModal';
-import { QuickCreateQuestionModal } from './QuickCreateQuestionModal';
 import {
   Plus,
   Library,
@@ -31,49 +36,52 @@ const MAX_PRACTICE_QUESTIONS = 100;
 interface LessonReviewQuestionsTabProps {
   // ID bài học hiện tại (undefined nếu bài học chưa được lưu)
   lessonId?: number;
-  // ID Part của Module cha (dùng lọc sẵn Ngân hàng câu hỏi)
+  // ID Module cha để quay lại đúng ngữ cảnh
+  moduleId: number;
+  // ID Part của Module cha (dùng lọc sẵn Ngân hàng câu hỏi & pre-fill khi tạo mới)
   partId?: number | null;
   // Tên Part của Module cha
   partName?: string | null;
-  // Phân khu kỹ năng (LISTENING / READING)
-  section?: SectionType | null;
   // ID Ability mặc định của Lesson hiện tại
   defaultAbilityId?: number | null;
   // Danh sách toàn bộ Part để truyền cho Modal chọn từ Ngân hàng
   parts: PartResponse[];
   // Danh sách toàn bộ Ability để truyền cho Modal chọn từ Ngân hàng
   abilities: AbilityResponse[];
-  // Danh sách Ability đã lọc chặt theo mô-đun hiện tại cho Modal Tạo nhanh
-  scopedAbilities: AbilityResponse[];
   // Danh sách câu hỏi luyện tập ban đầu tải từ máy chủ
   initialQuestions: PracticeQuestionResponse[];
   // Hàm callback gọi API lưu bộ câu hỏi luyện tập
   onSavePracticeQuestions: (items: PracticeQuestionItemDto[]) => Promise<void>;
   // Cờ đang trong quá trình lưu dữ liệu
   isSaving: boolean;
+  // Cờ đánh dấu tab Thông tin chung của bài học đang có thay đổi chưa lưu
+  isLessonFormDirty?: boolean;
 }
 
 export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> = ({
   lessonId,
+  moduleId,
   partId,
   partName,
-  section,
   defaultAbilityId,
   parts,
   abilities,
-  scopedAbilities,
   initialQuestions,
   onSavePracticeQuestions,
   isSaving,
+  isLessonFormDirty = false,
 }) => {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+
   // State lưu danh sách câu hỏi luyện tập đang biên soạn cục bộ trên Tab 3
   const [questions, setQuestions] = useState<PracticeQuestionResponse[]>(initialQuestions);
   // Cờ đánh dấu danh sách có thay đổi chưa được bấm Lưu lên Backend
   const [isDirty, setIsDirty] = useState<boolean>(false);
   // Cờ mở/đóng Modal chọn câu hỏi từ Ngân hàng câu hỏi
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
-  // Cờ mở/đóng Modal tạo nhanh câu hỏi đơn lập
-  const [isQuickCreateOpen, setIsQuickCreateOpen] = useState<boolean>(false);
+  // Cờ mở/đóng Modal chọn loại câu hỏi (Đơn / Chùm) trước khi sang Ngân hàng câu hỏi
+  const [isTypeChoiceOpen, setIsTypeChoiceOpen] = useState<boolean>(false);
 
   // Đồng bộ lại state cục bộ mỗi khi bài học được tải mới hoặc vừa lưu xong từ Backend
   useEffect(() => {
@@ -111,7 +119,41 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
   }
 
   /**
-   * Thêm danh sách câu hỏi mới (từ Ngân hàng hoặc Tạo nhanh) vào cuối danh sách hiện tại.
+   * Kiểm tra thay đổi chưa lưu trước khi mở hộp thoại chọn loại câu hỏi.
+   */
+  const handleStartCreateQuestion = async () => {
+    if (isDirty || isLessonFormDirty) {
+      const ok = await confirm({
+        title: 'Thay đổi chưa được lưu',
+        message:
+          'Bạn có thay đổi chưa lưu ở bài học hoặc danh sách câu hỏi. Nếu chuyển sang trang Ngân hàng câu hỏi ngay, các thay đổi chưa lưu sẽ bị mất. Bạn có muốn tiếp tục không?',
+        confirmText: 'Tiếp tục tạo câu hỏi',
+        cancelText: 'Ở lại để lưu',
+      });
+      if (!ok) return;
+    }
+    setIsTypeChoiceOpen(true);
+  };
+
+  /**
+   * Điều hướng sang trình biên soạn Ngân hàng câu hỏi theo loại đã chọn.
+   */
+  const handleSelectQuestionType = (type: QuestionCreateType) => {
+    setIsTypeChoiceOpen(false);
+    if (!lessonId) return;
+    const returnUrl = `/admin/modules?moduleId=${moduleId}&lessonId=${lessonId}&tab=QUESTIONS`;
+    const targetUrl = buildQuestionCreateUrl({
+      type,
+      partId,
+      abilityId: defaultAbilityId,
+      lessonId,
+      returnUrl,
+    });
+    navigate(targetUrl);
+  };
+
+  /**
+   * Thêm danh sách câu hỏi mới (từ Ngân hàng) vào cuối danh sách hiện tại.
    */
   const handleAppendQuestions = (incoming: PracticeQuestionResponse[]) => {
     setQuestions((prev) => {
@@ -227,15 +269,15 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
               <span>Chọn từ Ngân hàng</span>
             </button>
 
-            {/* Nút mở Modal tạo nhanh câu hỏi đơn (UC A05 Alt Flow 6) */}
+            {/* Nút mở luồng Tạo câu hỏi mới trong Ngân hàng câu hỏi */}
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => setIsQuickCreateOpen(true)}
+              onClick={() => void handleStartCreateQuestion()}
               disabled={questions.length >= MAX_PRACTICE_QUESTIONS}
             >
               <Plus size={15} />
-              <span>Tạo câu hỏi nhanh</span>
+              <span>Tạo câu hỏi mới</span>
             </button>
 
             {/* Nút Lưu bộ câu hỏi lên Backend */}
@@ -275,9 +317,9 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
                 <Library size={15} />
                 <span>Chọn từ Ngân hàng câu hỏi</span>
               </button>
-              <button type="button" className="btn-secondary" onClick={() => setIsQuickCreateOpen(true)}>
+              <button type="button" className="btn-secondary" onClick={() => void handleStartCreateQuestion()}>
                 <Plus size={15} />
-                <span>Tạo câu hỏi nhanh</span>
+                <span>Tạo câu hỏi mới</span>
               </button>
             </div>
           </div>
@@ -382,16 +424,13 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
         onConfirmSelect={handleAppendQuestions}
       />
 
-      {/* Modal 2: Tạo nhanh câu hỏi trực tiếp từ bài học (hỗ trợ câu đơn & chùm theo Part cố định) */}
-      <QuickCreateQuestionModal
-        isOpen={isQuickCreateOpen}
-        onClose={() => setIsQuickCreateOpen(false)}
+      {/* Modal 2: Chọn loại câu hỏi (Đơn / Chùm) trước khi chuyển sang Ngân hàng câu hỏi */}
+      <QuestionTypeChoiceModal
+        isOpen={isTypeChoiceOpen}
+        onClose={() => setIsTypeChoiceOpen(false)}
         partId={partId}
         partName={partName}
-        section={section}
-        defaultAbilityId={defaultAbilityId}
-        scopedAbilities={scopedAbilities}
-        onCreatedAndAttach={handleAppendQuestions}
+        onSelectType={handleSelectQuestionType}
       />
     </div>
   );

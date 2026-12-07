@@ -22,6 +22,7 @@ export function useModuleTestReview(moduleIdParam?: string, attemptIdParam?: str
     const [reviewData, setReviewData] = useState<ModuleTestReviewData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [isReviewLocked, setIsReviewLocked] = useState<boolean>(false);
 
     const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
     const [focusedOrderNo, setFocusedOrderNo] = useState<number | null>(null);
@@ -44,6 +45,7 @@ export function useModuleTestReview(moduleIdParam?: string, attemptIdParam?: str
 
         setIsLoading(true);
         setErrorMessage(null);
+        setIsReviewLocked(false);
 
         try {
             const response = await moduleTestService.getTestReview(numericModuleId, numericAttemptId);
@@ -63,6 +65,9 @@ export function useModuleTestReview(moduleIdParam?: string, attemptIdParam?: str
             if (parsed.status === 401) {
                 navigate('/login', { replace: true });
                 return;
+            }
+            if (parsed.status === 403 || parsed.code === 'MODULE_TEST_REVIEW_LOCKED') {
+                setIsReviewLocked(true);
             }
             setErrorMessage(parsed.message);
         } finally {
@@ -172,6 +177,7 @@ export function useModuleTestReview(moduleIdParam?: string, attemptIdParam?: str
         isPaletteCollapsed,
         isLoading,
         errorMessage,
+        isReviewLocked,
         questionLabel,
         firstOrderNo,
         isPrevDisabled: currentStepIndex <= 0,

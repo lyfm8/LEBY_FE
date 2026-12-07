@@ -23,7 +23,7 @@ export function ResultScoreCard({ report }: ResultScoreCardProps) {
                         isPassed ? 'score-status-badge--pass' : 'score-status-badge--fail'
                     }`}
                 >
-                    {isPassed ? 'HOÀN THÀNH (PASS)' : 'CHƯA ĐẠT (FAIL)'}
+                    {isPassed ? 'HOÀN THÀNH' : 'CHƯA ĐẠT'}
                 </div>
             </div>
         </section>

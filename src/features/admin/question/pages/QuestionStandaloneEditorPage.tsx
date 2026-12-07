@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowLeft, CheckCircle2, Loader2, Save } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStandaloneQuestionEditor } from '../hooks/useStandaloneQuestionEditor';
+import { sanitizeAdminReturnUrl } from '../utils/navigation';
 import { AbilityPicker } from '../components/editor/AbilityPicker';
 import { ExplanationEditor } from '../components/editor/ExplanationEditor';
 import { OptionsEditor } from '../components/editor/OptionsEditor';
@@ -15,6 +16,9 @@ import '../admin-question.css';
 export const QuestionStandaloneEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnUrl = sanitizeAdminReturnUrl(searchParams.get('returnUrl'));
+  const hasCustomReturn = Boolean(searchParams.get('returnUrl'));
 
   const {
     isEditMode,
@@ -68,11 +72,12 @@ export const QuestionStandaloneEditorPage: React.FC = () => {
         <div className="editor-title-group">
           <button
             type="button"
-            onClick={() => navigate('/admin/questions')}
-            className="btn-back-circle"
-            title="Quay lại ngân hàng câu hỏi"
+            onClick={() => navigate(returnUrl)}
+            className={hasCustomReturn ? 'btn-secondary btn-back-with-label' : 'btn-back-circle'}
+            title={hasCustomReturn ? 'Quay lại màn hình trước' : 'Quay lại ngân hàng câu hỏi'}
           >
             <ArrowLeft size={18} />
+            {hasCustomReturn && <span>Quay lại</span>}
           </button>
           <div>
             <h1 className="editor-heading">

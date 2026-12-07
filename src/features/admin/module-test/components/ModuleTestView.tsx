@@ -1,7 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
+import type { PracticeQuestionResponse } from '@/features/admin/module/types';
 import { QuestionBankPickerModal } from '@/features/admin/module/components/editor/QuestionBankPickerModal';
-import { QuickCreateQuestionModal } from '@/features/admin/module/components/editor/QuickCreateQuestionModal';
+import {
+  QuestionTypeChoiceModal,
+  adminQuestionService,
+  buildQuestionCreateUrl,
+  type QuestionCreateType,
+} from '@/features/admin/question';
+import { useConfirm } from '@/core/ui';
 import { useModuleTestConfig } from '../hooks/useModuleTestConfig';
 import { ModuleTestQuestionList } from './ModuleTestQuestionList';
 import { AbilityMismatchConfirmModal } from './AbilityMismatchConfirmModal';
@@ -93,24 +101,129 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
     closeMismatchModal,
   } = useModuleTestConfig(moduleId, onSaved);
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const confirm = useConfirm();
+
   // State bật/tắt Modal chọn câu hỏi từ Ngân hàng câu hỏi (tái sử dụng từ A05)
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
-  // State bật/tắt Modal tạo nhanh câu hỏi đúng Part/Ability của mô-đun (tái sử dụng từ A05)
-  const [isQuickCreateOpen, setIsQuickCreateOpen] = useState<boolean>(false);
+  // State bật/tắt Modal chọn loại câu hỏi trước khi chuyển sang Ngân hàng câu hỏi
+  const [isTypeChoiceOpen, setIsTypeChoiceOpen] = useState<boolean>(false);
+  // Ghi nhớ đã xử lý addedQuestionId để tránh nạp lặp lại khi re-render
+  const processedAddedQuestionRef = useRef<string | null>(null);
 
-  // Lọc danh sách Ability theo đúng phạm vi của mô-đun (tuân thủ quy tắc phân cấp Ability)
-  const scopedAbilities = useMemo(() => {
-    const modAbilityIds = config?.abilityIds ?? [];
-    if (modAbilityIds.length > 0) {
-      // Ưu tiên lọc đúng các Ability mà mô-đun đang phụ trách đào tạo
-      return abilities.filter((ab) => modAbilityIds.includes(ab.id));
+  // Khi quay về từ Ngân hàng câu hỏi kèm addedQuestionId, tự động nạp vào danh sách bài thi
+  useEffect(() => {
+    const addedIdParam = searchParams.get('addedQuestionId');
+    if (!addedIdParam || isLoading || !config) return;
+    if (processedAddedQuestionRef.current === addedIdParam) return;
+
+    const rootQuestionId = Number(addedIdParam);
+    if (!Number.isInteger(rootQuestionId) || rootQuestionId <= 0) return;
+
+    processedAddedQuestionRef.current = addedIdParam;
+
+    adminQuestionService
+      .getById(rootQuestionId)
+      .then((res) => {
+        if (!res.success || !res.data) return;
+        const q = res.data;
+        const subItems = (q.items ?? []).filter(
+          (sub): sub is typeof sub & { id: number } => typeof sub.id === 'number' && sub.id > 0
+        );
+        const itemsToAppend: PracticeQuestionResponse[] =
+          subItems.length > 0
+            ? subItems.map((sub) => ({
+                questionId: sub.id,
+                orderNo: 0,
+                points: 10,
+                questionName: sub.name,
+                questionSummary: sub.text || '',
+                questionType: q.type || 'SINGLE_CHOICE',
+                partId: q.partId,
+                partName: q.partName ?? null,
+                section: q.section ?? null,
+                difficulty: sub.difficulty ?? 2,
+                parentId: q.id,
+                parentName: q.name,
+                abilityNames:
+                  sub.abilities?.map((a) => a.abilityName).filter(Boolean) ?? [],
+              }))
+            : [
+                {
+                  questionId: q.id,
+                  orderNo: 0,
+                  points: 10,
+                  questionName: q.name,
+                  questionSummary: q.text || '',
+                  questionType: q.type || 'SINGLE_CHOICE',
+                  partId: q.partId,
+                  partName: q.partName ?? null,
+                  section: q.section ?? null,
+                  difficulty: q.difficulty ?? 2,
+                  parentId: null,
+                  parentName: null,
+                  abilityNames:
+                    q.abilities?.map((a) => a.abilityName).filter(Boolean) ?? [],
+                },
+              ];
+
+        if (selectionMode === 'MANUAL' && itemsToAppend.length > 0) {
+          handleAppendFromPicker(itemsToAppend);
+        }
+      })
+      .finally(() => {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete('addedQuestionId');
+            return next;
+          },
+          { replace: true }
+        );
+      });
+  }, [
+    searchParams,
+    isLoading,
+    config,
+    selectionMode,
+    handleAppendFromPicker,
+    setSearchParams,
+  ]);
+
+  const handleStartCreateQuestion = async () => {
+    if (isDirty) {
+      const ok = await confirm({
+        title: 'Thay đổi chưa được lưu',
+        message:
+          'Bạn có thay đổi chưa lưu trong cấu hình bài thi vượt ải. Nếu chuyển sang trang Ngân hàng câu hỏi ngay, các thay đổi chưa lưu sẽ bị mất. Bạn có muốn tiếp tục không?',
+        confirmText: 'Tiếp tục tạo câu hỏi',
+        cancelText: 'Ở lại để lưu',
+      });
+      if (!ok) return;
     }
-    if (config?.partId) {
-      // Fallback theo Part của mô-đun nếu mô-đun chưa cấu hình Ability riêng
-      return abilities.filter((ab) => ab.partId === config.partId);
-    }
-    return abilities;
-  }, [abilities, config?.abilityIds, config?.partId]);
+    setIsTypeChoiceOpen(true);
+  };
+
+  const handleSelectQuestionType = (type: QuestionCreateType) => {
+    setIsTypeChoiceOpen(false);
+    const currentSearch = new URLSearchParams(location.search);
+    currentSearch.delete('addedQuestionId');
+    const cleanSearch = currentSearch.toString();
+    const returnUrl = cleanSearch
+      ? `${location.pathname}?${cleanSearch}`
+      : location.pathname;
+
+    const targetUrl = buildQuestionCreateUrl({
+      type,
+      partId: config?.partId ?? null,
+      abilityId: config?.abilityIds?.[0] ?? null,
+      moduleTestModuleId: moduleId,
+      returnUrl,
+    });
+    navigate(targetUrl);
+  };
 
   // Lấy giá trị hiển thị ưu tiên từ dữ liệu Backend mới nhất, fallback sang props ban đầu
   const displayTitle = config?.moduleTitle || moduleTitle;
@@ -348,7 +461,7 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
                 errorMessage={fieldErrors.questions}
                 isAutoSelecting={isAutoSelecting}
                 onOpenBankPicker={() => setIsPickerOpen(true)}
-                onOpenQuickCreate={() => setIsQuickCreateOpen(true)}
+                onOpenQuickCreate={() => void handleStartCreateQuestion()}
                 onAutoSelect={() => void handleAutoSelect()}
                 onMoveQuestion={handleMoveQuestion}
                 onRemoveQuestion={handleRemoveQuestion}
@@ -396,7 +509,7 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
                   <button
                     type="button"
                     className="btn-secondary compact"
-                    onClick={() => setIsQuickCreateOpen(true)}
+                    onClick={() => void handleStartCreateQuestion()}
                   >
                     <span>+ Bổ sung câu hỏi mới vào kho</span>
                   </button>
@@ -421,16 +534,13 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
         targetAbilityNames={config?.abilityNames ?? []}
       />
 
-      {/* Modal tạo nhanh câu hỏi mới (tái sử dụng từ A05, giữ chặt phân cấp Part -> Ability) */}
-      <QuickCreateQuestionModal
-        isOpen={isQuickCreateOpen}
-        onClose={() => setIsQuickCreateOpen(false)}
+      {/* Modal chọn loại câu hỏi (Đơn / Chùm) trước khi chuyển sang Ngân hàng câu hỏi */}
+      <QuestionTypeChoiceModal
+        isOpen={isTypeChoiceOpen}
+        onClose={() => setIsTypeChoiceOpen(false)}
         partId={config?.partId ?? null}
         partName={config?.partName ?? null}
-        section={config?.section ?? null}
-        defaultAbilityId={config?.abilityIds?.[0] ?? null}
-        scopedAbilities={scopedAbilities}
-        onCreatedAndAttach={handleAppendFromPicker}
+        onSelectType={handleSelectQuestionType}
       />
 
       {/* Hộp thoại xác nhận sư phạm khi đề chứa câu hỏi lệch năng lực mô-đun */}

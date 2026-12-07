@@ -32,7 +32,7 @@ export function ResultHistoryTable({ history }: ResultHistoryTableProps) {
                                 </td>
                                 <td>
                                     <span className={`table-badge ${item.isPassed ? 'table-badge--pass' : 'table-badge--fail'}`}>
-                                        {item.isPassed ? 'ĐẠT (PASS)' : 'CHƯA ĐẠT (FAIL)'}
+                                        {item.isPassed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                                     </span>
                                 </td>
                                 <td>{item.durationFormatted}</td>
