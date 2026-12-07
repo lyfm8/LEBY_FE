@@ -50,7 +50,8 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
     const [isSaving, setIsSaving] = useState(false);
     const [successMsg, setSuccessMsg] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
-    // Thông báo lỗi hiển thị trực tiếp dưới ô Ngày sinh khi nhập ngày ở tương lai/hôm nay
+    // Thông báo lỗi hiển thị trực tiếp dưới ô Họ và tên & Ngày sinh
+    const [fullNameError, setFullNameError] = useState('');
     const [dobError, setDobError] = useState('');
 
     // Tính sẵn ngày lớn nhất hợp lệ (hôm qua) cho date picker
@@ -70,6 +71,7 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
         setDob(user.dob || '');
         setLearnerType(user.learnerType || '');
         setErrorMsg('');
+        setFullNameError('');
         setDobError('');
         setIsEditing(false);
     }
@@ -78,16 +80,21 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
         e.preventDefault();
         setErrorMsg('');
         setSuccessMsg('');
+        setFullNameError('');
         setDobError('');
 
-        // Bước 1: Validate hợp lệ họ và tên
+        // Bước 1: Validate hợp lệ họ và tên (hiển thị lỗi inline ngay dưới ô input + banner)
         const trimmedName = fullName.trim();
         if (!trimmedName || trimmedName.length < MIN_FULL_NAME_LENGTH) {
-            setErrorMsg('Họ và tên không được để trống (tối thiểu 2 ký tự).');
+            const msg = 'Họ và tên không được để trống (tối thiểu 2 ký tự).';
+            setFullNameError(msg);
+            setErrorMsg(msg);
             return;
         }
         if (trimmedName.length > MAX_FULL_NAME_LENGTH) {
-            setErrorMsg(`Họ và tên không được vượt quá ${MAX_FULL_NAME_LENGTH} ký tự.`);
+            const msg = `Họ và tên không được vượt quá ${MAX_FULL_NAME_LENGTH} ký tự.`;
+            setFullNameError(msg);
+            setErrorMsg(msg);
             return;
         }
 
@@ -147,18 +154,46 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
                 <form className="pf-form" onSubmit={handleSubmit} noValidate>
                     <div className="pf-form__grid">
                         <div className="pf-form__group">
-                            <label className="pf-form__label">
-                                Họ và tên <span className="pf-required">*</span>
-                            </label>
+                            <div className="pf-form__label-row">
+                                <label className="pf-form__label" htmlFor="pf-fullname-input">
+                                    Họ và tên <span className="pf-required">*</span>
+                                </label>
+                                {isEditing && (
+                                    <span
+                                        className={`pf-char-count ${
+                                            fullName.trim().length > MAX_FULL_NAME_LENGTH ? 'is-over' : ''
+                                        }`}
+                                    >
+                                        {fullName.trim().length}/{MAX_FULL_NAME_LENGTH}
+                                    </span>
+                                )}
+                            </div>
                             <input
+                                id="pf-fullname-input"
                                 type="text"
-                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''} ${fullNameError ? 'is-error' : ''}`}
                                 value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
+                                onChange={(e) => {
+                                    const nextVal = e.target.value;
+                                    setFullName(nextVal);
+                                    if (nextVal.trim().length > MAX_FULL_NAME_LENGTH) {
+                                        setFullNameError(
+                                            `Họ và tên không được vượt quá ${MAX_FULL_NAME_LENGTH} ký tự.`
+                                        );
+                                    } else if (fullNameError) {
+                                        setFullNameError('');
+                                    }
+                                }}
                                 placeholder="Nhập họ và tên của bạn"
                                 disabled={!isEditing}
+                                aria-invalid={Boolean(fullNameError)}
                                 required
                             />
+                            {fullNameError && (
+                                <span className="pf-form__error" role="alert">
+                                    {fullNameError}
+                                </span>
+                            )}
                         </div>
 
                         <div className="pf-form__group">
