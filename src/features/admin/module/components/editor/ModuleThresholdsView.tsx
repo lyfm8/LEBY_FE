@@ -37,16 +37,16 @@ interface LocalThresholdItem {
  */
 function validateCompletionRate(rate: number): string | null {
   if (Number.isNaN(rate)) {
-    return 'Vui lòng nhập tỷ lệ hoàn thành';
+    return 'Tỷ lệ hoàn thành không được để trống';
   }
   if (!Number.isInteger(rate)) {
-    return 'Tỷ lệ phải là số nguyên';
+    return 'Tỷ lệ hoàn thành phải là số nguyên';
   }
   if (rate < 50) {
-    return 'Tỷ lệ tối thiểu là 50%';
+    return 'Tỷ lệ hoàn thành tối thiểu là 50%';
   }
   if (rate > 100) {
-    return 'Tỷ lệ tối đa là 100%';
+    return 'Tỷ lệ hoàn thành tối đa là 100%';
   }
   return null;
 }

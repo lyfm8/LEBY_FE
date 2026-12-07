@@ -4,28 +4,29 @@ export const moduleFormSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(2, 'Tên Module tối thiểu 2 ký tự')
-    .max(200, 'Tên Module tối đa 200 ký tự'),
+    .min(1, 'Tên mô-đun không được để trống')
+    .min(2, 'Tên mô-đun phải từ 2 đến 200 ký tự')
+    .max(200, 'Tên mô-đun phải từ 2 đến 200 ký tự'),
   type: z.enum(['THEORY', 'PRACTICE', 'EXAM']),
   sequence: z
-    .number({ error: 'Vui lòng nhập thứ tự hiển thị hợp lệ' })
+    .number({ error: 'Thứ tự hiển thị không được để trống' })
     .int('Thứ tự hiển thị phải là số nguyên')
-    .min(1, 'Thứ tự phải lớn hơn hoặc bằng 1'),
+    .min(1, 'Thứ tự hiển thị phải lớn hơn hoặc bằng 1'),
   status: z.enum(['PUBLISHED', 'DRAFT', 'ARCHIVED']),
   defaultPassScore: z
-    .number({ error: 'Vui lòng nhập điểm đỗ hợp lệ' })
-    .int('Điểm đỗ phải là số nguyên')
-    .min(50, 'Điểm đỗ tối thiểu là 50')
-    .max(100, 'Điểm đỗ tối đa là 100'),
+    .number({ error: 'Điểm đỗ mặc định không được để trống' })
+    .int('Điểm đỗ mặc định phải là số nguyên')
+    .min(50, 'Điểm đỗ mặc định tối thiểu là 50')
+    .max(100, 'Điểm đỗ mặc định tối đa là 100'),
   requiredCompletionRate: z
-    .number({ error: 'Vui lòng nhập tỷ lệ hoàn thành hợp lệ' })
+    .number({ error: 'Tỷ lệ hoàn thành không được để trống' })
     .int('Tỷ lệ hoàn thành phải là số nguyên')
     .min(50, 'Tỷ lệ hoàn thành tối thiểu là 50%')
     .max(100, 'Tỷ lệ hoàn thành tối đa là 100%'),
   descriptions: z.string().optional(),
   partId: z.number().nullable().optional(),
-  // Khớp với @NotEmpty của CreateModuleRequest phía BE
-  abilityIds: z.array(z.number()).min(1, 'Vui lòng chọn ít nhất một năng lực (Ability) mục tiêu'),
+  // Khớp 100% thông báo @NotEmpty của CreateModuleRequest & UpdateModuleRequest phía BE
+  abilityIds: z.array(z.number()).min(1, 'Vui lòng chọn ít nhất một năng lực mục tiêu'),
 });
 
 export type ModuleFormValues = z.infer<typeof moduleFormSchema>;
