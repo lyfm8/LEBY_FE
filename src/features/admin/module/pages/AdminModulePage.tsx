@@ -164,6 +164,11 @@ export const AdminModulePage: React.FC = () => {
           {/* VIEW 4: TẠO MỚI HOẶC SỬA LESSON */}
           {(activeView.type === 'LESSON_CREATE' || activeView.type === 'LESSON_EDIT') && (
             <LessonEditorView
+              key={
+                activeView.type === 'LESSON_EDIT'
+                  ? `lesson-edit-${activeView.lessonId}`
+                  : `lesson-create-${activeView.moduleId}`
+              }
               lessonId={activeView.type === 'LESSON_EDIT' ? activeView.lessonId : undefined}
               moduleId={activeView.moduleId}
               moduleTitle={activeModule?.title || 'Mô-đun'}

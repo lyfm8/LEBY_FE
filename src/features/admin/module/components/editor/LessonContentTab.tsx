@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { LessonFormValues } from '../../utils/schema';
 import type { AbilityResponse } from '@/features/admin/part/types';
@@ -6,8 +6,6 @@ import { useMediaUpload } from '@/features/media/hooks/useMediaUpload';
 import {
   Upload,
   Video,
-  Music,
-  Image as ImageIcon,
   Trash2,
   Bold,
   Italic,
@@ -18,11 +16,27 @@ import {
   ClipboardList,
   Clock,
   Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 interface LessonContentTabProps {
   form: UseFormReturn<LessonFormValues>;
   abilities: AbilityResponse[];
+}
+
+/**
+ * Quy đổi tổng số giây sang định dạng hh:mm:ss (nếu >= 1 giờ) hoặc mm:ss.
+ */
+function formatDuration(totalSeconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 export const LessonContentTab: React.FC<LessonContentTabProps> = ({
@@ -36,126 +50,173 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
     formState: { errors },
   } = form;
 
-  const audioUrl = watch('audioUrl');
   const videoUrl = watch('videoUrl');
-  const imageUrl = watch('imageUrl');
   const lessonType = watch('lessonType');
   const durationSeconds = watch('durationSeconds') ?? 0;
 
-  // Quy đổi thời lượng video (giây) sang định dạng mm:ss để hiển thị chỉ đọc cho quản trị viên
-  const durationDisplay = `${String(Math.floor(durationSeconds / 60)).padStart(2, '0')}:${String(durationSeconds % 60).padStart(2, '0')}`;
+  // Định dạng hiển thị chỉ đọc của thời lượng video (hỗ trợ cả video dài >= 1 giờ)
+  const durationDisplay = formatDuration(durationSeconds);
 
-  // Quản lý tên file hiển thị cục bộ khi chọn từ máy tính
-  const [audioFileName, setAudioFileName] = useState<string>('');
+  // Quản lý tên file hiển thị cục bộ, trạng thái tải lên và lỗi upload video
   const [videoFileName, setVideoFileName] = useState<string>('');
-  const [imageFileName, setImageFileName] = useState<string>('');
-  const [uploadingField, setUploadingField] = useState<'video' | 'audio' | 'image' | null>(null);
+  const [isUploadingVideo, setIsUploadingVideo] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const audioInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Số thứ tự phiên upload để bỏ qua kết quả của request cũ khi người dùng xóa hoặc chọn tệp mới
+  const uploadSeqRef = useRef<number>(0);
+  // Theo dõi blob URL tạm thời để luôn thu hồi bộ nhớ trình duyệt khi xong hoặc unmount
+  const activeBlobUrlRef = useRef<string | null>(null);
+  // Lưu URL video và thời lượng hợp lệ cuối cùng (không phải blob:) để rollback khi upload lỗi
+  const lastStableVideoRef = useRef<{ url: string; duration: number }>({
+    url: '',
+    duration: 0,
+  });
 
   const { uploadSingle } = useMediaUpload();
 
-  // Helper: upload file lên Cloudinary, preview bằng blob trong lúc chờ
-  const uploadMedia = async (
-    file: File,
-    field: 'video' | 'audio' | 'image',
-    setFileName: (n: string) => void,
-    formKey: 'videoUrl' | 'audioUrl' | 'imageUrl',
-    onDuration?: (d: number) => void,
-  ) => {
-    setFileName(file.name);
-    setUploadError(null);
-    const blobUrl = URL.createObjectURL(file);
-    // Preview ngay bằng blob local
-    setValue(formKey, blobUrl, { shouldDirty: true });
-
-    if (onDuration) {
-      const el = document.createElement(field === 'video' ? 'video' : 'audio');
-      el.preload = 'metadata';
-      el.src = blobUrl;
-      el.onloadedmetadata = () => {
-        const d = Math.round(el.duration);
-        if (!Number.isNaN(d) && d > 0) onDuration(d);
+  // Ghi nhận URL video và thời lượng ổn định mỗi khi form nạp dữ liệu thật (không phải blob tạm)
+  useEffect(() => {
+    if (videoUrl && !videoUrl.startsWith('blob:')) {
+      lastStableVideoRef.current = {
+        url: videoUrl,
+        duration: durationSeconds,
+      };
+    } else if (!videoUrl) {
+      lastStableVideoRef.current = {
+        url: '',
+        duration: 0,
       };
     }
+  }, [videoUrl, durationSeconds]);
 
-    setUploadingField(field);
+  // Thu hồi blob URL và vô hiệu hóa callback upload đang chạy khi component unmount
+  useEffect(() => {
+    return () => {
+      uploadSeqRef.current += 1;
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+        activeBlobUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const revokeActiveBlob = () => {
+    if (activeBlobUrlRef.current) {
+      URL.revokeObjectURL(activeBlobUrlRef.current);
+      activeBlobUrlRef.current = null;
+    }
+  };
+
+  // Upload tệp video lên Cloudinary, xem trước tạm bằng blob và rollback sạch nếu lỗi
+  const uploadVideo = async (file: File) => {
+    const currentSeq = uploadSeqRef.current + 1;
+    uploadSeqRef.current = currentSeq;
+
+    const rollbackSnapshot = { ...lastStableVideoRef.current };
+
+    setVideoFileName(file.name);
+    setUploadError(null);
+
+    revokeActiveBlob();
+    const blobUrl = URL.createObjectURL(file);
+    activeBlobUrlRef.current = blobUrl;
+
+    // Hiển thị xem trước ngay bằng blob local
+    setValue('videoUrl', blobUrl, { shouldDirty: true });
+
+    const probeEl = document.createElement('video');
+    probeEl.preload = 'metadata';
+    probeEl.src = blobUrl;
+    probeEl.onloadedmetadata = () => {
+      if (uploadSeqRef.current !== currentSeq) return;
+      const detected = Math.round(probeEl.duration);
+      if (!Number.isNaN(detected) && detected > 0) {
+        setValue('durationSeconds', detected, { shouldDirty: true });
+      }
+    };
+
+    setIsUploadingVideo(true);
     try {
       const saved = await uploadSingle(file);
-      // Thay blob URL bằng URL Cloudinary thật
-      setValue(formKey, saved.url, { shouldDirty: true });
-      // Nếu Cloudinary trả về thời lượng chính xác của video thì ưu tiên cập nhật ngay vào form
-      if (onDuration && typeof saved.duration === 'number' && saved.duration > 0) {
-        onDuration(Math.round(saved.duration));
+
+      // Nếu người dùng đã xóa video, chọn tệp khác hoặc rời trang trong lúc đang tải lên -> bỏ qua
+      if (uploadSeqRef.current !== currentSeq) {
+        URL.revokeObjectURL(blobUrl);
+        return;
+      }
+
+      revokeActiveBlob();
+      const resolvedDuration =
+        typeof saved.duration === 'number' && saved.duration > 0
+          ? Math.round(saved.duration)
+          : form.getValues('durationSeconds') ?? 0;
+
+      lastStableVideoRef.current = {
+        url: saved.url,
+        duration: resolvedDuration,
+      };
+      setValue('videoUrl', saved.url, { shouldDirty: true });
+      if (resolvedDuration > 0) {
+        setValue('durationSeconds', resolvedDuration, { shouldDirty: true });
       }
     } catch (err: unknown) {
+      if (uploadSeqRef.current !== currentSeq) {
+        URL.revokeObjectURL(blobUrl);
+        return;
+      }
+
+      // Thu hồi blob tạm và hoàn tác về video ổn định trước đó để tránh lưu URL blob hỏng vào DB
+      revokeActiveBlob();
+      setValue('videoUrl', rollbackSnapshot.url, { shouldDirty: false });
+      setValue('durationSeconds', rollbackSnapshot.duration, { shouldDirty: false });
+      setVideoFileName('');
+      if (videoInputRef.current) {
+        videoInputRef.current.value = '';
+      }
+
       let detail = err instanceof Error ? err.message : String(err);
       if (typeof err === 'object' && err !== null && 'response' in err) {
-        const respData = (err as { response?: { data?: { message?: string; errors?: Record<string, string> } } }).response?.data;
+        const respData = (
+          err as { response?: { data?: { message?: string; errors?: Record<string, string> } } }
+        ).response?.data;
         if (respData?.errors && Object.keys(respData.errors).length > 0) {
-          detail = Object.entries(respData.errors).map(([k, v]) => `${k}: ${v}`).join('; ');
+          detail = Object.values(respData.errors).join('; ');
         } else if (respData?.message) {
           detail = respData.message;
         }
       }
-      setUploadError(`Upload ${field} thất bại: ${detail}`);
-      // Giữ blob URL để preview, user có thể lưu lại sau
+      setUploadError(`Tải video lên thất bại: ${detail}`);
     } finally {
-      setUploadingField(null);
+      if (uploadSeqRef.current === currentSeq) {
+        setIsUploadingVideo(false);
+      }
     }
   };
 
-  // Xử lý chọn file Video từ máy
+  // Xử lý chọn file Video từ máy tính
   const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      void uploadMedia(file, 'video', setVideoFileName, 'videoUrl', (d) =>
-        setValue('durationSeconds', d, { shouldDirty: true }),
-      );
+      void uploadVideo(file);
     }
   };
 
-  // Xử lý chọn file Audio từ máy (không ghi đè thời lượng của video bài giảng)
-  const handleAudioFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      void uploadMedia(file, 'audio', setAudioFileName, 'audioUrl');
-    }
-  };
-
-  // Xử lý chọn file Ảnh từ máy
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      void uploadMedia(file, 'image', setImageFileName, 'imageUrl');
-    }
-  };
-
-  // Xóa media video và đặt lại thời lượng bài giảng về 0
+  // Xóa video, hủy phiên upload đang chạy (nếu có) và đặt lại thời lượng bài giảng về 0
   const removeVideo = () => {
+    uploadSeqRef.current += 1;
+    revokeActiveBlob();
+    setIsUploadingVideo(false);
+    setUploadError(null);
+    lastStableVideoRef.current = { url: '', duration: 0 };
     setValue('videoUrl', '', { shouldDirty: true });
     setValue('durationSeconds', 0, { shouldDirty: true });
     setVideoFileName('');
     if (videoInputRef.current) videoInputRef.current.value = '';
   };
 
-  const removeAudio = () => {
-    setValue('audioUrl', '', { shouldDirty: true });
-    setAudioFileName('');
-    if (audioInputRef.current) audioInputRef.current.value = '';
-  };
-
-  const removeImage = () => {
-    setValue('imageUrl', '', { shouldDirty: true });
-    setImageFileName('');
-    if (imageInputRef.current) imageInputRef.current.value = '';
-  };
-
-  // Rich text formatting helper
+  // Chèn cú pháp định dạng Markdown tại vị trí con trỏ trong khung nội dung bài học
   const insertTextFormatting = (prefix: string, suffix: string = '') => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -287,9 +348,9 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
               </label>
               <div className="duration-readonly-box" aria-live="polite">
                 <Clock size={15} className="duration-readonly-icon" />
-                {uploadingField === 'video' ? (
+                {isUploadingVideo ? (
                   <span className="duration-readonly-placeholder">
-                    Đang đọc thời lượng từ video...
+                    Đang tải lên và đọc thời lượng video...
                   </span>
                 ) : videoUrl && durationSeconds > 0 ? (
                   <span className="duration-readonly-value">
@@ -308,29 +369,34 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
         </div>
       </div>
 
-      {/* 2. Tài liệu Đa phương tiện: chỉ hiển thị cho Video bài giảng (Bài thực hành dùng câu hỏi ở Tab Câu hỏi luyện tập) */}
+      {/* 2. Video bài giảng: chỉ hiển thị cho loại bài học Video */}
       {lessonType === 'VIDEO' && (
-      <div className="tab-card">
-        <div className="card-header-with-hint">
-          <h3 className="tab-card-title">Media</h3>
-        </div>
+        <div className="tab-card">
+          <div className="card-header-with-hint">
+            <h3 className="tab-card-title">Video bài giảng</h3>
+          </div>
 
-        {uploadError && (
-          <div className="form-error" style={{ marginBottom: 8 }}>⚠ {uploadError}</div>
-        )}
+          {uploadError && (
+            <div
+              className="form-error"
+              role="alert"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}
+            >
+              <AlertCircle size={14} />
+              <span>{uploadError}</span>
+            </div>
+          )}
 
-        <div className="media-dropzones-grid">
-          {/* Ô 1: Video bài giảng */}
           <div className={`media-dropzone-box ${videoUrl ? 'has-media' : ''}`}>
             <div className="dropzone-header">
               <div className="icon-tag text-blue">
                 <Video size={16} />
-                <span>Video bài giảng (.mp4, .webm)</span>
+                <span>Tệp Video bài giảng (.mp4, .webm)</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {uploadingField === 'video' && (
+                {isUploadingVideo && (
                   <span className="upload-loading-badge">
-                    <Loader2 size={12} className="spin-icon" /> Đang upload...
+                    <Loader2 size={12} className="spin-icon" /> Đang tải lên...
                   </span>
                 )}
                 {videoUrl && (
@@ -339,7 +405,6 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
                     className="btn-remove-media"
                     onClick={removeVideo}
                     title="Xóa video"
-                    disabled={uploadingField === 'video'}
                   >
                     <Trash2 size={13} />
                   </button>
@@ -350,7 +415,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
             {videoUrl ? (
               <div className="media-file-info">
                 <p className="file-name" title={videoFileName || videoUrl}>
-                  {videoFileName || 'Video đã được chọn'}
+                  {videoFileName || 'Video bài giảng đã tải lên'}
                 </p>
                 <div className="video-preview-wrapper">
                   <video
@@ -385,189 +450,76 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
               style={{ display: 'none' }}
             />
           </div>
-
-          {/* Ô 2: File Âm thanh (Audio guide / Listening) */}
-          <div className={`media-dropzone-box ${audioUrl ? 'has-media' : ''}`}>
-            <div className="dropzone-header">
-              <div className="icon-tag text-orange">
-                <Music size={16} />
-                <span>File Âm thanh (.mp3, .wav)</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {uploadingField === 'audio' && (
-                  <span className="upload-loading-badge">
-                    <Loader2 size={12} className="spin-icon" /> Đang upload...
-                  </span>
-                )}
-                {audioUrl && (
-                  <button
-                    type="button"
-                    className="btn-remove-media"
-                    onClick={removeAudio}
-                    title="Xóa audio"
-                    disabled={uploadingField === 'audio'}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {audioUrl ? (
-              <div className="media-file-info">
-                <p className="file-name" title={audioFileName || audioUrl}>
-                  {audioFileName || 'Âm thanh đã được chọn'}
-                </p>
-                <div className="audio-preview-wrapper">
-                  <audio src={audioUrl} controls className="preview-audio-player" />
-                </div>
-              </div>
-            ) : (
-              <div
-                className="dropzone-empty-area"
-                onClick={() => audioInputRef.current?.click()}
-              >
-                <Upload size={22} className="dropzone-icon" />
-                <p className="dropzone-text">Bấm để chọn Audio từ máy tính</p>
-                <span className="dropzone-subtext">Hỗ trợ MP3, WAV tối đa 50MB</span>
-              </div>
-            )}
-            <input
-              ref={audioInputRef}
-              type="file"
-              accept="audio/mp3,audio/wav,audio/mpeg"
-              onChange={handleAudioFileChange}
-              style={{ display: 'none' }}
-            />
-          </div>
-
-          {/* Ô 3: Hình ảnh minh họa (chỉ hiển thị cho Video bài giảng) */}
-          {lessonType === 'VIDEO' && (
-          <div className={`media-dropzone-box ${imageUrl ? 'has-media' : ''}`}>
-            <div className="dropzone-header">
-              <div className="icon-tag text-green">
-                <ImageIcon size={16} />
-                <span>Hình ảnh minh họa (.png, .jpg)</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {uploadingField === 'image' && (
-                  <span className="upload-loading-badge">
-                    <Loader2 size={12} className="spin-icon" /> Đang upload...
-                  </span>
-                )}
-                {imageUrl && (
-                  <button
-                    type="button"
-                    className="btn-remove-media"
-                    onClick={removeImage}
-                    title="Xóa hình ảnh"
-                    disabled={uploadingField === 'image'}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {imageUrl ? (
-              <div className="media-file-info">
-                <p className="file-name" title={imageFileName || imageUrl}>
-                  {imageFileName || 'Hình ảnh đã chọn'}
-                </p>
-                <div className="image-preview-wrapper">
-                  <img src={imageUrl} alt="Minh họa" className="preview-image" />
-                </div>
-              </div>
-            ) : (
-              <div
-                className="dropzone-empty-area"
-                onClick={() => imageInputRef.current?.click()}
-              >
-                <Upload size={22} className="dropzone-icon" />
-                <p className="dropzone-text">Bấm để chọn Ảnh từ máy tính</p>
-                <span className="dropzone-subtext">Hỗ trợ PNG, JPG, WEBP</span>
-              </div>
-            )}
-            <input
-              ref={imageInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleImageFileChange}
-              style={{ display: 'none' }}
-            />
-          </div>
-          )}
         </div>
-      </div>
       )}
 
       {/* 3. Soạn thảo Nội dung Văn bản (Chỉ hiển thị cho Video bài giảng lý thuyết) */}
       {lessonType === 'VIDEO' && (
-      <div className="tab-card">
-        <h3 className="tab-card-title">Nội dung bài học văn bản (Lý thuyết & Từ vựng)</h3>
+        <div className="tab-card">
+          <h3 className="tab-card-title">Nội dung bài học văn bản (Lý thuyết & Từ vựng)</h3>
 
-        <div className="rich-editor-toolbar">
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="In đậm"
-            onClick={() => insertTextFormatting('**', '**')}
-          >
-            <Bold size={14} />
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="In nghiêng"
-            onClick={() => insertTextFormatting('*', '*')}
-          >
-            <Italic size={14} />
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="Tiêu đề 1"
-            onClick={() => insertTextFormatting('# ')}
-          >
-            <Heading1 size={14} />
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="Tiêu đề 2"
-            onClick={() => insertTextFormatting('## ')}
-          >
-            <Heading2 size={14} />
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="Danh sách gạch đầu dòng"
-            onClick={() => insertTextFormatting('- ')}
-          >
-            <List size={14} />
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            title="Trích dẫn"
-            onClick={() => insertTextFormatting('> ')}
-          >
-            <Quote size={14} />
-          </button>
+          <div className="rich-editor-toolbar">
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="In đậm"
+              onClick={() => insertTextFormatting('**', '**')}
+            >
+              <Bold size={14} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="In nghiêng"
+              onClick={() => insertTextFormatting('*', '*')}
+            >
+              <Italic size={14} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="Tiêu đề 1"
+              onClick={() => insertTextFormatting('# ')}
+            >
+              <Heading1 size={14} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="Tiêu đề 2"
+              onClick={() => insertTextFormatting('## ')}
+            >
+              <Heading2 size={14} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="Danh sách gạch đầu dòng"
+              onClick={() => insertTextFormatting('- ')}
+            >
+              <List size={14} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              title="Trích dẫn"
+              onClick={() => insertTextFormatting('> ')}
+            >
+              <Quote size={14} />
+            </button>
+          </div>
+
+          <textarea
+            {...register('descriptions')}
+            ref={(e) => {
+              register('descriptions').ref(e);
+              textareaRef.current = e;
+            }}
+            rows={10}
+            className="rich-textarea"
+            placeholder="Nhập nội dung giảng dạy, mẹo làm bài, danh sách từ vựng trọng tâm..."
+          />
         </div>
-
-        <textarea
-          {...register('descriptions')}
-          ref={(e) => {
-            register('descriptions').ref(e);
-            textareaRef.current = e;
-          }}
-          rows={10}
-          className="rich-textarea"
-          placeholder="Nhập nội dung giảng dạy, mẹo làm bài, danh sách từ vựng trọng tâm..."
-        />
-      </div>
       )}
     </div>
   );
