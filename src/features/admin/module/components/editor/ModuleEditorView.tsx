@@ -59,7 +59,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     reset,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ModuleFormValues>({
     resolver: zodResolver(moduleFormSchema),
     defaultValues: {
@@ -131,37 +131,66 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     }
   }, [selectedPartId]);
 
+  // Tạo giá trị mặc định cho form tạo mới hoặc khôi phục lại giá trị gốc khi chỉnh sửa
+  const buildInitialFormValues = (mod?: ModuleResponse | null): ModuleFormValues => {
+    if (mod) {
+      return {
+        title: mod.title,
+        type: mod.type,
+        sequence: mod.sequence,
+        status: mod.status,
+        defaultPassScore: mod.defaultPassScore ?? 65,
+        requiredCompletionRate: mod.requiredCompletionRate ?? 80,
+        descriptions: mod.descriptions || '',
+        partId: mod.partId,
+        abilityIds: mod.abilityIds || [],
+      };
+    }
+    return {
+      title: '',
+      type: 'THEORY',
+      sequence: 1,
+      status: 'DRAFT',
+      defaultPassScore: 65,
+      requiredCompletionRate: 80,
+      descriptions: '',
+      partId: null,
+      abilityIds: [],
+    };
+  };
+
   // Nạp dữ liệu khi edit hoặc reset khi tạo mới
   useEffect(() => {
     if (isEdit && existingModule) {
-      const abilityIds = existingModule.abilityIds || [];
-      setSelectedAbilityIds(abilityIds);
-      reset({
-        title: existingModule.title,
-        type: existingModule.type,
-        sequence: existingModule.sequence,
-        status: existingModule.status,
-        defaultPassScore: existingModule.defaultPassScore ?? 65,
-        requiredCompletionRate: existingModule.requiredCompletionRate ?? 80,
-        descriptions: existingModule.descriptions || '',
-        partId: existingModule.partId,
-        abilityIds,
-      });
+      const initialValues = buildInitialFormValues(existingModule);
+      setSelectedAbilityIds(initialValues.abilityIds);
+      reset(initialValues);
     } else {
       setSelectedAbilityIds([]);
-      reset({
-        title: '',
-        type: 'THEORY',
-        sequence: 1,
-        status: 'DRAFT',
-        defaultPassScore: 65,
-        requiredCompletionRate: 80,
-        descriptions: '',
-        partId: null,
-        abilityIds: [],
-      });
+      reset(buildInitialFormValues(null));
     }
   }, [isEdit, existingModule, reset]);
+
+  // Chế độ sửa: Hoàn tác các thay đổi cục bộ về dữ liệu gốc; Chế độ tạo mới: Xác nhận bỏ nháp trước khi thoát
+  const handleSecondaryAction = () => {
+    if (isEdit && existingModule) {
+      if (!isDirty || isSubmitting) return;
+      const initialValues = buildInitialFormValues(existingModule);
+      setSelectedAbilityIds(initialValues.abilityIds);
+      reset(initialValues);
+      return;
+    }
+    if (isDirty) {
+      const confirmed = window.confirm(
+        'Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn hủy tạo mô-đun mới không?'
+      );
+      if (!confirmed) return;
+    }
+    onCancel();
+  };
+
+  const isSaveDisabled = isSubmitting || (isEdit && !isDirty);
+  const isSecondaryDisabled = isSubmitting || (isEdit && !isDirty);
 
   const toggleAbility = (id: number) => {
     const updated = selectedAbilityIds.includes(id)
@@ -213,19 +242,28 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             </button>
           )}
 
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleSecondaryAction}
+            disabled={isSecondaryDisabled}
+            title={isEdit ? 'Hoàn tác thay đổi chưa lưu' : 'Hủy tạo mô-đun mới'}
+          >
             <RotateCcw size={15} />
-            <span>Hủy</span>
+            <span>{isEdit ? 'Hoàn tác' : 'Hủy'}</span>
           </button>
 
           <button
             type="button"
             className="btn-primary"
             onClick={handleSubmit(handleFormSubmit)}
-            disabled={isSubmitting}
+            disabled={isSaveDisabled}
+            title={isEdit && !isDirty ? 'Chưa có thay đổi để lưu' : undefined}
           >
             <Save size={15} />
-            <span>{isSubmitting ? 'Đang lưu...' : 'Lưu Module'}</span>
+            <span>
+              {isSubmitting ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo Module'}
+            </span>
           </button>
         </div>
       </div>
@@ -445,6 +483,46 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
           </div>
         </div>
       </form>
+
+      {/* 3. Thanh thao tác cố định phía dưới để lưu hoặc hoàn tác nhanh sau khi cuộn */}
+      <div className="editor-pane-footer">
+        <div className={`editor-dirty-status ${isDirty ? 'is-dirty' : ''}`}>
+          <span className="editor-dirty-dot" />
+          <span>
+            {isEdit
+              ? isDirty
+                ? 'Có thay đổi chưa lưu'
+                : 'Chưa có thay đổi mới'
+              : isDirty
+              ? 'Đang soạn thảo mô-đun mới'
+              : 'Nhập thông tin bắt buộc để tạo mô-đun'}
+          </span>
+        </div>
+
+        <div className="editor-footer-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleSecondaryAction}
+            disabled={isSecondaryDisabled}
+          >
+            <RotateCcw size={15} />
+            <span>{isEdit ? 'Hoàn tác' : 'Hủy'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleSubmit(handleFormSubmit)}
+            disabled={isSaveDisabled}
+          >
+            <Save size={15} />
+            <span>
+              {isSubmitting ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo Module'}
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

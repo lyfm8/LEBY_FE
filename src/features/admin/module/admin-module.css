@@ -716,6 +716,53 @@
   flex-shrink: 0;
 }
 
+.editor-pane-footer {
+  padding: 0.85rem 1.5rem;
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.editor-dirty-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+.editor-dirty-status.is-dirty {
+  color: #b45309;
+  font-weight: 500;
+}
+
+.editor-dirty-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.editor-dirty-status.is-dirty .editor-dirty-dot {
+  background-color: #f59e0b;
+}
+
+.editor-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editor-pane-container .btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .status-toggle-pill {
   display: flex;
   background-color: #f3f4f6;
