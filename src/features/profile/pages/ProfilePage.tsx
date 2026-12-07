@@ -138,7 +138,11 @@ export default function ProfilePage() {
                     )}
 
                     {activeTab === 'skills' && (
-                        <ProfileAbilityTab skills={data.skills} />
+                        <ProfileAbilityTab
+                            skills={data.skills}
+                            fullName={data.user.fullName}
+                            targetScore={data.target?.targetTotalScore ?? null}
+                        />
                     )}
 
                     {activeTab === 'mistakes' && (
