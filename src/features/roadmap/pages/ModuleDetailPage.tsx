@@ -52,10 +52,6 @@ export default function ModuleDetailPage() {
 
     // Xử lý bấm nút Quay lại trang trước (fallback về /learning-path nếu người dùng mở trực tiếp link)
     const handleGoBack = () => {
-        if (window.history.length > 1) {
-            navigate(-1);
-            return;
-        }
         navigate('/learning-path');
     };
 
