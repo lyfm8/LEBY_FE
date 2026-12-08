@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
     AlertCircle,
     ArrowRight,
-    Award,
     CheckCircle2,
     ChevronLeft,
     Flag,

@@ -552,6 +552,14 @@
 }
 
 /* Giao diện Báo cáo đầu ra UC18 & Kết quả thi thử */
+.mock-report-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 .mock-verdict-banner {
     border-radius: 20px;
     padding: 24px 28px;
