@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, GripVertical, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Trash2, GripVertical, AlertTriangle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { adminQuestionService } from '@/features/admin/question/services/adminQuestionService';
 import type { QuestionListItem } from '@/features/admin/question/types';
 import type { ExamQuestionItem } from '../../types';
@@ -130,6 +130,20 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            className="exam-btn-reset is-compact"
+            onClick={() => {
+              setSearchKeyword('');
+              setSelectedPartId(undefined);
+              setPage(0);
+            }}
+            title="Đặt lại bộ lọc"
+          >
+            <RotateCcw size={14} />
+            <span>Đặt lại</span>
+          </button>
         </div>
 
         {/* Danh sách câu hỏi dạng Card */}

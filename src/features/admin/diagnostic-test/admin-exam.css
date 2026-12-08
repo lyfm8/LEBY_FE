@@ -196,23 +196,32 @@
 .exam-btn-reset {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 40px;
   padding: 0 14px;
   font-family: var(--admin-font-family);
   font-size: var(--admin-td-size);
   font-weight: 500;
-  color: var(--admin-muted-color);
-  background-color: transparent;
-  border: 1px solid #E2E8F0;
+  color: #374151;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .exam-btn-reset:hover {
-  background-color: #F1F5F9;
-  color: #0F172A;
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+.exam-btn-reset.is-compact {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 /* Badges */

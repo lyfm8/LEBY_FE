@@ -15,7 +15,7 @@ import type { PartThresholdFormValues, AbilityRuleFormValues } from '../utils/sc
 import { ModuleThresholdMatrixTable } from '../components/ModuleThresholdMatrixTable';
 import { PartThresholdFormModal } from '../components/PartThresholdFormModal';
 import { AbilityRuleFormModal } from '../components/AbilityRuleFormModal';
-import { Edit2, Trash2, Plus, Grid, Sliders, Layers, CheckCircle, AlertCircle, X, Search, Filter } from 'lucide-react';
+import { Edit2, Trash2, Plus, Grid, Sliders, Layers, CheckCircle, AlertCircle, X, Search, Filter, RotateCcw } from 'lucide-react';
 import '../admin-threshold.css';
 
 type ActiveTab = 'matrix' | 'ability' | 'part';
@@ -459,6 +459,19 @@ export const AdminThresholdPage: React.FC = () => {
                     className="search-input"
                   />
                 </div>
+
+                <button
+                  type="button"
+                  className="threshold-reset-btn"
+                  onClick={() => {
+                    setSelectedPartIdForAbilityTab(undefined);
+                    setSearchAbilityQuery('');
+                  }}
+                  title="Đặt lại toàn bộ bộ lọc"
+                >
+                  <RotateCcw size={14} />
+                  <span>Đặt lại</span>
+                </button>
               </div>
             </div>
 
@@ -594,6 +607,19 @@ export const AdminThresholdPage: React.FC = () => {
                     ))}
                   </select>
                 </div>
+
+                <button
+                  type="button"
+                  className="threshold-reset-btn"
+                  onClick={() => {
+                    setSelectedPartIdForPartTab(undefined);
+                    setSelectedAimForPartTab(undefined);
+                  }}
+                  title="Đặt lại toàn bộ bộ lọc"
+                >
+                  <RotateCcw size={14} />
+                  <span>Đặt lại</span>
+                </button>
               </div>
             </div>
 

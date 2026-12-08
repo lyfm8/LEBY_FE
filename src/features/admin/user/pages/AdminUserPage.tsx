@@ -53,7 +53,6 @@ export const AdminUserPage: React.FC = () => {
       <UserFilterBar
         filters={filters}
         targetProfiles={targetProfiles}
-        hasActiveFilters={hasActiveFilters}
         onFilterChange={handleFilterChange}
         onResetFilters={handleResetFilters}
       />

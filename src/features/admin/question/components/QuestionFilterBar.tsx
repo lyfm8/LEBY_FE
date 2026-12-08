@@ -26,7 +26,7 @@ export const QuestionFilterBar: React.FC<QuestionFilterBarProps> = ({
 
     return (
         <div className="question-filter-card">
-            {/* Hàng 1: Tabs phân loại cấu trúc câu hỏi & Nút đặt lại */}
+            {/* Hàng 1: Tabs phân loại cấu trúc câu hỏi */}
             <div className="filter-top-row">
                 <div className="question-tabs-nav">
                     <button
@@ -51,16 +51,6 @@ export const QuestionFilterBar: React.FC<QuestionFilterBarProps> = ({
                         <span>Chùm câu hỏi</span>
                     </button>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={onReset}
-                    className="btn-reset-filters"
-                    title="Đặt lại toàn bộ bộ lọc về mặc định"
-                >
-                    <RotateCcw size={14} />
-                    <span>Đặt lại bộ lọc</span>
-                </button>
             </div>
 
             {/* Hàng 2: Bộ lọc đa tiêu chí (Tìm kiếm & các Dropdown) */}
@@ -136,6 +126,17 @@ export const QuestionFilterBar: React.FC<QuestionFilterBarProps> = ({
                         <option value="5">5 - Rất khó</option>
                     </select>
                 </div>
+
+                {/* Nút đặt lại bộ lọc đặt cùng hàng với các bộ lọc */}
+                <button
+                    type="button"
+                    onClick={onReset}
+                    className="btn-reset-filters"
+                    title="Đặt lại toàn bộ bộ lọc"
+                >
+                    <RotateCcw size={14} />
+                    <span>Đặt lại</span>
+                </button>
             </div>
         </div>
     );
