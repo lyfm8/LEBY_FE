@@ -1,33 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import type { ModuleResponse } from '../../types';
 import { adminModuleService } from '../../services/adminModuleService';
-import {
-  Save,
-  CheckCircle2,
-  Search,
-} from 'lucide-react';
-import {
-  ThresholdDropdownInput,
-  SCORE_PRESETS,
-  RATE_PRESETS,
-} from './ThresholdDropdownInput';
+import { ThresholdNumberInput } from './ThresholdNumberInput';
 
 interface ModuleThresholdsViewProps {
+  // Danh sách module hiện có để hiển thị và chỉnh tỷ lệ hoàn thành
   modules: ModuleResponse[];
+  // Hàm làm mới lại danh sách module từ server sau khi lưu hàng loạt
   onRefresh: () => void;
+  // Callback mở màn hình chỉnh sửa chi tiết module khi bấm vào tên module
   onEditModule?: (id: number) => void;
 }
 
 interface LocalThresholdItem {
+  // ID định danh của module
   id: number;
+  // Tên hiển thị của module
   title: string;
+  // Thứ tự sư phạm của module trong lộ trình
   sequence: number;
+  // Tên Part TOEIC gắn với module (có thể null)
   partName: string | null;
+  // Giữ lại điểm đỗ mặc định hiện có để truyền lại khi API update yêu cầu trường bắt buộc
   defaultPassScore: number;
+  // Tỷ lệ hoàn thành bài giảng tối thiểu (%) để mở bài thi vượt ải
   requiredCompletionRate: number;
+  // Cờ đánh dấu dòng đang có thay đổi chưa lưu
   isDirty: boolean;
-  isSaving: boolean;
-  isSavedSuccess: boolean;
 }
 
 export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
@@ -35,9 +34,14 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
   onRefresh,
   onEditModule,
 }) => {
+  // State lưu danh sách dòng cấu hình cục bộ theo từng module
   const [items, setItems] = useState<LocalThresholdItem[]>([]);
+  // State lưu từ khóa tìm kiếm lọc module theo tên hoặc Part
   const [keyword, setKeyword] = useState<string>('');
+  // Trạng thái đang gửi API lưu hàng loạt toàn bộ dòng thay đổi
+  const [isSavingAll, setIsSavingAll] = useState<boolean>(false);
 
+  // Đồng bộ dữ liệu cục bộ mỗi khi danh sách modules từ component cha thay đổi
   useEffect(() => {
     setItems(
       modules.map((m) => ({
@@ -48,130 +52,110 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
         defaultPassScore: m.defaultPassScore ?? 65,
         requiredCompletionRate: m.requiredCompletionRate ?? 80,
         isDirty: false,
-        isSaving: false,
-        isSavedSuccess: false,
       }))
     );
   }, [modules]);
 
-  const handleScoreChange = (id: number, val: number) => {
-    const clamped = Math.max(50, Math.min(100, val));
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              defaultPassScore: clamped,
-              isDirty: true,
-              isSavedSuccess: false,
-            }
-          : item
-      )
-    );
-  };
-
+  // Cập nhật tạm thời tỷ lệ bài học khi quản trị viên nhập số (sẽ chuẩn hóa trong [50, 100] khi lưu)
   const handleRateChange = (id: number, val: number) => {
-    const clamped = Math.max(50, Math.min(100, val));
+    // Cập nhật giá trị mới và bật cờ dirty cho đúng dòng đang chỉnh
     setItems((prev) =>
       prev.map((item) =>
         item.id === id
           ? {
               ...item,
-              requiredCompletionRate: clamped,
+              requiredCompletionRate: val,
               isDirty: true,
-              isSavedSuccess: false,
             }
           : item
       )
     );
   };
 
-  const handleSaveRow = async (id: number) => {
-    const target = items.find((it) => it.id === id);
-    if (!target) return;
+  // Lưu lần lượt toàn bộ các dòng đang có thay đổi chưa lưu
+  const handleSaveAllDirty = async () => {
+    // Lọc ra các dòng có cờ isDirty === true
+    const dirtyItems = items.filter((it) => it.isDirty);
+    // Dừng lại nếu đang lưu hoặc chưa có dòng nào thay đổi
+    if (dirtyItems.length === 0 || isSavingAll) return;
 
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, isSaving: true } : it))
-    );
+    setIsSavingAll(true);
+    let hasError = false;
 
     try {
-      const res = await adminModuleService.updateModuleThresholds(id, {
-        defaultPassScore: target.defaultPassScore,
-        requiredCompletionRate: target.requiredCompletionRate,
-      });
-
-      if (res.success) {
-        setItems((prev) =>
-          prev.map((it) =>
-            it.id === id
-              ? { ...it, isSaving: false, isDirty: false, isSavedSuccess: true }
-              : it
-          )
-        );
-        setTimeout(() => {
-          setItems((prev) =>
-            prev.map((it) =>
-              it.id === id ? { ...it, isSavedSuccess: false } : it
-            )
-          );
-        }, 3000);
+      // Lưu tuần tự từng dòng đang thay đổi với giá trị nằm trong [50, 100]
+      for (const item of dirtyItems) {
+        const safeRate = Math.max(50, Math.min(100, item.requiredCompletionRate || 50));
+        try {
+          const res = await adminModuleService.updateModuleThresholds(item.id, {
+            defaultPassScore: item.defaultPassScore,
+            requiredCompletionRate: safeRate,
+          });
+          if (res.success) {
+            setItems((prev) =>
+              prev.map((it) =>
+                it.id === item.id
+                  ? { ...it, requiredCompletionRate: safeRate, isDirty: false }
+                  : it
+              )
+            );
+          } else {
+            hasError = true;
+          }
+        } catch (error) {
+          console.error('Lỗi cập nhật tỷ lệ hoàn thành:', error);
+          hasError = true;
+        }
       }
-    } catch (error) {
-      console.error('Lỗi cập nhật ngưỡng:', error);
-      alert('Không thể cập nhật thông số. Vui lòng thử lại!');
-      setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, isSaving: false } : it))
-      );
+
+      if (hasError) {
+        alert('Một số thông số chưa thể cập nhật. Vui lòng thử lại!');
+      }
+      // Làm mới dữ liệu danh sách module ở component cha
+      onRefresh();
+    } finally {
+      setIsSavingAll(false);
     }
   };
 
-  const handleSaveAllDirty = async () => {
-    const dirtyItems = items.filter((it) => it.isDirty);
-    if (dirtyItems.length === 0) return;
-
-    for (const item of dirtyItems) {
-      await handleSaveRow(item.id);
-    }
-    onRefresh();
-  };
-
+  // Lọc danh sách hiển thị theo tên module hoặc tên Part khớp từ khóa tìm kiếm
   const filteredItems = items.filter(
     (it) =>
       it.title.toLowerCase().includes(keyword.toLowerCase()) ||
       (it.partName && it.partName.toLowerCase().includes(keyword.toLowerCase()))
   );
 
+  // Đếm tổng số dòng đang chờ lưu để hiển thị trên nút Lưu tất cả
   const totalDirty = items.filter((it) => it.isDirty).length;
 
   return (
     <div className="editor-pane-container">
-      {/* Header tinh gọn tối đa diện tích làm việc */}
+      {/* Thanh tiêu đề và nút lưu hàng loạt */}
       <div className="editor-pane-header compact-thresholds-header">
         <div className="editor-header-left">
           <h1 className="editor-main-title">
-            Bảng Điểm Chuẩn & Tỷ Lệ Hoàn Thành Module
+            Bảng Tỷ Lệ Hoàn Thành Module
           </h1>
         </div>
 
         <div className="editor-header-right">
+          {/* Nút lưu tất cả các dòng đang sửa đổi */}
           <button
             type="button"
             className="btn-primary"
             onClick={handleSaveAllDirty}
-            disabled={totalDirty === 0}
+            disabled={totalDirty === 0 || isSavingAll}
           >
-            <Save size={15} />
-            <span>Lưu tất cả ({totalDirty})</span>
+            <span>{isSavingAll ? 'Đang lưu...' : `Lưu tất cả (${totalDirty})`}</span>
           </button>
         </div>
       </div>
 
-      {/* Body Table */}
+      {/* Khu vực tìm kiếm và bảng tỷ lệ hoàn thành */}
       <div className="thresholds-management-body">
-        {/* Search bar */}
+        {/* Thanh tìm kiếm module */}
         <div className="thresholds-filter-bar">
           <div className="search-box">
-            <Search size={14} className="icon" />
             <input
               type="text"
               placeholder="Tìm kiếm module để chỉnh thông số..."
@@ -181,92 +165,72 @@ export const ModuleThresholdsView: React.FC<ModuleThresholdsViewProps> = ({
           </div>
         </div>
 
-        {/* Matrix Table */}
+        {/* Bảng cấu hình tỷ lệ hoàn thành 3 cột căn chỉnh cân đối */}
         <div className="thresholds-table-wrapper">
           <table className="thresholds-table">
             <thead>
               <tr>
-                <th style={{ width: '55px', textAlign: 'center' }}>Thứ tự</th>
-                <th>Tên Module & Part</th>
-                <th style={{ width: '160px' }}>Điểm đỗ bài thi</th>
-                <th style={{ width: '160px' }}>Tỷ lệ bài học</th>
-                <th style={{ width: '75px', textAlign: 'center' }}>Thao tác</th>
+                <th className="col-seq">STT</th>
+                <th className="col-module">Tên Module & Part</th>
+                <th className="col-rate">Tỷ lệ bài học</th>
               </tr>
             </thead>
             <tbody>
-              {filteredItems.map((item) => (
-                <tr
-                  key={item.id}
-                  className={item.isDirty ? 'row-dirty' : ''}
-                >
-                  <td className="font-semibold text-muted" style={{ textAlign: 'center' }}>
-                    #{item.sequence}
-                  </td>
-
-                  <td>
-                    <div className="module-name-cell">
-                      {onEditModule ? (
-                        <button
-                          type="button"
-                          className="name text-left hover:underline cursor-pointer"
-                          style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit' }}
-                          onClick={() => onEditModule(item.id)}
-                          title="Bấm để mở chỉnh sửa chi tiết Module"
-                        >
-                          {item.title}
-                        </button>
-                      ) : (
-                        <span className="name">{item.title}</span>
-                      )}
-                      {item.partName && (
-                        <span className="part-tag">{item.partName}</span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Điểm đỗ */}
-                  <td>
-                    <ThresholdDropdownInput
-                      value={item.defaultPassScore}
-                      onChange={(val) => handleScoreChange(item.id, val)}
-                      unit="đ"
-                      presets={SCORE_PRESETS}
-                      min={50}
-                      max={100}
-                    />
-                  </td>
-
-                  {/* Tỷ lệ hoàn thành */}
-                  <td>
-                    <ThresholdDropdownInput
-                      value={item.requiredCompletionRate}
-                      onChange={(val) => handleRateChange(item.id, val)}
-                      unit="%"
-                      presets={RATE_PRESETS}
-                      min={50}
-                      max={100}
-                    />
-                  </td>
-
-                  {/* Actions */}
-                  <td style={{ textAlign: 'center' }}>
-                    {item.isSavedSuccess ? (
-                      <span className="text-green flex items-center justify-center gap-1 text-sm font-medium">
-                        <CheckCircle2 size={15} /> Đã lưu
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`btn-row-save ${item.isDirty ? 'dirty' : ''}`}
-                        onClick={() => handleSaveRow(item.id)}
-                        disabled={!item.isDirty || item.isSaving}
-                      >
-                        {item.isSaving ? 'Lưu...' : 'Lưu'}
-                      </button>
-                    )}
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="thresholds-empty-cell">
+                    Không tìm thấy module nào phù hợp với từ khóa "{keyword}".
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredItems.map((item) => (
+                  <tr
+                    key={item.id}
+                    className={item.isDirty ? 'row-dirty' : ''}
+                  >
+                    {/* Cột thứ tự module */}
+                    <td className="col-seq font-semibold text-muted">
+                      #{item.sequence}
+                    </td>
+
+                    {/* Cột tên module và thẻ Part tương ứng */}
+                    <td className="col-module">
+                      <div className="module-name-cell">
+                        {onEditModule ? (
+                          <button
+                            type="button"
+                            className="name"
+                            onClick={() => onEditModule(item.id)}
+                            title="Bấm để mở chỉnh sửa chi tiết Module"
+                          >
+                            {item.title}
+                          </button>
+                        ) : (
+                          <span className="name">{item.title}</span>
+                        )}
+                        {item.partName && (
+                          <span className="part-tag">{item.partName}</span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Cột nhập tỷ lệ hoàn thành bài học tối thiểu */}
+                    <td className="col-rate">
+                      <div className="thresholds-rate-cell">
+                        <ThresholdNumberInput
+                          value={item.requiredCompletionRate}
+                          onChange={(val) => handleRateChange(item.id, val)}
+                          unit="%"
+                          min={50}
+                          max={100}
+                          clampOnBlur
+                          ariaLabel={`Tỷ lệ bài học của ${item.title}`}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

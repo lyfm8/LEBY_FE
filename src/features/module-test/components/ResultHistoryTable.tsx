@@ -24,7 +24,7 @@ export function ResultHistoryTable({ history }: ResultHistoryTableProps) {
                         {history.map((item) => (
                             <tr key={item.attemptNumber}>
                                 <td className="history-attempt-cell">
-                                    Lần {item.attemptNumber} {item.isLatest && <span className="latest-tag">(Mới nhất)</span>}
+                                    Lần {item.attemptNumber} 
                                 </td>
                                 <td>{item.completedAt}</td>
                                 <td className={item.isPassed ? 'score-cell--pass' : 'score-cell--fail'}>
@@ -32,7 +32,7 @@ export function ResultHistoryTable({ history }: ResultHistoryTableProps) {
                                 </td>
                                 <td>
                                     <span className={`table-badge ${item.isPassed ? 'table-badge--pass' : 'table-badge--fail'}`}>
-                                        {item.isPassed ? 'ĐẠT (PASS)' : 'CHƯA ĐẠT (FAIL)'}
+                                        {item.isPassed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                                     </span>
                                 </td>
                                 <td>{item.durationFormatted}</td>

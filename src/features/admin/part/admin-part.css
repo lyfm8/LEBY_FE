@@ -23,20 +23,6 @@
   flex-shrink: 0;
 }
 
-.admin-page-title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-  margin: 0 0 0.25rem 0;
-}
-
-.admin-page-subtitle {
-  font-size: 0.875rem;
-  color: #64748b;
-  margin: 0;
-}
-
 /* --------------------------------------------------------------------------
    1. SEGMENTED CONTROL VIEW SWITCHER (Quản trị / Cây phân cấp)
    -------------------------------------------------------------------------- */
@@ -122,7 +108,7 @@
    -------------------------------------------------------------------------- */
 .part-layout-grid {
   display: grid;
-  grid-template-columns: 370px 1fr;
+  grid-template-columns: 500px 1fr;
   gap: 1.15rem;
   flex: 1 1 0%;
   min-height: 0;
@@ -169,27 +155,14 @@
   gap: 0.75rem;
 }
 
+.ability-panel-header {
+  justify-content: flex-end;
+}
+
 .panel-title-group {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-}
-
-.panel-icon-badge {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background-color: #ffedd5;
-  color: #ea580c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.panel-icon-badge.ability {
-  background-color: #eff6ff;
-  color: #2563eb;
 }
 
 .panel-title {
@@ -207,37 +180,6 @@
   padding: 2px 7px;
   border-radius: 9999px;
   border: 1px solid #e2e8f0;
-}
-
-/* Title & Breadcrumb bên cột Ability */
-.title-context-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.panel-context-crumb {
-  font-size: 0.75rem;
-  color: #64748b;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.context-part-name {
-  color: #ea580c;
-  font-weight: 700;
-}
-
-.crumb-badge {
-  display: inline-flex;
-  margin-left: 0.25rem;
 }
 
 /* Nút bấm hành động trong Panel */
@@ -300,7 +242,8 @@
   border: none;
   background: transparent;
   outline: none;
-  font-size: 0.8125rem;
+  font-family: var(--admin-font-family);
+  font-size: var(--admin-td-size);
   color: #1e293b;
   width: 100%;
 }
@@ -451,31 +394,10 @@
   width: 100%;
 }
 
-.modern-ability-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.8125rem;
-}
-
 .modern-ability-table thead th {
-  padding: 0.65rem 1rem;
-  background-color: #f8fafc;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #64748b;
-  letter-spacing: 0.04em;
-  border-bottom: 1px solid #e2e8f0;
   position: sticky;
   top: 0;
   z-index: 5;
-}
-
-.modern-ability-table tbody td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  vertical-align: middle;
 }
 
 .ability-table-row {
@@ -507,15 +429,15 @@
 }
 
 .ability-title-text {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: var(--admin-td-size);
+  font-weight: 600;
+  color: var(--admin-title-color);
   margin: 0;
 }
 
 .ability-desc-text {
-  font-size: 0.78125rem;
-  color: #64748b;
+  font-size: var(--admin-sub-size);
+  color: var(--admin-muted-color);
   margin: 0.15rem 0 0 0.85rem;
   line-height: 1.4;
 }

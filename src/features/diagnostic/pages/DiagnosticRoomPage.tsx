@@ -13,6 +13,7 @@ import { QuestionCard } from '../components/QuestionCard';
 import { QuestionPalette } from '../components/QuestionPalette';
 import { SubmitModal } from '../components/SubmitModal';
 import { DiagnosticBlockedView } from '../components/DiagnosticBlockedView';
+import { ExamExitDraftModal } from '../../../shared/exam/components/ExamExitDraftModal';
 import { useDiagnosticRoom } from '../hooks/useDiagnosticRoom';
 import '../diagnostic.css';
 
@@ -45,6 +46,8 @@ export default function DiagnosticRoomPage() {
         isPaletteCollapsed,
         isSubmitModalOpen,
         isRetakeConfirmOpen,
+        isExitModalOpen,
+        isSavingDraftOnExit,
         isOffline,
         blockState,
         submitError,
@@ -65,6 +68,9 @@ export default function DiagnosticRoomPage() {
         handleSelectQuestionFromPalette,
         handleSecondsChange,
         handleTogglePause,
+        handleOpenExitModal,
+        handleCloseExitModal,
+        handleConfirmSaveDraftAndExit,
         submitExamPayload,
         handleTimeOut,
         handleConfirmRetake,
@@ -137,7 +143,7 @@ export default function DiagnosticRoomPage() {
                 </div>
             )}
 
-            {/* Thanh tiêu đề gồm bộ đếm câu, đồng hồ đếm ngược và nút Tạm dừng */}
+            {/* Thanh tiêu đề gồm nút Dừng thi và quay về, bộ đếm câu, đồng hồ đếm ngược và nút Tạm dừng */}
             <DiagnosticHeader
                 title={test.title}
                 currentQuestion={firstOrderNo}
@@ -145,7 +151,8 @@ export default function DiagnosticRoomPage() {
                 questionLabel={questionLabel}
                 initialSeconds={initialSeconds}
                 isPaused={isPaused}
-                isLocked={isSubmitting || isAutoSubmitting}
+                isLocked={isSubmitting || isAutoSubmitting || isExitModalOpen || isSavingDraftOnExit}
+                onExitExam={handleOpenExitModal}
                 onTogglePause={handleTogglePause}
                 onSecondsChange={handleSecondsChange}
                 onTimeOut={handleTimeOut}
@@ -304,6 +311,14 @@ export default function DiagnosticRoomPage() {
                     </div>
                 </div>
             )}
+
+            {/* Hộp thoại xác nhận Dừng thi và quay về (Lưu nháp hoặc Huỷ tiếp tục thi) */}
+            <ExamExitDraftModal
+                isOpen={isExitModalOpen}
+                isSaving={isSavingDraftOnExit}
+                onCancel={handleCloseExitModal}
+                onConfirmSaveDraft={() => void handleConfirmSaveDraftAndExit()}
+            />
         </div>
     );
 }

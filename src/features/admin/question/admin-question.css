@@ -433,7 +433,8 @@
   padding: 0.625rem 0.875rem 0.625rem 2.5rem;
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
-  font-size: 0.875rem;
+  font-family: var(--admin-font-family);
+  font-size: var(--admin-td-size);
   color: #111827;
   background-color: #ffffff;
   outline: none;
@@ -472,8 +473,9 @@
   padding: 0.5625rem 0.75rem;
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  color: #374151;
+  font-family: var(--admin-font-family);
+  font-size: var(--admin-td-size);
+  color: var(--admin-td-color);
   background-color: #ffffff;
   outline: none;
   cursor: pointer;
@@ -493,9 +495,10 @@
   background-color: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
-  font-size: 0.8125rem;
+  font-family: var(--admin-font-family);
+  font-size: var(--admin-td-size);
   font-weight: 500;
-  color: #6b7280;
+  color: var(--admin-muted-color);
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -625,20 +628,26 @@
 
 .question-item-name {
   font-weight: 600;
-  font-size: 0.875rem;
-  color: #111827;
+  font-size: var(--admin-td-size);
+  color: var(--admin-title-color);
   line-height: 1.35;
 }
 
 .question-item-summary {
-  font-size: 0.75rem;
-  color: #6b7280;
+  font-size: var(--admin-sub-size);
+  color: var(--admin-muted-color);
   margin-top: 0.15rem;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.question-date-cell {
+  color: var(--admin-muted-color);
+  font-size: var(--admin-sub-size);
+  white-space: nowrap;
 }
 
 .part-text-primary {
@@ -691,43 +700,6 @@
 .diff-badge.diff-3 { background-color: #eff6ff; color: #1d4ed8; }
 .diff-badge.diff-4 { background-color: #fffbeb; color: #b45309; }
 .diff-badge.diff-5 { background-color: #fef2f2; color: #b91c1c; }
-
-/* Table Action Buttons */
-.table-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.375rem;
-}
-
-.table-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.375rem;
-  border: none;
-  background: transparent;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.table-btn:hover {
-  background-color: #f3f4f6;
-  color: #111827;
-}
-
-.table-btn.edit:hover {
-  background-color: #ffedd5;
-  color: #ea580c;
-}
-
-.table-btn.delete:hover {
-  background-color: #fee2e2;
-  color: #dc2626;
-}
 
 /* --------------------------------------------------------------------------
    4. GROUP ACCORDION PREVIEW
@@ -849,11 +821,12 @@
   gap: 1rem;
   padding: 0.75rem 0.25rem;
   flex-wrap: wrap;
+  font-family: var(--admin-font-family);
 }
 
 .pagination-counter {
-  font-size: 0.8125rem;
-  color: #6b7280;
+  font-size: var(--admin-td-size);
+  color: var(--admin-muted-color);
 }
 
 .pagination-btn-group {
@@ -872,9 +845,10 @@
   border: 1px solid #d1d5db;
   background-color: #ffffff;
   border-radius: 0.375rem;
-  font-size: 0.8125rem;
+  font-family: var(--admin-font-family);
+  font-size: var(--admin-td-size);
   font-weight: 500;
-  color: #374151;
+  color: var(--admin-td-color);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1499,97 +1473,7 @@
   font-weight: 500;
 }
 
-/* TOEIC Question Preview Simulation */
-.toeic-preview-card {
-  background-color: #ffffff;
-  border: 1px solid #fdba74;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  box-shadow: 0 4px 6px -1px rgba(234, 88, 12, 0.08);
-}
 
-.toeic-preview-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px dashed #fed7aa;
-}
-
-.toeic-preview-title {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: #ea580c;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.toeic-preview-split {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-}
-
-@media (min-width: 768px) {
-  .toeic-preview-split {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.toeic-passage-view {
-  background-color: #fafbfc;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.25rem;
-  font-family: Georgia, Cambria, 'Times New Roman', Times, serif;
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: #1f2937;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.toeic-question-view {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.toeic-q-stem {
-  font-weight: 600;
-  font-size: 0.9375rem;
-  color: #111827;
-  line-height: 1.5;
-}
-
-.toeic-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.toeic-option-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  color: #374151;
-  background-color: #ffffff;
-}
-
-.toeic-option-card.highlight-correct {
-  border-color: #86efac;
-  background-color: #f0fdf4;
-  color: #15803d;
-  font-weight: 600;
-}
 
 /* --------------------------------------------------------------------------
    8. MEDIA LIBRARY POPUP & BULK EXCEL IMPORT MODAL
@@ -1911,4 +1795,190 @@
   margin-top: 1rem;
   padding-top: 0.875rem;
   border-top: 1px solid #f3f4f6;
+}
+
+/* --------------------------------------------------------------------------
+   QUESTION TYPE CHOICE MODAL & RETURN BACK BUTTON
+   -------------------------------------------------------------------------- */
+.btn-back-with-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.45rem 0.85rem;
+}
+
+.qtc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background-color: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  backdrop-filter: blur(2px);
+}
+
+.qtc-modal-dialog {
+  background-color: #ffffff;
+  border-radius: 0.875rem;
+  width: 100%;
+  max-width: 560px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.qtc-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.125rem 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.qtc-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qtc-modal-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.qtc-modal-close {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.qtc-modal-close:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.qtc-modal-body {
+  padding: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.875rem;
+}
+
+.qtc-choice-card {
+  text-align: left;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: all 0.15s ease;
+}
+
+.qtc-choice-card:hover {
+  border-color: #fdba74;
+  background-color: #fffaf5;
+}
+
+.qtc-choice-card.selected {
+  border: 2px solid #ea580c;
+  background-color: #fff7ed;
+}
+
+.qtc-choice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qtc-choice-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 0.5rem;
+  background-color: #ffedd5;
+  color: #ea580c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qtc-choice-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #c2410c;
+  background-color: #fed7aa;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.qtc-choice-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.qtc-choice-desc {
+  font-size: 0.8125rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.qtc-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid #f1f5f9;
+  background-color: #f8fafc;
+}
+
+.qtc-btn-cancel {
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.qtc-btn-cancel:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.qtc-btn-confirm {
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.5rem;
+  border: 1px solid #ea580c;
+  background-color: #ea580c;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.qtc-btn-confirm:hover {
+  background-color: #c2410c;
+  border-color: #c2410c;
 }

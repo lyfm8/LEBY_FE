@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type {
   ModuleResponse,
   LessonResponse,
@@ -27,18 +28,74 @@ const extractErrorMessage = (error: unknown, fallback: string): string => {
  * Custom hook quản lý toàn bộ luồng điều phối trạng thái của trang AdminModulePage.
  * Đảm bảo cơ chế Unsaved Changes Guard khi chuyển đổi giữa các view.
  */
+const parseInitialViewFromParams = (searchParams: URLSearchParams): EditorActiveView => {
+  const moduleIdParam = Number(searchParams.get('moduleId'));
+  const lessonIdParam = Number(searchParams.get('lessonId'));
+  const viewParam = searchParams.get('view');
+
+  if (Number.isInteger(moduleIdParam) && moduleIdParam > 0) {
+    if (viewParam === 'MODULE_TEST') {
+      return { type: 'MODULE_TEST', moduleId: moduleIdParam };
+    }
+    if (Number.isInteger(lessonIdParam) && lessonIdParam > 0) {
+      return { type: 'LESSON_EDIT', moduleId: moduleIdParam, lessonId: lessonIdParam };
+    }
+    return { type: 'MODULE_EDIT', moduleId: moduleIdParam };
+  }
+
+  return { type: 'MODULE_CONFIGS' };
+};
+
 export const useModuleLessonEditor = () => {
   const toast = useToast();
   const confirm = useConfirm();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [modules, setModules] = useState<ModuleResponse[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // View hiện tại ở khu vực bên phải 75%
-  const [activeView, setActiveView] = useState<EditorActiveView>({
-    type: 'MODULE_CONFIGS',
-  });
+  // View hiện tại ở khu vực bên phải 75% (khởi tạo từ URL search params)
+  const [activeView, setActiveView] = useState<EditorActiveView>(() =>
+    parseInitialViewFromParams(searchParams)
+  );
+
+  /**
+   * Cập nhật activeView đồng thời đồng bộ moduleId, lessonId, view lên URL search params.
+   */
+  const applyActiveView = useCallback(
+    (nextView: EditorActiveView) => {
+      setActiveView(nextView);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete('moduleId');
+          next.delete('lessonId');
+          next.delete('view');
+
+          if (nextView.type !== 'LESSON_EDIT') {
+            next.delete('tab');
+          }
+          if (nextView.type !== 'MODULE_TEST') {
+            next.delete('addedQuestionId');
+          }
+
+          if (nextView.type === 'MODULE_EDIT' || nextView.type === 'LESSON_CREATE') {
+            next.set('moduleId', String(nextView.moduleId));
+          } else if (nextView.type === 'LESSON_EDIT') {
+            next.set('moduleId', String(nextView.moduleId));
+            next.set('lessonId', String(nextView.lessonId));
+          } else if (nextView.type === 'MODULE_TEST') {
+            next.set('moduleId', String(nextView.moduleId));
+            next.set('view', 'MODULE_TEST');
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   // Cờ đánh dấu form đang có dữ liệu chưa lưu
   const [isFormDirty, setIsFormDirty] = useState<boolean>(false);
@@ -103,9 +160,9 @@ export const useModuleLessonEditor = () => {
         if (!ok) return;
       }
       setIsFormDirty(false);
-      setActiveView(targetView);
+      applyActiveView(targetView);
     },
-    [isFormDirty, confirm]
+    [isFormDirty, confirm, applyActiveView]
   );
 
   // =====================================
@@ -132,7 +189,7 @@ export const useModuleLessonEditor = () => {
           toast.success('Tạo Module mới thành công!');
           setIsFormDirty(false);
           await fetchModules();
-          setActiveView({ type: 'MODULE_EDIT', moduleId: res.data.id });
+          applyActiveView({ type: 'MODULE_EDIT', moduleId: res.data.id });
         }
       }
     } catch (error: unknown) {
@@ -158,7 +215,7 @@ export const useModuleLessonEditor = () => {
       if (res.success) {
         toast.success('Xóa Module thành công!');
         await fetchModules();
-        setActiveView({ type: 'MODULE_CONFIGS' });
+        applyActiveView({ type: 'MODULE_CONFIGS' });
       }
     } catch (error: unknown) {
       console.error('Lỗi xóa Module:', error);
@@ -193,7 +250,7 @@ export const useModuleLessonEditor = () => {
           toast.success('Tạo bài học mới thành công!');
           setIsFormDirty(false);
           await fetchModules();
-          setActiveView({
+          applyActiveView({
             type: 'LESSON_EDIT',
             lessonId: res.data.id,
             moduleId: activeView.moduleId,
@@ -227,7 +284,7 @@ export const useModuleLessonEditor = () => {
           activeView.type === 'LESSON_EDIT' &&
           activeView.lessonId === lessonId
         ) {
-          setActiveView({ type: 'MODULE_EDIT', moduleId });
+          applyActiveView({ type: 'MODULE_EDIT', moduleId });
         }
       }
     } catch (error: unknown) {

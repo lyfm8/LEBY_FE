@@ -1,14 +1,83 @@
 import type {
-    DiagnosticExamStep,
-    DiagnosticQuestion,
     OptionKey,
     SubmitDiagnosticRequest,
 } from '../types/diagnosticTypes';
 
-// Tiền tố khóa lưu nháp bài thi theo attemptId trong localStorage
+// Tiền tố khóa lưu nháp bài thi trong localStorage
 const DRAFT_STORAGE_PREFIX = 'leby_diag_draft_';
 // Khóa lưu tạm payload nộp bài khi phiên đăng nhập hết hạn 401
 const PENDING_SUBMIT_KEY = 'leby_diag_pending_submit';
+// Tập ký hiệu đáp án hợp lệ chuẩn TOEIC phục vụ chuẩn hóa và xác thực bản nháp
+const VALID_OPTIONS: ReadonlySet<string> = new Set(['A', 'B', 'C', 'D']);
+
+// Type guard xác thực chuỗi đầu vào có phải là một OptionKey hợp lệ (A/B/C/D) hay không
+function isValidOptionKey(value: string): value is OptionKey {
+    // Đối chiếu chính xác với tập bốn phương án chuẩn TOEIC
+    return VALID_OPTIONS.has(value);
+}
+
+// Tạo khóa lưu trữ bản nháp cô lập theo từng học viên và lượt thi để tránh ghi đè chéo tài khoản
+function buildDraftStorageKey(userId: number | null | undefined, attemptId: number): string {
+    // Khi đã có userId hợp lệ, gắn kèm vào key theo chuẩn leby_diag_draft_u{userId}_a{attemptId}
+    if (typeof userId === 'number' && Number.isFinite(userId) && userId > 0) {
+        // Trả về khóa lưu trữ riêng cho từng user và attempt
+        return `${DRAFT_STORAGE_PREFIX}u${userId}_a${attemptId}`;
+    }
+    // Fallback về khóa cũ khi chưa xác định được userId
+    return `${DRAFT_STORAGE_PREFIX}${attemptId}`;
+}
+
+// Tạo khóa lưu trữ định dạng cũ theo attemptId để hỗ trợ đọc fallback và dọn dẹp sau migrate
+function buildLegacyDraftStorageKey(attemptId: number): string {
+    // Kết hợp tiền tố mặc định và attemptId
+    return `${DRAFT_STORAGE_PREFIX}${attemptId}`;
+}
+
+/**
+ * Trích xuất an toàn ký hiệu đáp án A/B/C/D từ chuỗi đơn hoặc chuỗi JSON lưu trong DB/localStorage.
+ */
+export function parseDiagnosticOptionKey(raw: unknown): OptionKey | null {
+    // Bỏ qua ngay nếu đầu vào không phải chuỗi hợp lệ
+    if (typeof raw !== 'string') return null;
+    // Loại bỏ khoảng trắng dư thừa ở hai đầu chuỗi
+    const trimmed = raw.trim();
+    // Trả về null nếu chuỗi rỗng sau khi làm sạch
+    if (!trimmed) return null;
+    // Chuẩn hóa chữ in hoa để kiểm tra trường hợp ký tự đơn A/B/C/D
+    const upper = trimmed.toUpperCase();
+    // Nếu khớp trực tiếp A/B/C/D thì trả về ngay với kiểu OptionKey an toàn
+    if (isValidOptionKey(upper)) return upper;
+    // Nếu dữ liệu mang cấu trúc JSON (vd {"selected":"A"} hoặc {"key":"A"}) thì tiến hành giải mã
+    if (trimmed.startsWith('{')) {
+        // Bọc try/catch để tránh làm gãy luồng nếu chuỗi JSON bị hỏng cục bộ
+        try {
+            // Parse chuỗi JSON sang kiểu unknown để thu hẹp kiểu an toàn
+            const parsed: unknown = JSON.parse(trimmed);
+            // Xác thực parsed là một object khác null
+            if (typeof parsed === 'object' && parsed !== null) {
+                // Đọc ưu tiên trường selected nếu tồn tại và là chuỗi
+                const selectedVal =
+                    'selected' in parsed && typeof (parsed as { selected: unknown }).selected === 'string'
+                        ? (parsed as { selected: string }).selected.trim().toUpperCase()
+                        : null;
+                // Trả về nếu trường selected chứa đáp án hợp lệ
+                if (selectedVal && isValidOptionKey(selectedVal)) return selectedVal;
+                // Fallback đọc trường key nếu tồn tại và là chuỗi
+                const keyVal =
+                    'key' in parsed && typeof (parsed as { key: unknown }).key === 'string'
+                        ? (parsed as { key: string }).key.trim().toUpperCase()
+                        : null;
+                // Trả về nếu trường key chứa đáp án hợp lệ
+                if (keyVal && isValidOptionKey(keyVal)) return keyVal;
+            }
+        } catch {
+            // Trả về null nếu giải mã JSON thất bại
+            return null;
+        }
+    }
+    // Trả về null khi không khớp bất kỳ định dạng đáp án hợp lệ nào
+    return null;
+}
 
 /** Cấu trúc dữ liệu nháp phòng thi được lưu real-time vào localStorage (BR12). */
 export interface DiagnosticDraft {
@@ -20,6 +89,8 @@ export interface DiagnosticDraft {
     playedAudios: string[];
     // Vị trí trang/chùm câu hỏi hiện tại để khôi phục đúng chỗ khi F5 reload
     currentStepIndex?: number;
+    // Số giây làm bài còn lại được ghi nhận gần nhất để đồng bộ đồng hồ thận trọng khi khôi phục
+    secondsLeft?: number;
 }
 
 /** Cấu trúc payload nộp bài chờ gửi lại sau khi đăng nhập lại (UC06 Ngoại lệ 9a). */
@@ -30,18 +101,97 @@ export interface PendingSubmitPayload {
     request: SubmitDiagnosticRequest;
 }
 
+// Làm sạch và chuẩn hóa object bản nháp đọc từ localStorage tránh dữ liệu sai kiểu gây lỗi runtime
+function sanitizeDiagnosticDraft(parsed: unknown): DiagnosticDraft | null {
+    // Chỉ chấp nhận giá trị đã parse là object khác null
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    // Ép kiểu trung gian sang Partial để kiểm tra từng thuộc tính một cách an toàn
+    const data = parsed as Partial<DiagnosticDraft>;
+    // Khởi tạo map đáp án sạch với các key orderNo hợp lệ
+    const safeAnswers: Record<number, OptionKey | null> = {};
+    // Nếu có trường answers dạng object thì duyệt và lọc lại từng giá trị
+    if (data.answers && typeof data.answers === 'object') {
+        // Duyệt từng cặp [key, value] trong answers
+        for (const [key, value] of Object.entries(data.answers)) {
+            // Chuyển khóa chuỗi sang số thứ tự câu hỏi
+            const orderNo = Number(key);
+            // Chỉ giữ lại các orderNo nguyên dương hợp lệ
+            if (Number.isFinite(orderNo) && orderNo > 0) {
+                // Giữ null nếu bỏ chọn, ngược lại chuẩn hóa qua parseDiagnosticOptionKey
+                safeAnswers[orderNo] = value === null ? null : parseDiagnosticOptionKey(value);
+            }
+        }
+    }
+    // Lọc danh sách số thứ tự câu gắn cờ hợp lệ
+    const safeFlagged = Array.isArray(data.flagged)
+        ? data.flagged.filter((item): item is number => typeof item === 'number' && item > 0)
+        : [];
+    // Lọc danh sách khóa audio đã phát xong hợp lệ
+    const safePlayedAudios = Array.isArray(data.playedAudios)
+        ? data.playedAudios.filter((item): item is string => typeof item === 'string')
+        : [];
+    // Trả về cấu trúc bản nháp hoàn chỉnh đã làm sạch kiểu dữ liệu
+    return {
+        answers: safeAnswers,
+        flagged: safeFlagged,
+        playedAudios: safePlayedAudios,
+        currentStepIndex:
+            typeof data.currentStepIndex === 'number' && data.currentStepIndex >= 0
+                ? data.currentStepIndex
+                : 0,
+        secondsLeft:
+            typeof data.secondsLeft === 'number' && data.secondsLeft >= 0
+                ? data.secondsLeft
+                : undefined,
+    };
+}
+
 /**
- * Đọc bản nháp bài thi từ localStorage theo attemptId.
+ * Đọc bản nháp bài thi từ localStorage theo userId và attemptId (tự động migrate từ key cũ nếu có).
  */
-export function readDiagnosticDraft(attemptId: number): DiagnosticDraft | null {
+export function readDiagnosticDraft(
+    userId: number | null | undefined,
+    attemptId: number
+): DiagnosticDraft | null {
     // Thực hiện đọc và parse JSON an toàn để tránh crash nếu dữ liệu lưu trữ bị hỏng
     try {
-        // Lấy chuỗi JSON nháp từ localStorage theo key cố định của attemptId
-        const raw = localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${attemptId}`);
+        // Xác định khóa lưu trữ chính theo userId + attemptId
+        const primaryKey = buildDraftStorageKey(userId, attemptId);
+        // Lấy chuỗi JSON nháp từ localStorage theo khóa chính
+        const rawPrimary = localStorage.getItem(primaryKey);
+        // Nếu khóa chính đã có dữ liệu thì parse, làm sạch và trả về ngay
+        if (rawPrimary) {
+            // Parse chuỗi JSON sang đối tượng thô
+            const parsed: unknown = JSON.parse(rawPrimary);
+            // Trả về bản nháp đã được làm sạch kiểu dữ liệu
+            return sanitizeDiagnosticDraft(parsed);
+        }
+
+        // Xác định khóa cũ chỉ theo attemptId để hỗ trợ khôi phục phiên dang dở trước nâng cấp
+        const legacyKey = buildLegacyDraftStorageKey(attemptId);
+        // Nếu khóa chính khác khóa cũ, thử tìm dữ liệu tồn đọng ở khóa cũ
+        if (primaryKey !== legacyKey) {
+            // Lấy chuỗi JSON nháp ở khóa cũ
+            const rawLegacy = localStorage.getItem(legacyKey);
+            // Nếu có dữ liệu ở khóa cũ thì migrate sang khóa mới 1 lần rồi dọn khóa cũ
+            if (rawLegacy) {
+                // Parse và làm sạch dữ liệu khóa cũ
+                const parsedLegacy: unknown = JSON.parse(rawLegacy);
+                const migratedDraft = sanitizeDiagnosticDraft(parsedLegacy);
+                // Nếu dữ liệu hợp lệ, ghi sang khóa mới và xóa bỏ khóa cũ
+                if (migratedDraft) {
+                    // Lưu bản nháp sang khóa mới có gắn userId
+                    localStorage.setItem(primaryKey, JSON.stringify(migratedDraft));
+                    // Xóa khóa cũ sau khi migrate thành công để tránh đọc nhầm chéo tài khoản
+                    localStorage.removeItem(legacyKey);
+                    // Trả về bản nháp vừa migrate
+                    return migratedDraft;
+                }
+            }
+        }
+
         // Trả về null nếu chưa từng có bản nháp nào
-        if (!raw) return null;
-        // Parse chuỗi JSON sang kiểu DiagnosticDraft
-        return JSON.parse(raw) as DiagnosticDraft;
+        return null;
     } catch {
         // Trả về null nếu trình duyệt chặn storage hoặc JSON không hợp lệ
         return null;
@@ -49,13 +199,17 @@ export function readDiagnosticDraft(attemptId: number): DiagnosticDraft | null {
 }
 
 /**
- * Lưu bản nháp bài thi vào localStorage ngay khi học viên thay đổi đáp án, cờ hoặc audio.
+ * Lưu bản nháp bài thi vào localStorage ngay khi học viên thay đổi đáp án, cờ, audio hoặc rời trang.
  */
-export function writeDiagnosticDraft(attemptId: number, draft: DiagnosticDraft): void {
+export function writeDiagnosticDraft(
+    userId: number | null | undefined,
+    attemptId: number,
+    draft: DiagnosticDraft
+): void {
     // Bảo vệ thao tác ghi storage bằng try/catch phòng trường hợp đầy bộ nhớ trình duyệt
     try {
-        // Chuyển object nháp thành JSON và ghi xuống localStorage
-        localStorage.setItem(`${DRAFT_STORAGE_PREFIX}${attemptId}`, JSON.stringify(draft));
+        // Chuyển object nháp thành JSON và ghi xuống localStorage theo khóa cô lập userId
+        localStorage.setItem(buildDraftStorageKey(userId, attemptId), JSON.stringify(draft));
     } catch {
         // Bỏ qua lỗi ghi storage để không gián đoạn quá trình làm bài
     }
@@ -64,11 +218,16 @@ export function writeDiagnosticDraft(attemptId: number, draft: DiagnosticDraft):
 /**
  * Xóa bản nháp bài thi khỏi localStorage sau khi nộp bài thành công hoặc làm lại lượt mới.
  */
-export function clearDiagnosticDraft(attemptId: number): void {
-    // Dọn dẹp key nháp của attemptId tương ứng
+export function clearDiagnosticDraft(
+    userId: number | null | undefined,
+    attemptId: number
+): void {
+    // Dọn dẹp cả khóa mới theo userId lẫn khóa cũ theo attemptId nếu còn sót
     try {
-        // Xóa item theo tiền tố và attemptId
-        localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${attemptId}`);
+        // Xóa item theo khóa mới gắn userId
+        localStorage.removeItem(buildDraftStorageKey(userId, attemptId));
+        // Xóa luôn khóa định dạng cũ (nếu có) để bảo đảm sạch dữ liệu
+        localStorage.removeItem(buildLegacyDraftStorageKey(attemptId));
     } catch {
         // Không cần xử lý thêm khi xóa thất bại
     }
@@ -119,148 +278,17 @@ export function clearPendingSubmit(): void {
 }
 
 /**
- * Tạo khóa nhận diện audio duy nhất cho một câu đơn hoặc một chùm câu hỏi Listening.
- * Tuyệt đối không lấy raw audioUrl làm key vì dữ liệu seed có thể dùng chung 1 file URL cho nhiều câu.
+ * Kiểm tra có giao dịch nộp bài chẩn đoán chờ xử lý thuộc đúng tài khoản {@code userId} hay không.
  */
-export function resolveStepAudioKey(question: DiagnosticQuestion): string | null {
-    // Nếu không có đường dẫn audio thì không cần tạo khóa audio
-    if (!question.audioUrl) return null;
-    // Nếu là câu hỏi chùm có parentId, dùng parentId để các câu con trong chùm chia sẻ đúng 1 lượt nghe
-    if (question.parentId !== null && question.parentId !== undefined) {
-        return `parent_${question.parentId}`;
-    }
-    // Với câu đơn, gắn khóa duy nhất theo questionId của chính câu hỏi đó
-    return `q_${question.questionId}`;
+export function hasPendingDiagnosticSubmitForUser(userId: number): boolean {
+    const pending = readPendingSubmit();
+    return Boolean(pending && pending.userId === userId && pending.request?.attemptId);
 }
 
-/**
- * Gom danh sách câu hỏi thành các bước hiển thị theo từng trang:
- * các câu liên tiếp có cùng parentId (Part 3, 4, 6, 7) được hiển thị trên cùng 1 trang.
- */
-export function buildExamSteps<TQuestion extends DiagnosticQuestion = DiagnosticQuestion>(
-    questions: TQuestion[]
-): DiagnosticExamStep<TQuestion>[] {
-    // Nếu danh sách rỗng thì trả về mảng rỗng ngay
-    if (!questions || questions.length === 0) return [];
-
-    // Sao chép mảng và sắp xếp tăng dần theo orderNo để bảo đảm đúng thứ tự đề thi
-    const sorted = [...questions].sort((a, b) => a.orderNo - b.orderNo);
-    // Khởi tạo mảng chứa các bước (mỗi bước tương ứng 1 trang câu đơn hoặc 1 chùm câu)
-    const steps: DiagnosticExamStep<TQuestion>[] = [];
-
-    // Con trỏ duyệt qua từng phần tử trong danh sách đã sắp xếp
-    let cursor = 0;
-    // Vòng lặp gom nhóm câu hỏi liên tiếp có cùng câu hỏi cha
-    while (cursor < sorted.length) {
-        // Lấy câu hỏi đầu tiên làm gốc cho bước hiện tại
-        const first = sorted[cursor];
-        // Khởi tạo danh sách câu hỏi thuộc bước hiện tại
-        const groupQuestions: TQuestion[] = [first];
-        // Dịch con trỏ sang phần tử tiếp theo để kiểm tra xem có thuộc cùng chùm hay không
-        let lookahead = cursor + 1;
-
-        // Chỉ gom nhóm khi câu gốc có parentId hợp lệ (câu hỏi chùm)
-        if (first.parentId !== null && first.parentId !== undefined) {
-            // Tiếp tục gộp các câu liền kề nếu trùng parentId, section và partNo
-            while (lookahead < sorted.length) {
-                // Lấy câu kế tiếp để so sánh
-                const candidate = sorted[lookahead];
-                // Kiểm tra điều kiện cùng chùm câu hỏi cha và cùng Part
-                const isSameGroup =
-                    candidate.parentId === first.parentId &&
-                    candidate.section === first.section &&
-                    candidate.partNo === first.partNo;
-                // Dừng gom khi gặp câu thuộc chùm khác hoặc câu đơn mới
-                if (!isSameGroup) break;
-                // Thêm câu cùng chùm vào danh sách câu của trang hiện tại
-                groupQuestions.push(candidate);
-                // Tăng biến đếm để kiểm tra câu tiếp theo nữa
-                lookahead++;
-            }
-        }
-
-        // Tìm câu đầu tiên có audioUrl trong nhóm (nếu có)
-        const audioHolder = groupQuestions.find((item) => Boolean(item.audioUrl));
-        // Tìm câu đầu tiên có imageUrl trong nhóm (nếu có)
-        const imageHolder = groupQuestions.find((item) => Boolean(item.imageUrl));
-        // Tìm câu đầu tiên có passage trong nhóm (nếu có)
-        const passageHolder = groupQuestions.find((item) => Boolean(item.passage));
-        // Tìm câu đầu tiên có instruction trong nhóm (nếu có)
-        const instructionHolder = groupQuestions.find((item) => Boolean(item.instruction));
-
-        // Đóng gói thông tin trang/chùm câu hỏi vào mảng kết quả
-        steps.push({
-            stepIndex: steps.length,
-            section: first.section,
-            partNo: first.partNo,
-            partName: first.partName,
-            audioKey: audioHolder ? resolveStepAudioKey(audioHolder) : null,
-            audioUrl: audioHolder?.audioUrl ?? null,
-            imageUrl: imageHolder?.imageUrl ?? null,
-            passage: passageHolder?.passage ?? null,
-            instruction: instructionHolder?.instruction ?? null,
-            questions: groupQuestions,
-        });
-
-        // Nhảy con trỏ tới vị trí câu chưa được gom tiếp theo
-        cursor = lookahead;
-    }
-
-    // Trả về danh sách các bước hiển thị đã gom nhóm hoàn chỉnh
-    return steps;
-}
-
-/**
- * Tạo bảng ánh xạ nhanh từ số thứ tự câu hỏi (orderNo) sang chỉ số màn hình (stepIndex).
- */
-export function buildQuestionToStepMap<TQuestion extends DiagnosticQuestion = DiagnosticQuestion>(
-    steps: DiagnosticExamStep<TQuestion>[]
-): Map<number, number> {
-    // Khởi tạo Map tra cứu O(1) khi học viên bấm chọn câu trên bảng Palette
-    const map = new Map<number, number>();
-    // Duyệt từng bước hiển thị
-    for (const step of steps) {
-        // Duyệt từng câu hỏi nằm trong bước đó
-        for (const question of step.questions) {
-            // Gán ánh xạ orderNo -> stepIndex
-            map.set(question.orderNo, step.stepIndex);
-        }
-    }
-    // Trả về Map đã xây dựng xong
-    return map;
-}
-
-/**
- * Lấy danh sách tất cả audioKey thuộc phần Listening cần phát xong trước khi mở khóa lại Palette Nghe.
- */
-export function getListeningAudioKeys(steps: DiagnosticExamStep[]): string[] {
-    // Khởi tạo mảng chứa các khóa audio phần Nghe theo đúng thứ tự
-    const keys: string[] = [];
-    // Dùng Set để tránh đưa trùng khóa audio nếu có hai bước chung khóa
-    const seen = new Set<string>();
-    // Duyệt từng bước trong toàn bộ đề thi
-    for (const step of steps) {
-        // Chỉ lấy bước thuộc phần LISTENING và có audio hợp lệ
-        if (step.section === 'LISTENING' && step.audioKey && step.audioUrl && !seen.has(step.audioKey)) {
-            // Đánh dấu đã ghi nhận khóa audio này
-            seen.add(step.audioKey);
-            // Đưa vào danh sách audio bắt buộc phải chạy qua
-            keys.push(step.audioKey);
-        }
-    }
-    // Trả về danh sách khóa audio của toàn bộ phần Nghe
-    return keys;
-}
-
-/**
- * Kiểm tra xem toàn bộ các file audio của phần Listening đã phát xong hết hay chưa.
- */
-export function checkAllListeningCompleted(
-    listeningAudioKeys: string[],
-    playedAudios: Set<string>
-): boolean {
-    // Nếu đề không có câu Nghe nào thì coi như phần Nghe đã hoàn thành sẵn
-    if (listeningAudioKeys.length === 0) return true;
-    // Chỉ trả về true khi toàn bộ audioKey phần Nghe đều đã nằm trong tập playedAudios
-    return listeningAudioKeys.every((key) => playedAudios.has(key));
-}
+export {
+    resolveStepAudioKey,
+    buildExamSteps,
+    buildQuestionToStepMap,
+    getListeningAudioKeys,
+    checkAllListeningCompleted,
+} from '../../../shared/exam/utils/examStepUtils';

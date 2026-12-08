@@ -23,9 +23,9 @@ export interface ModuleItem {
     // ID của mô-đun dùng để điều hướng sang trang chi tiết
     id: number;
     // ID bản ghi LearningPathItem trong cơ sở dữ liệu
-    learningPathItemId?: number;
-    // Thứ tự chặng trên lộ trình cá nhân (1, 2, 3...)
-    orderNo: number;
+    learningPathItemId?: number | null;
+    // Thứ tự chặng trên lộ trình cá nhân (1, 2, 3...) - null nếu là mô-đun miễn học
+    orderNo?: number | null;
     // Thứ tự sư phạm chuẩn hóa của mô-đun
     sequence: number;
     // Tên tiêu đề của mô-đun
@@ -54,6 +54,8 @@ export interface ModuleItem {
     status: ModuleStatus;
     // Nhãn tiếng Việt tương ứng với trạng thái để hiển thị lên badge
     statusLabel: string;
+    // True nếu mô-đun thuộc lộ trình cá nhân; false nếu đã vượt qua / miễn học
+    inRoadmap?: boolean;
 }
 
 // Cấu trúc dữ liệu tổng quan của Lộ trình học cá nhân
@@ -82,6 +84,8 @@ export interface RoadmapData {
     isPassedAllParts?: boolean;
     // Danh sách các chặng mô-đun được sắp xếp tuần tự
     modules: ModuleItem[];
+    // Danh sách mô-đun đã vượt qua (miễn học ngoài lộ trình), sắp xếp theo sequence
+    exemptedModules?: ModuleItem[];
 }
 
 // Cấu trúc dữ liệu từng bài giảng hoặc bài tập thực hành trong trang Chi tiết Module
@@ -130,11 +134,16 @@ export interface ModuleTestInfo {
     durationMinutes: number;
     // Cờ xác nhận học viên đã từng vượt qua bài kiểm tra này hay chưa
     hasPassed: boolean;
+    // Cờ báo hiệu đã bảo lưu bài học từ lộ trình cũ nhưng cần thi lại vượt ải cho mục tiêu mới cao hơn
+    needsRetakeForNewAim?: boolean;
     // Điểm số cao nhất học viên từng đạt (thang 100)
     bestScore?: number | null;
     // ID lượt thi gần nhất để điều hướng xem lại kết quả
     lastAttemptId?: number | null;
 }
+
+// Chế độ quyền truy cập mô-đun trả về từ Backend (trong lộ trình hay học tự do từ Thư viện)
+export type ModuleAccessMode = 'ROADMAP_OPEN' | 'ROADMAP_LOCKED' | 'FREE_STUDY' | 'PREVIEW_ONLY';
 
 // Cấu trúc dữ liệu trả về đầy đủ cho màn hình Chi tiết Module
 export interface ModuleDetailData {
@@ -154,6 +163,10 @@ export interface ModuleDetailData {
     status: ModuleStatus;
     // Nhãn tiếng Việt tương ứng trạng thái
     statusLabel: string;
+    // Cờ xác định mô-đun có thuộc lộ trình cá nhân hay đang mở ở chế độ Học tự do
+    inRoadmap?: boolean;
+    // Chế độ quyền truy cập của mô-đun
+    accessMode?: ModuleAccessMode;
     // Tổng số bài học đã xuất bản trong mô-đun
     totalLessons: number;
     // Tổng số bài học học viên đã hoàn thành
@@ -168,6 +181,6 @@ export interface ModuleDetailData {
     requiredCompletionRate: number;
     // Danh sách bài học đã xuất bản sắp xếp theo thứ tự
     lessons: ModuleLessonItem[];
-    // Thông tin bài kiểm tra vượt ải cuối mô-đun
-    moduleTest: ModuleTestInfo;
+    // Thông tin bài kiểm tra vượt ải cuối mô-đun (null khi mở ở chế độ Học tự do ngoài lộ trình)
+    moduleTest: ModuleTestInfo | null;
 }

@@ -8,6 +8,13 @@ import { RecentActivityTable } from '../components/RecentActivityTable';
 import { Loader2, AlertCircle, RefreshCw, Download, Database } from 'lucide-react';
 import '../admin-dashboard.css';
 
+function parseTimeRange(rawValue: string | null): TimeRangeFilter {
+  if (rawValue === '30d' || rawValue === '7d') {
+    return rawValue;
+  }
+  return 'all';
+}
+
 /**
  * Container Component (Smart) quản lý toàn bộ luồng dữ liệu và tương tác của Admin Dashboard (A01).
  *
@@ -18,7 +25,7 @@ import '../admin-dashboard.css';
  */
 export const AdminDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const timeRangeParam = (searchParams.get('timeRange') as TimeRangeFilter) || 'all';
+  const timeRangeParam = parseTimeRange(searchParams.get('timeRange'));
 
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>(timeRangeParam);
   const [data, setData] = useState<DashboardSummary | null>(null);
@@ -153,9 +160,6 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">Tổng quan hệ thống</h1>
-          <p className="admin-page-subtitle">
-            Trung tâm chỉ huy theo dõi hoạt động học tập, kết quả thi và tăng trưởng nền tảng
-          </p>
         </div>
 
         <div className="dashboard-controls">
@@ -166,12 +170,6 @@ export const AdminDashboardPage: React.FC = () => {
               className={`time-tab ${timeRange === 'all' ? 'active' : ''}`}
             >
               Tất cả
-            </button>
-            <button
-              onClick={() => handleRangeChange('this_month')}
-              className={`time-tab ${timeRange === 'this_month' ? 'active' : ''}`}
-            >
-              Tháng này
             </button>
             <button
               onClick={() => handleRangeChange('30d')}

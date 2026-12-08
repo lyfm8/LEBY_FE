@@ -1,21 +1,14 @@
 import { useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-    Video,
     BookOpen,
     Check,
     Lock,
-    ChevronRight,
-    Flag,
     AlertCircle,
     RotateCcw,
     ArrowLeft,
     Sparkles,
-    Award,
-    FileQuestion,
-    Clock,
 } from 'lucide-react';
-import { SidebarNav } from '../components/SidebarNav';
 import { RoadmapSkeleton } from '../components/RoadmapSkeleton';
 import { useModuleDetail } from '../hooks/useModuleDetail';
 import type { ModuleLessonItem } from '../types/roadmapTypes';
@@ -59,10 +52,6 @@ export default function ModuleDetailPage() {
 
     // Xử lý bấm nút Quay lại trang trước (fallback về /learning-path nếu người dùng mở trực tiếp link)
     const handleGoBack = () => {
-        if (window.history.length > 1) {
-            navigate(-1);
-            return;
-        }
         navigate('/learning-path');
     };
 
@@ -81,12 +70,9 @@ export default function ModuleDetailPage() {
     // Trạng thái 1 (Loading): Hiển thị Skeleton khớp bố cục trang Chi tiết Mô-đun
     if (isLoading) {
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <RoadmapSkeleton variant="module-detail" />
-                </main>
-            </div>
+            <main className="roadmap-main">
+                <RoadmapSkeleton variant="module-detail" />
+            </main>
         );
     }
 
@@ -104,43 +90,40 @@ export default function ModuleDetailPage() {
               : 'Không thể tải thông tin mô-đun';
 
         return (
-            <div className="app-layout">
-                <SidebarNav />
-                <main className="roadmap-main">
-                    <div className="roadmap-state-card">
-                        {/* Hiện biểu tượng ổ khóa cho lỗi bị khóa, hoặc cảnh báo đỏ cho lỗi khác */}
-                        {isLockedError ? (
-                            <Lock size={48} className="roadmap-state-card__icon is-locked" />
-                        ) : (
-                            <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
+            <main className="roadmap-main">
+                <div className="roadmap-state-card">
+                    {/* Hiện biểu tượng ổ khóa cho lỗi bị khóa, hoặc cảnh báo đỏ cho lỗi khác */}
+                    {isLockedError ? (
+                        <Lock size={48} className="roadmap-state-card__icon is-locked" />
+                    ) : (
+                        <AlertCircle size={48} className="roadmap-state-card__icon is-error" />
+                    )}
+                    <h2 className="roadmap-state-card__title">{errorTitle}</h2>
+                    <p className="roadmap-state-card__desc">
+                        {error || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.'}
+                    </p>
+                    <div className="roadmap-state-card__actions">
+                        {/* Chỉ hiện nút Tải lại khi là lỗi kết nối mạng thông thường */}
+                        {!isLockedError && !isNotFoundError && (
+                            <button type="button" className="roadmap-btn-primary" onClick={refetch}>
+                                <RotateCcw size={16} />
+                                <span>Tải lại thông tin mô-đun</span>
+                            </button>
                         )}
-                        <h2 className="roadmap-state-card__title">{errorTitle}</h2>
-                        <p className="roadmap-state-card__desc">
-                            {error || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.'}
-                        </p>
-                        <div className="roadmap-state-card__actions">
-                            {/* Chỉ hiện nút Tải lại khi là lỗi kết nối mạng thông thường */}
-                            {!isLockedError && !isNotFoundError && (
-                                <button type="button" className="roadmap-btn-primary" onClick={refetch}>
-                                    <RotateCcw size={16} />
-                                    <span>Tải lại thông tin mô-đun</span>
-                                </button>
-                            )}
-                            <Link
-                                to="/learning-path"
-                                className={
-                                    isLockedError || isNotFoundError
-                                        ? 'roadmap-btn-primary'
-                                        : 'roadmap-btn-secondary'
-                                }
-                            >
-                                <ArrowLeft size={16} />
-                                <span>Quay lại lộ trình</span>
-                            </Link>
-                        </div>
+                        <Link
+                            to="/learning-path"
+                            className={
+                                isLockedError || isNotFoundError
+                                    ? 'roadmap-btn-primary'
+                                    : 'roadmap-btn-secondary'
+                            }
+                        >
+                            <ArrowLeft size={16} />
+                            <span>Quay lại lộ trình</span>
+                        </Link>
                     </div>
-                </main>
-            </div>
+                </div>
+            </main>
         );
     }
 
@@ -160,14 +143,8 @@ export default function ModuleDetailPage() {
                 key={lesson.id}
                 className={`module-lesson-item ${lesson.isCompleted ? 'is-completed' : ''} ${isCurrent ? 'is-current' : ''} ${lesson.isLocked ? 'is-locked' : ''}`}
             >
-                {/* Cột trái: biểu tượng loại bài học, tiêu đề và thông tin thời lượng / số câu hỏi */}
+                {/* Cột trái: tiêu đề và thông tin thời lượng / số câu hỏi */}
                 <div className="module-lesson-item__left">
-                    <div
-                        className={`module-lesson-item__icon-box ${isTheoryLesson ? 'is-theory' : 'is-practice'}`}
-                    >
-                        {isTheoryLesson ? <Video size={20} /> : <BookOpen size={20} />}
-                    </div>
-
                     <div className="module-lesson-item__info">
                         <div className="module-lesson-item__title-row">
                             <h3 className="module-lesson-item__title">
@@ -184,20 +161,17 @@ export default function ModuleDetailPage() {
                             {isTheoryLesson ? (
                                 <>
                                     <span className="module-lesson-item__meta-chip">
-                                        <Clock size={12} />
                                         <span>{durationDisplay}</span>
                                     </span>
                                     {/* Nếu bài giảng lý thuyết có gắn thêm câu hỏi ôn tập -> hiển thị nhãn phụ */}
                                     {questionCount > 0 && (
                                         <span className="module-lesson-item__meta-chip is-accent">
-                                            <FileQuestion size={12} />
                                             <span>{questionCount} câu ôn tập</span>
                                         </span>
                                     )}
                                 </>
                             ) : (
                                 <span className="module-lesson-item__meta-chip is-accent">
-                                    <FileQuestion size={12} />
                                     <span>
                                         {questionCount > 0
                                             ? `${questionCount} câu hỏi luyện tập`
@@ -218,11 +192,15 @@ export default function ModuleDetailPage() {
 
                 {/* Cột phải: nút hành động Học ngay / Luyện tập ngay / Xem lại / Khóa */}
                 <div className="module-lesson-item__right">
-                    {/* Bài đã hoàn thành -> hiển thị liên kết Xem lại kèm dấu tích xanh */}
+                    {/* Bài đã hoàn thành -> hiển thị liên kết Xem lại / Làm lại kèm dấu tích xanh */}
                     {lesson.isCompleted && (
                         <div className="module-lesson-item__check-wrap">
                             <Link
-                                to={`/modules/${data.moduleId}/lessons/${lesson.id}`}
+                                to={
+                                    isTheoryLesson
+                                        ? `/modules/${data.moduleId}/lessons/${lesson.id}`
+                                        : `/modules/${data.moduleId}/lessons/${lesson.id}/practice`
+                                }
                                 className="module-lesson-item__review-link"
                             >
                                 {isTheoryLesson ? 'Xem lại' : 'Làm lại'}
@@ -236,7 +214,11 @@ export default function ModuleDetailPage() {
                     {/* Bài đang mở sẵn sàng -> hiển thị nút CTA chính */}
                     {isCurrent && (
                         <Link
-                            to={`/modules/${data.moduleId}/lessons/${lesson.id}`}
+                            to={
+                                isTheoryLesson
+                                    ? `/modules/${data.moduleId}/lessons/${lesson.id}`
+                                    : `/modules/${data.moduleId}/lessons/${lesson.id}/practice`
+                            }
                             className="module-lesson-item__start-btn"
                         >
                             {isTheoryLesson ? 'Học ngay' : 'Luyện tập ngay'}
@@ -257,19 +239,22 @@ export default function ModuleDetailPage() {
         );
     };
 
+    // Xác định mô-đun đang mở theo chế độ Học tự do từ Thư viện khóa học hay thuộc lộ trình chính
+    const isFreeStudyMode = data.inRoadmap === false || data.accessMode === 'FREE_STUDY';
+    // Lấy thông tin bài kiểm tra vượt ải (có thể null khi đang ở chế độ Học tự do)
+    const moduleTest = data.moduleTest;
     // Đường dẫn xem lại kết quả bài thi vượt ải gần nhất nếu đã có lịch sử thi
-    const reviewResultPath = data.moduleTest.lastAttemptId
-        ? `/modules/${data.moduleId}/test/result/${data.moduleTest.lastAttemptId}`
+    const reviewResultPath = moduleTest?.lastAttemptId
+        ? `/modules/${data.moduleId}/test/result/${moduleTest.lastAttemptId}`
         : `/modules/${data.moduleId}/test/result`;
 
     // Kiểm tra học viên đã vượt qua bài thi của mô-đun này hay chưa
-    const hasPassedModuleTest = Boolean(data.moduleTest.hasPassed);
+    const hasPassedModuleTest = Boolean(moduleTest?.hasPassed);
+    // Kiểm tra học viên vừa nâng mục tiêu và cần thi lại vượt ải đạt điểm chuẩn mới dù đã bảo lưu bài học
+    const needsRetakeForNewAim = Boolean(moduleTest?.needsRetakeForNewAim);
 
     return (
-        <div className="app-layout">
-            <SidebarNav />
-
-            <main className="roadmap-main">
+        <main className="roadmap-main">
                 <div className="module-detail-container">
                     {/* Thanh điều hướng quay lại trang trước nằm ngay trên cùng */}
                     <div className="module-top-bar">
@@ -279,29 +264,26 @@ export default function ModuleDetailPage() {
                         </button>
                     </div>
 
+                    {/* Banner giải thích nhẹ khi học viên mở mô-đun ở chế độ Học tự do từ Thư viện */}
+                    {isFreeStudyMode && (
+                        <div className="module-free-study-banner" role="status">
+                            <BookOpen size={18} className="module-free-study-banner__icon" />
+                            <div>
+                                <strong>Chế độ Học tự do</strong>
+                                <p>
+                                    Mô-đun này nằm ngoài lộ trình bắt buộc. Bạn có thể tự do xem bài giảng và
+                                    ôn tập bổ trợ mà không ảnh hưởng tiến độ vượt ải chính.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Thẻ Hero tối màu tóm tắt mục tiêu và tiến độ mô-đun */}
                     <section className="module-hero-card">
-                        <nav className="module-breadcrumb" aria-label="Đường dẫn điều hướng">
-                            <Link to="/learning-path" className="module-breadcrumb__link">
-                                Lộ trình học
-                            </Link>
-                            <ChevronRight size={14} className="module-breadcrumb__sep" />
-                            <Link
-                                to={`/learning-path?section=${data.section}`}
-                                className="module-breadcrumb__link"
-                                title={`Xem các mô-đun thuộc kỹ năng ${data.section === 'LISTENING' ? 'Nghe hiểu' : 'Đọc hiểu'}`}
-                            >
-                                {data.partName}
-                            </Link>
-                            <ChevronRight size={14} className="module-breadcrumb__sep" />
-                            <span className="module-breadcrumb__current">{data.title}</span>
-                        </nav>
+
 
                         <div className="module-hero-card__header">
                             <h1 className="module-hero-card__title">{data.title}</h1>
-                            <span className={`module-hero-card__badge is-${data.status.toLowerCase()}`}>
-                                {data.statusLabel}
-                            </span>
                         </div>
 
                         {/* Hiển thị năng lực trọng tâm nếu có */}
@@ -312,12 +294,10 @@ export default function ModuleDetailPage() {
                             </div>
                         )}
 
-                        <p className="module-hero-card__desc">{data.description}</p>
-
                         {/* Thanh tiến độ bài học trong mô-đun */}
                         <div className="module-hero-card__progress-wrap">
                             <span className="module-hero-card__progress-label">
-                                Tiến độ mô-đun: {data.completedLessons}/{data.totalLessons} bài học (
+                                Tiến độ mô-đun:  (
                                 {data.progressPercent}%)
                             </span>
                             <div className="module-hero-card__progress-track">
@@ -344,7 +324,6 @@ export default function ModuleDetailPage() {
                                 <div className="module-lesson-group">
                                     <div className="module-lesson-group__header">
                                         <div className="module-lesson-group__title-wrap">
-                                            <Video size={18} className="module-lesson-group__icon" />
                                             <h2 className="module-lessons-section__title is-inline">
                                                 Bài giảng lý thuyết
                                             </h2>
@@ -369,7 +348,6 @@ export default function ModuleDetailPage() {
                                 <div className="module-lesson-group">
                                     <div className="module-lesson-group__header">
                                         <div className="module-lesson-group__title-wrap">
-                                            <BookOpen size={18} className="module-lesson-group__icon is-practice" />
                                             <h2 className="module-lessons-section__title is-inline">
                                                 Bài tập thực hành
                                             </h2>
@@ -389,107 +367,145 @@ export default function ModuleDetailPage() {
                                         </p>
                                     )}
                                 </div>
-                            </div>
-                        )}
-                    </section>
 
-                    {/* Khối Bài kiểm tra vượt ải mô-đun với thông số động theo mục tiêu */}
-                    <section className="module-test-card">
-                        <div className="module-test-card__header">
-                            <div className="module-test-card__title-row">
-                                {hasPassedModuleTest ? (
-                                    <Award size={20} className="module-test-card__award-icon" />
-                                ) : (
-                                    <Flag size={20} className="module-test-card__flag-icon" />
-                                )}
-                                <h3 className="module-test-card__title">{data.moduleTest.title}</h3>
-                            </div>
+                                {/* Phần 3: Bài kiểm tra vượt ải đưa về cùng cấp và cùng màu với bài giảng & thực hành */}
+                                {!isFreeStudyMode && moduleTest && (
+                                    <div className="module-lesson-group">
+                                        <div className="module-lesson-group__header">
+                                            <div className="module-lesson-group__title-wrap">
+                                                <h2 className="module-lessons-section__title is-inline">
+                                                    Bài kiểm tra vượt ải
+                                                </h2>
+                                            </div>
+                                            <span className="module-lesson-group__count">
+                                                1 bài kiểm tra
+                                            </span>
+                                        </div>
 
-                            {/* Nhãn trạng thái bài thi: Đã vượt ải / Sẵn sàng / Chưa mở khóa */}
-                            <span
-                                className={`module-test-card__badge ${
-                                    hasPassedModuleTest
-                                        ? 'is-passed'
-                                        : data.moduleTest.isUnlocked
-                                          ? 'is-ready'
-                                          : ''
-                                }`}
-                            >
-                                {hasPassedModuleTest
-                                    ? 'ĐÃ VƯỢT ẢI'
-                                    : data.moduleTest.isUnlocked
-                                      ? 'SẴN SÀNG'
-                                      : 'CHƯA MỞ KHÓA'}
-                            </span>
-                        </div>
-
-                        <p className="module-test-card__desc">{data.moduleTest.description}</p>
-
-                        {/* Hiện điểm số cao nhất nếu học viên đã từng thi vượt ải */}
-                        {typeof data.moduleTest.bestScore === 'number' && (
-                            <div className="module-test-card__score-pill">
-                                <Award size={15} />
-                                <span>
-                                    Điểm cao nhất của bạn: <strong>{data.moduleTest.bestScore}/100</strong>
-                                </span>
-                            </div>
-                        )}
-
-                        <div className="module-test-card__footer">
-                            {/* Dòng điều kiện mở khóa và điểm đỗ đọc động từ cấu hình */}
-                            <div className="module-test-card__req">
-                                {data.moduleTest.isUnlocked ? (
-                                    <>
-                                        Đề gồm <strong>{data.moduleTest.totalQuestions} câu hỏi</strong> • Thời
-                                        gian <strong>{data.moduleTest.durationMinutes} phút</strong> • Cần đạt từ{' '}
-                                        <strong>{data.moduleTest.passScore}/100 điểm</strong> (mục tiêu{' '}
-                                        {data.moduleTest.targetScore})
-                                    </>
-                                ) : (
-                                    <>
-                                        Hoàn thành tối thiểu <strong>{data.requiredCompletionRate}%</strong> bài
-                                        giảng để mở khóa • Cần đạt{' '}
-                                        <strong>{data.moduleTest.passScore}/100 điểm</strong> để vượt ải
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Chỉ hiển thị nút hành động khi bài thi đã mở khóa hoặc đã vượt ải (tránh lặp nhãn Chưa mở khóa) */}
-                            {(hasPassedModuleTest || data.moduleTest.isUnlocked) && (
-                                <div className="module-test-card__actions">
-                                    {/* Nếu đã vượt qua trước đó -> hiện cả nút Xem lại kết quả và Thi cải thiện điểm */}
-                                    {hasPassedModuleTest ? (
-                                        <>
-                                            {data.moduleTest.lastAttemptId && (
-                                                <Link
-                                                    to={reviewResultPath}
-                                                    className="module-test-card__btn is-secondary"
-                                                >
-                                                    Xem lại kết quả
-                                                </Link>
-                                            )}
-                                            <Link
-                                                to={`/modules/${data.moduleId}/test`}
-                                                className="module-test-card__btn is-active"
+                                        <div className="module-lessons-list">
+                                            <div
+                                                className={`module-lesson-item ${
+                                                    hasPassedModuleTest
+                                                        ? 'is-completed'
+                                                        : moduleTest.isUnlocked
+                                                          ? 'is-current'
+                                                          : 'is-locked'
+                                                }`}
                                             >
-                                                Thi cải thiện điểm
-                                            </Link>
-                                        </>
-                                    ) : (
-                                        <Link
-                                            to={`/modules/${data.moduleId}/test`}
-                                            className="module-test-card__btn is-active"
-                                        >
-                                            Làm bài thi vượt ải ({data.moduleTest.totalQuestions} câu •{' '}
-                                            {data.moduleTest.durationMinutes} phút)
-                                        </Link>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                                                {/* Cột trái: tiêu đề bài thi và meta chi tiết */}
+                                                <div className="module-lesson-item__left">
+                                                    <div className="module-lesson-item__info">
+                                                        <div className="module-lesson-item__title-row">
+                                                            <h3 className="module-lesson-item__title">
+                                                                {moduleTest.title}
+                                                            </h3>
+                                                            <span
+                                                                className={`module-test-pill ${
+                                                                    hasPassedModuleTest
+                                                                        ? 'is-passed'
+                                                                        : moduleTest.isUnlocked
+                                                                          ? 'is-ready'
+                                                                          : 'is-locked'
+                                                                }`}
+                                                            >
+                                                                {hasPassedModuleTest
+                                                                    ? 'ĐÃ VƯỢT ẢI'
+                                                                    : moduleTest.isUnlocked
+                                                                      ? 'SẴN SÀNG'
+                                                                      : 'CHƯA MỞ KHÓA'}
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="module-lesson-item__meta-row">
+                                                            {moduleTest.isUnlocked ? (
+                                                                <>
+                                                                    <span className="module-lesson-item__meta-chip">
+                                                                        <span>{moduleTest.totalQuestions} câu hỏi</span>
+                                                                    </span>
+                                                                    <span className="module-lesson-item__meta-chip">
+                                                                        <span>{moduleTest.durationMinutes} phút</span>
+                                                                    </span>
+                                                                    <span className="module-lesson-item__meta-chip is-accent">
+                                                                        <span>Cần đạt {moduleTest.passScore}/100 điểm</span>
+                                                                    </span>
+                                                                </>
+                                                            ) : (
+                                                                <span className="module-lesson-item__meta-chip">
+                                                                    <span>
+                                                                        Hoàn thành tối thiểu {data.requiredCompletionRate}% bài giảng để mở khóa • Cần đạt {moduleTest.passScore}/100 điểm
+                                                                    </span>
+                                                                </span>
+                                                            )}
+
+                                                            {typeof moduleTest.bestScore === 'number' && (
+                                                                <span className="module-lesson-item__meta-ability">
+                                                                    • Điểm cao nhất: {moduleTest.bestScore}/100
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Nhắc nhở nếu cần thi lại vì nâng mục tiêu */}
+                                                        {needsRetakeForNewAim && (
+                                                            <div className="module-test-retake-note">
+                                                                <AlertCircle size={13} />
+                                                                <span>
+                                                                    Cần đạt tối thiểu <strong>{moduleTest.passScore}/100 điểm</strong> cho mục tiêu <strong>{moduleTest.targetScore} điểm</strong>.
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Cột phải: nút hành động Vào thi / Làm lại / Khóa */}
+                                                <div className="module-lesson-item__right">
+                                                    {hasPassedModuleTest && (
+                                                        <div className="module-lesson-item__check-wrap">
+                                                            {moduleTest.lastAttemptId && (
+                                                                <Link
+                                                                    to={reviewResultPath}
+                                                                    className="module-lesson-item__review-link"
+                                                                >
+                                                                    Xem kết quả
+                                                                </Link>
+                                                            )}
+                                                            <Link
+                                                                to={`/modules/${data.moduleId}/test`}
+                                                                className="module-lesson-item__review-link"
+                                                            >
+                                                                Thi lại
+                                                            </Link>
+                                                            <div className="module-lesson-item__check" title="Đã vượt ải">
+                                                                <Check size={18} strokeWidth={3} />
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {moduleTest.isUnlocked && !hasPassedModuleTest && (
+                                                        <Link
+                                                            to={`/modules/${data.moduleId}/test`}
+                                                            className="module-lesson-item__start-btn"
+                                                        >
+                                                            Làm bài thi
+                                                        </Link>
+                                                    )}
+
+                                                    {!moduleTest.isUnlocked && !hasPassedModuleTest && (
+                                                        <div
+                                                            className="module-lesson-item__lock"
+                                                            title={`Hoàn thành tối thiểu ${data.requiredCompletionRate}% bài giảng để mở khóa`}
+                                                        >
+                                                            <Lock size={18} />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </section>
                 </div>
             </main>
-        </div>
     );
 }

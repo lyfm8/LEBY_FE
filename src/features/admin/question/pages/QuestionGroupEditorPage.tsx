@@ -5,20 +5,18 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronUp,
-  Eye,
-  EyeOff,
   Loader2,
   Plus,
   Save,
   Trash2,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useGroupQuestionEditor } from '../hooks/useGroupQuestionEditor';
+import { sanitizeAdminReturnUrl } from '../utils/navigation';
 import { AbilityPicker } from '../components/editor/AbilityPicker';
 import { ExplanationEditor } from '../components/editor/ExplanationEditor';
 import { OptionsEditor } from '../components/editor/OptionsEditor';
 import { MediaUploader } from '../components/media/MediaUploader';
-import { ToeicQuestionPreview } from '../components/preview/ToeicQuestionPreview';
 import '../admin-question.css';
 
 /**
@@ -28,6 +26,9 @@ import '../admin-question.css';
 export const QuestionGroupEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnUrl = sanitizeAdminReturnUrl(searchParams.get('returnUrl'));
+  const hasCustomReturn = Boolean(searchParams.get('returnUrl'));
 
   const {
     isEditMode,
@@ -53,8 +54,6 @@ export const QuestionGroupEditorPage: React.FC = () => {
     isLoadingInitial,
     isSaving,
     formError,
-    showPreview,
-    setShowPreview,
     parts,
     abilities,
     selectedPart,
@@ -83,11 +82,12 @@ export const QuestionGroupEditorPage: React.FC = () => {
         <div className="editor-title-group">
           <button
             type="button"
-            onClick={() => navigate('/admin/questions')}
-            className="btn-back-circle"
-            title="Quay lại danh sách"
+            onClick={() => navigate(returnUrl)}
+            className={hasCustomReturn ? 'btn-secondary btn-back-with-label' : 'btn-back-circle'}
+            title={hasCustomReturn ? 'Quay lại màn hình trước' : 'Quay lại danh sách'}
           >
             <ArrowLeft size={18} />
+            {hasCustomReturn && <span>Quay lại</span>}
           </button>
           <div>
             <h1 className="editor-heading">
@@ -98,40 +98,11 @@ export const QuestionGroupEditorPage: React.FC = () => {
             </p>
           </div>
         </div>
-
-        <div>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setShowPreview(!showPreview)}
-          >
-            {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
-            <span>{showPreview ? 'Ẩn xem trước' : 'Xem trước bài thi'}</span>
-          </button>
-        </div>
       </div>
 
       {formError && (
         <div className="admin-alert-banner error">
           <span style={{ fontSize: '0.8125rem', fontWeight: 500 }}>{formError}</span>
-        </div>
-      )}
-
-      {/* Khung xem trước TOEIC Simulation */}
-      {showPreview && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <ToeicQuestionPreview
-            question={{
-              name,
-              partName: selectedPart?.name,
-              section: selectedPart?.sections,
-              instruction,
-              passage,
-              medias: groupMedias,
-              isGroup: true,
-              items,
-            }}
-          />
         </div>
       )}
 

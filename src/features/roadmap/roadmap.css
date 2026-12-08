@@ -2,375 +2,7 @@
    LEBY - Roadmap & Module Detail Styles
    ═══════════════════════════════════════════════════════════ */
 
-/* Layout với Thanh điều hướng ngang trên đầu (Top Navigation Bar) cho không gian Học viên */
-.app-layout {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    background-color: #f8fafc;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    color: #0f172a;
-}
-
-/* ── Top Navigation Bar (Học viên) ─────────────────────────── */
-.app-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    width: 100%;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid #e2e8f0;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
-}
-
-.app-topbar__inner {
-    max-width: 1320px;
-    height: 68px;
-    margin: 0 auto;
-    padding: 0 28px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    box-sizing: border-box;
-}
-
-/* Brand */
-.app-topbar__brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    flex-shrink: 0;
-}
-
-.app-topbar__logo-badge {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
-    color: #ffffff;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    font-size: 18px;
-    box-shadow: 0 3px 8px rgba(234, 88, 12, 0.25);
-}
-
-.app-topbar__brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.1;
-}
-
-.app-topbar__logo-name {
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: #0f172a;
-}
-
-.app-topbar__logo-tag {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #ea580c;
-    letter-spacing: 0.02em;
-}
-
-/* Horizontal Navigation */
-.app-topbar__nav {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: 1;
-    justify-content: center;
-}
-
-.app-topbar__nav-item {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #475569;
-    text-decoration: none;
-    transition: all 0.16s ease;
-    white-space: nowrap;
-}
-
-.app-topbar__nav-item:hover {
-    color: #0f172a;
-    background-color: #f1f5f9;
-}
-
-.app-topbar__nav-item.is-active {
-    color: #ea580c;
-    background-color: #fff7ed;
-    font-weight: 700;
-}
-
-.app-topbar__nav-pill {
-    font-size: 10px;
-    font-weight: 700;
-    color: #ffffff;
-    background: #ea580c;
-    padding: 2px 7px;
-    border-radius: 999px;
-    line-height: 1.3;
-    letter-spacing: 0.02em;
-}
-
-/* Right Actions & Account Dropdown */
-.app-topbar__actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-}
-
-.app-topbar__portal-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    background-color: #0f172a;
-    color: #ffffff;
-    font-size: 12.5px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color 0.15s ease;
-    white-space: nowrap;
-}
-
-.app-topbar__portal-btn:hover {
-    background-color: #1e293b;
-}
-
-.app-topbar__account {
-    position: relative;
-}
-
-.app-topbar__user-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 5px 12px 5px 6px;
-    border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    cursor: pointer;
-    color: #0f172a;
-    transition: all 0.15s ease;
-}
-
-.app-topbar__user-trigger:hover,
-.app-topbar__user-trigger.is-open {
-    border-color: #cbd5e1;
-    background-color: #f8fafc;
-}
-
-.app-topbar__avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.app-topbar__avatar-fallback {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #0f172a;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 13.5px;
-    flex-shrink: 0;
-}
-
-.app-topbar__user-name {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #0f172a;
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.app-topbar__chevron {
-    color: #64748b;
-    transition: transform 0.16s ease;
-}
-
-.app-topbar__chevron.is-rotated {
-    transform: rotate(180deg);
-}
-
-.app-topbar__dropdown {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    width: 260px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
-    padding: 8px;
-    z-index: 60;
-}
-
-.app-topbar__dropdown-header {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px 12px;
-    border-bottom: 1px solid #f1f5f9;
-    margin-bottom: 6px;
-}
-
-.app-topbar__dropdown-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-.app-topbar__dropdown-email {
-    font-size: 12px;
-    color: #64748b;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.app-topbar__dropdown-role {
-    display: inline-block;
-    align-self: flex-start;
-    margin-top: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #ea580c;
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    padding: 2px 8px;
-    border-radius: 999px;
-}
-
-.app-topbar__dropdown-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.app-topbar__dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 9px 12px;
-    border-radius: 10px;
-    border: none;
-    background: transparent;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #334155;
-    text-decoration: none;
-    cursor: pointer;
-    box-sizing: border-box;
-    text-align: left;
-    transition: all 0.14s ease;
-}
-
-.app-topbar__dropdown-item:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-}
-
-.app-topbar__dropdown-item.is-active {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.app-topbar__dropdown-item.is-danger {
-    color: #dc2626;
-}
-
-.app-topbar__dropdown-item.is-danger:hover {
-    background: #fef2f2;
-    color: #b91c1c;
-}
-
-.app-topbar__dropdown-item:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.app-topbar__dropdown-divider {
-    height: 1px;
-    background: #f1f5f9;
-    margin: 6px 4px;
-}
-
-/* Mobile Navigation Bar */
-.app-mobile-nav {
-    display: none;
-}
-
 @media (max-width: 900px) {
-    .app-topbar__inner {
-        padding: 0 16px;
-        height: 60px;
-    }
-
-    .app-topbar__nav,
-    .app-topbar__portal-btn,
-    .app-topbar__user-name {
-        display: none;
-    }
-
-    .app-topbar__user-trigger {
-        padding: 4px 8px 4px 4px;
-    }
-
-    .app-mobile-nav {
-        display: flex;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: #ffffff;
-        border-top: 1px solid #e2e8f0;
-        padding: 8px 12px;
-        justify-content: space-around;
-        z-index: 50;
-    }
-
-    .app-mobile-nav__item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        font-size: 11px;
-        font-weight: 600;
-        color: #64748b;
-        text-decoration: none;
-        padding: 4px 10px;
-        border-radius: 8px;
-    }
-
-    .app-mobile-nav__item.is-active {
-        color: #ea580c;
-        background: #fffaf5;
-    }
-
     .roadmap-main {
         padding-bottom: 84px;
     }
@@ -698,14 +330,14 @@
    MODULE DETAIL PAGE
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Hero Dark Card ────────────────────────────────────────── */
+/* ── Hero Card (Thẻ thông tin Part / Mô-đun) ─────────────────── */
 .module-hero-card {
-    background-color: #0b1120;
-    color: #ffffff;
-    border-radius: 20px;
-    padding: 32px 36px;
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 28px 32px;
     margin-bottom: 36px;
-    box-shadow: 0 4px 12px rgba(11, 17, 32, 0.15);
 }
 
 .module-breadcrumb {
@@ -713,17 +345,17 @@
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: #94a3b8;
+    color: #64748b;
     margin-bottom: 14px;
 }
 
 .module-breadcrumb a {
-    color: #94a3b8;
+    color: #64748b;
     text-decoration: none;
 }
 
 .module-breadcrumb a:hover {
-    color: #ffffff;
+    color: #0f172a;
 }
 
 .module-hero-card__header {
@@ -737,7 +369,7 @@
 .module-hero-card__title {
     font-size: 24px !important;
     font-weight: 800 !important;
-    color: #ffffff !important;
+    color: #0f172a !important;
     margin: 0 !important;
 }
 
@@ -752,7 +384,7 @@
 
 .module-hero-card__desc {
     font-size: 14px;
-    color: #94a3b8;
+    color: #64748b;
     margin: 0 0 24px;
 }
 
@@ -760,12 +392,13 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    margin-top: 12px;
 }
 
 .module-hero-card__progress-label {
     font-size: 13px;
     font-weight: 600;
-    color: #cbd5e1;
+    color: #475569;
     white-space: nowrap;
 }
 
@@ -773,7 +406,7 @@
     max-width: 220px;
     width: 100%;
     height: 7px;
-    background-color: #334155;
+    background-color: #e2e8f0;
     border-radius: 9999px;
     overflow: hidden;
 }
@@ -814,40 +447,18 @@
 }
 
 .module-lesson-item.is-current {
-    border-color: #ea580c;
-    box-shadow: 0 0 0 1px #ea580c;
+    border-color: #e2e8f0;
 }
 
 .module-lesson-item.is-locked {
-    opacity: 0.65;
-    background: #f8fafc;
+    background: #ffffff;
+    border-color: #e2e8f0;
 }
 
 .module-lesson-item__left {
     display: flex;
     align-items: center;
     gap: 16px;
-}
-
-.module-lesson-item__icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #ecfdf5;
-    color: #10b981;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.module-lesson-item.is-current .module-lesson-item__icon-box {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.module-lesson-item.is-locked .module-lesson-item__icon-box {
-    background: #f1f5f9;
-    color: #94a3b8;
 }
 
 .module-lesson-item__title {
@@ -886,6 +497,44 @@
 
 .module-lesson-item__lock {
     color: #94a3b8;
+}
+
+.module-lesson-group__icon.is-test {
+    color: #ea580c;
+}
+
+.module-test-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2.5px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.module-test-pill.is-passed {
+    background-color: #ecfdf5;
+    color: #059669;
+}
+
+.module-test-pill.is-ready {
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+.module-test-pill.is-locked {
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.module-test-retake-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #ea580c;
 }
 
 /* ── Module Test Card ──────────────────────────────────────── */
@@ -1207,12 +856,13 @@
     gap: 6px;
     font-size: 12.5px;
     font-weight: 700;
-    color: #fdba74;
-    background: rgba(234, 88, 12, 0.16);
-    border: 1px solid rgba(251, 146, 60, 0.35);
+    color: #c2410c;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
     padding: 4px 12px;
     border-radius: 9999px;
-    margin-bottom: 12px;
+    margin-top: 4px;
+    margin-bottom: 8px;
 }
 
 .module-lesson-item__title-row {
@@ -1259,11 +909,6 @@
     }
 
     .module-hero-card__progress-wrap {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .roadmap-completed-banner {
         flex-direction: column;
         align-items: flex-start;
     }
@@ -1481,42 +1126,6 @@
     max-width: 52ch;
 }
 
-.roadmap-completed-banner {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    border-radius: 16px;
-    padding: 18px 24px;
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.roadmap-completed-banner__left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.roadmap-completed-banner__icon {
-    color: #059669;
-    flex-shrink: 0;
-}
-
-.roadmap-completed-banner__title {
-    font-size: 15.5px !important;
-    font-weight: 800 !important;
-    color: #065f46 !important;
-    margin: 0 0 2px !important;
-}
-
-.roadmap-completed-banner__desc {
-    font-size: 13px;
-    color: #047857;
-    margin: 0;
-}
-
 .timeline-card.is-clickable-locked {
     cursor: pointer;
 }
@@ -1634,11 +1243,6 @@
     font-weight: 500;
 }
 
-.module-lesson-item__icon-box.is-practice {
-    background: #e0f2fe;
-    color: #0284c7;
-}
-
 .module-test-card__award-icon {
     color: #34d399;
 }
@@ -1720,7 +1324,7 @@
 }
 
 .module-breadcrumb__link {
-    color: #cbd5e1 !important;
+    color: #64748b !important;
     text-decoration: none;
     font-weight: 600;
     padding: 2px 6px;
@@ -1729,16 +1333,133 @@
 }
 
 .module-breadcrumb__link:hover {
-    color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.1);
+    color: #0f172a !important;
+    background: #f1f5f9;
 }
 
 .module-breadcrumb__sep {
-    color: #64748b;
+    color: #94a3b8;
     flex-shrink: 0;
 }
 
 .module-breadcrumb__current {
-    color: #f8fafc;
+    color: #0f172a;
     font-weight: 600;
+}
+
+/* ── Banner Học tự do (UC17 Catalog) ── */
+.module-free-study-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    color: #115e59;
+    margin-bottom: 16px;
+}
+
+.module-free-study-banner__icon {
+    color: #0f766e;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.module-free-study-banner strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.module-free-study-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+/* ── Thông báo kế thừa tiến độ & nhắc thi vượt ải mục tiêu mới (UC16 Bổ sung / BR06) ── */
+.timeline-card__inheritance-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.timeline-card__inheritance-note svg {
+    flex-shrink: 0;
+    color: #ea580c;
+}
+
+.module-test-card__retake-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    color: #fde68a;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.module-test-card__retake-banner svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #fbbf24;
+}
+
+.module-test-card__retake-banner strong {
+    color: #ffffff;
+}
+
+/* ── Biến thể mô-đun đã miễn học / Ôn tập tự do trên Roadmap ── */
+.timeline-node.is-free-study {
+    background-color: #0f766e;
+    color: #ffffff;
+}
+
+.timeline-card.is-free-study {
+    border-color: #99f6e4;
+}
+
+.timeline-card__order.is-free-study {
+    background: #f0fdfa;
+    color: #0f766e;
+}
+
+.timeline-card__badge.is-free-study {
+    background: #f0fdfa;
+    color: #0f766e;
+}
+
+.timeline-card__bar-fill.is-free-study {
+    background-color: #0d9488;
+}
+
+.timeline-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.timeline-card__action-btn.is-free-study {
+    background-color: #0f766e;
+    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.2);
+}
+
+.timeline-card__action-btn.is-free-study:hover {
+    background-color: #115e59;
 }

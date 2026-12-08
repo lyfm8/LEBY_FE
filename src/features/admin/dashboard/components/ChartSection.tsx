@@ -127,7 +127,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
           <div className="difficult-card-header">
             <div>
               <h3 className="chart-title difficult-header-title">
-                <AlertTriangle size={16} /> Top mô-đun khó (Trượt cao)
+                 Top mô-đun khó (Trượt cao)
               </h3>
               <p className="chart-subtitle">Cần rà soát bài giảng hoặc cấu hình đề thi</p>
             </div>

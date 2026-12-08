@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useToast } from '@/core/ui';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
+import { sanitizeAdminReturnUrl } from '../utils/navigation';
+import { completeQuestionCreateReturn } from '../utils/questionReturnHelper';
 import type {
   CreateStandaloneQuestionPayload,
   QuestionExplanation,
@@ -18,11 +21,28 @@ import type {
 export function useStandaloneQuestionEditor(id?: string) {
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const toast = useToast();
+
+  const initialPartIdParam = Number(searchParams.get('partId'));
+  const initialAbilityIdParam = Number(searchParams.get('abilityId'));
+  const lessonIdParam = Number(searchParams.get('lessonId'));
+  const moduleTestModuleIdParam = Number(searchParams.get('moduleTestModuleId'));
+  const returnUrl = sanitizeAdminReturnUrl(searchParams.get('returnUrl'));
+
+  const hasValidInitialPart =
+    !isEditMode && Number.isInteger(initialPartIdParam) && initialPartIdParam > 0;
+  const hasValidInitialAbility =
+    !isEditMode && Number.isInteger(initialAbilityIdParam) && initialAbilityIdParam > 0;
 
   // Form State
   const [name, setName] = useState<string>('');
-  const [partId, setPartId] = useState<number | undefined>(undefined);
-  const [abilityIds, setAbilityIds] = useState<number[]>([]);
+  const [partId, setPartId] = useState<number | undefined>(
+    hasValidInitialPart ? initialPartIdParam : undefined
+  );
+  const [abilityIds, setAbilityIds] = useState<number[]>(
+    hasValidInitialAbility ? [initialAbilityIdParam] : []
+  );
   const [difficulty, setDifficulty] = useState<number>(3);
   const [text, setText] = useState<string>('');
   const [options, setOptions] = useState<QuestionOption[]>([
@@ -46,11 +66,26 @@ export function useStandaloneQuestionEditor(id?: string) {
   const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [showPreview, setShowPreview] = useState<boolean>(false);
-
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
+
+  // Tự động rút gọn còn 3 phương án A, B, C khi pre-fill Part 2 từ URL (chỉ chạy 1 lần lúc khởi tạo)
+  const hasSyncedInitialPart2Ref = useRef<boolean>(false);
+  useEffect(() => {
+    if (
+      !hasValidInitialPart ||
+      hasSyncedInitialPart2Ref.current ||
+      !selectedPart
+    ) {
+      return;
+    }
+    hasSyncedInitialPart2Ref.current = true;
+    if (selectedPart.name.toLowerCase().includes('part 2')) {
+      setOptions((prev) => (prev.length > 3 ? prev.slice(0, 3) : prev));
+      setCorrectKey((prev) => (prev.toUpperCase() === 'D' ? 'A' : prev));
+    }
+  }, [hasValidInitialPart, selectedPart]);
 
   // Load data khi ở chế độ Edit
   useEffect(() => {
@@ -159,10 +194,26 @@ export function useStandaloneQuestionEditor(id?: string) {
       try {
         if (isEditMode) {
           await adminQuestionService.updateStandalone(Number(id), payload);
+          navigate(returnUrl);
         } else {
-          await adminQuestionService.createStandalone(payload);
+          const res = await adminQuestionService.createStandalone(payload);
+          const nextUrl = await completeQuestionCreateReturn({
+            createdDetail: res.data,
+            lessonId:
+              Number.isInteger(lessonIdParam) && lessonIdParam > 0
+                ? lessonIdParam
+                : null,
+            moduleTestModuleId:
+              Number.isInteger(moduleTestModuleIdParam) && moduleTestModuleIdParam > 0
+                ? moduleTestModuleIdParam
+                : null,
+            returnUrl,
+          });
+          if (Number.isInteger(lessonIdParam) && lessonIdParam > 0) {
+            toast.success('Đã tạo câu hỏi và gắn vào bài học!');
+          }
+          navigate(nextUrl);
         }
-        navigate('/admin/questions');
       } catch (err: unknown) {
         const message =
           (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -188,6 +239,10 @@ export function useStandaloneQuestionEditor(id?: string) {
       isEditMode,
       id,
       navigate,
+      lessonIdParam,
+      moduleTestModuleIdParam,
+      returnUrl,
+      toast,
     ]
   );
 
@@ -235,8 +290,6 @@ export function useStandaloneQuestionEditor(id?: string) {
     isSaving,
     formError,
     setFormError,
-    showPreview,
-    setShowPreview,
     parts,
     abilities,
     selectedPart,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { lessonFormSchema, type LessonFormValues } from '../../utils/schema';
@@ -35,6 +36,7 @@ type TabType = 'CONTENT' | 'QUESTIONS';
 
 export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
   lessonId,
+  moduleId,
   moduleTitle,
   modulePartId,
   moduleAbilityIds = [],
@@ -48,7 +50,35 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
   isSubmitting,
 }) => {
   const isEdit = !!lessonId && !!existingLesson;
-  const [activeTab, setActiveTab] = useState<TabType>('CONTENT');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<TabType>(() =>
+    lessonId && searchParams.get('tab') === 'QUESTIONS' ? 'QUESTIONS' : 'CONTENT'
+  );
+
+  // Đồng bộ tab đang chọn với URL search params khi chuyển qua lại
+  useEffect(() => {
+    if (lessonId && searchParams.get('tab') === 'QUESTIONS') {
+      setActiveTab('QUESTIONS');
+    } else if (!lessonId) {
+      setActiveTab('CONTENT');
+    }
+  }, [lessonId, searchParams]);
+
+  const handleSelectTab = (tab: TabType) => {
+    setActiveTab(tab);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'QUESTIONS' && lessonId) {
+          next.set('tab', 'QUESTIONS');
+        } else {
+          next.delete('tab');
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  };
   // Cờ trạng thái đang lưu bộ câu hỏi luyện tập
   const [isSavingQuestions, setIsSavingQuestions] = useState<boolean>(false);
   const toast = useToast();
@@ -71,7 +101,13 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
     },
   });
 
-  const { reset, handleSubmit, watch, setValue } = form;
+  const {
+    reset,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { isDirty: isLessonFormDirty },
+  } = form;
 
   // Nạp dữ liệu khi edit hoặc reset khi tạo mới
   useEffect(() => {
@@ -146,10 +182,9 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
   const currentStatus = watch('status');
   // Theo dõi loại bài học hiện tại (VIDEO hoặc PRACTICE)
   const currentLessonType = watch('lessonType');
-  // Lấy thông tin Part hiện tại để suy ra section (LISTENING/READING) dự phòng nếu existingLesson chưa có
+  // Lấy thông tin Part hiện tại để hiển thị ngữ cảnh cho tab Câu hỏi ôn tập
   const resolvedPartId = existingLesson?.partId ?? modulePartId ?? null;
   const resolvedPart = parts.find((p) => p.id === resolvedPartId);
-  const resolvedSection = existingLesson?.section ?? (resolvedPart?.sections as 'LISTENING' | 'READING' | undefined) ?? null;
   const practiceQuestionsList = existingLesson?.practiceQuestions ?? [];
 
   // Siết phân cấp Ability: chỉ hiển thị các Ability thuộc mô-đun hiện tại (fallback theo Part nếu mô-đun chưa chọn Ability)
@@ -233,7 +268,7 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
         <button
           type="button"
           className={`tab-item-btn ${activeTab === 'CONTENT' ? 'active' : ''}`}
-          onClick={() => setActiveTab('CONTENT')}
+          onClick={() => handleSelectTab('CONTENT')}
         >
           <BookOpen size={16} />
           <span>{currentLessonType === 'VIDEO' ? 'Nội dung bài giảng' : 'Thông tin chung'}</span>
@@ -242,7 +277,7 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
         <button
           type="button"
           className={`tab-item-btn ${activeTab === 'QUESTIONS' ? 'active' : ''}`}
-          onClick={() => setActiveTab('QUESTIONS')}
+          onClick={() => handleSelectTab('QUESTIONS')}
         >
           <FileQuestion size={16} />
           <span>{currentLessonType === 'PRACTICE' ? 'Câu hỏi luyện tập' : 'Câu hỏi ôn tập'}</span>
@@ -261,16 +296,16 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
         {activeTab === 'QUESTIONS' && (
           <LessonReviewQuestionsTab
             lessonId={lessonId}
+            moduleId={moduleId}
             partId={resolvedPartId}
             partName={existingLesson?.partName ?? resolvedPart?.name ?? null}
-            section={resolvedSection}
             defaultAbilityId={watch('abilityId') ?? null}
             parts={parts}
             abilities={abilities}
-            scopedAbilities={scopedAbilities}
             initialQuestions={practiceQuestionsList}
             onSavePracticeQuestions={handleSavePracticeQuestionsLocal}
             isSaving={isSavingQuestions}
+            isLessonFormDirty={isLessonFormDirty}
           />
         )}
       </div>

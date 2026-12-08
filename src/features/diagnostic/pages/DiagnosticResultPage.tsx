@@ -1,8 +1,9 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
     AlertTriangle,
+    ArrowLeft,
     Award,
     CheckCircle2,
     ChevronRight,
@@ -13,7 +14,7 @@ import {
 import { PartResultCard } from '../components/PartResultCard';
 import { RadarChart } from '../components/RadarChart';
 import { diagnosticService } from '../services/diagnosticService';
-import type { DiagnosticResult } from '../types/diagnosticTypes';
+import type { DiagnosticResult, PartAbilityBreakdown } from '../types/diagnosticTypes';
 import '../diagnostic.css';
 
 /**
@@ -33,6 +34,7 @@ export default function DiagnosticResultPage() {
     const [error, setError] = useState('');
     const [notCompletedYet, setNotCompletedYet] = useState(false);
     const [expandedPartNo, setExpandedPartNo] = useState<number | null>(null);
+    const [isReviewConfirmOpen, setIsReviewConfirmOpen] = useState(false);
 
     const fetchResult = useCallback(async () => {
         setIsLoading(true);
@@ -73,6 +75,19 @@ export default function DiagnosticResultPage() {
         void fetchResult();
     }, [fetchResult]);
 
+    // Danh sách các năng lực đạt chuẩn & được miễn học (bao gồm cả Part PASS và từng Ability STABLE ở Part nhánh CONFIRM/ABILITY_DIAGNOSTIC)
+    const exemptedAbilities = useMemo<PartAbilityBreakdown[]>(() => {
+        if (!result) return [];
+        if (Array.isArray(result.exemptedAbilities)) {
+            return result.exemptedAbilities;
+        }
+        return result.partResults.flatMap((part) => {
+            if (part.directive === 'FULL_PART') return [];
+            if (part.directive === 'PASS') return part.abilities;
+            return part.abilities.filter((ab) => ab.status === 'STABLE');
+        });
+    }, [result]);
+
     const handleSelectPartFromRadar = (partNo: number) => {
         setExpandedPartNo((prev) => (prev === partNo ? null : partNo));
         const targetEl = document.getElementById(`diag-part-card-${partNo}`);
@@ -106,6 +121,13 @@ export default function DiagnosticResultPage() {
                   )
                 : ['- Khong co nang luc yeu dang ke']),
             ``,
+            `NHOM NANG LUC DAT CHUAN & DUOC MIEN HOC:`,
+            ...(exemptedAbilities.length > 0
+                ? exemptedAbilities.map(
+                      (ab) => `- [Part ${ab.partNo}] ${ab.abilityName}: ${ab.accuracyPercent}% (${ab.correctCount}/${ab.totalCount})`
+                  )
+                : ['- Chua co nang luc nao vuot nguong mien hoc']),
+            ``,
             `KHUYEN NGHI LO TRINH:`,
             result.aiRoadmapSummary?.radarInsight || '',
         ];
@@ -119,6 +141,15 @@ export default function DiagnosticResultPage() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+    };
+
+    // Xử lý bấm nút Quay lại trang trước (fallback về trang tổng quan nếu mở trực tiếp đường dẫn)
+    const handleGoBack = () => {
+        if (window.history.length > 1) {
+            navigate(-1);
+            return;
+        }
+        navigate('/dashboard');
     };
 
     if (isLoading) {
@@ -183,33 +214,77 @@ export default function DiagnosticResultPage() {
         );
     }
 
+    // Tính tỷ lệ trả lời đúng (%) hiển thị phụ bên dưới ô Số câu chính xác
+    const accuracyPercent =
+        result.totalQuestions > 0
+            ? Math.round((result.correctAnswers * 100) / result.totalQuestions)
+            : 0;
+
     return (
-        <div className="diag-result-page">
-            <section className="diag-hero-banner">
-                <div className="diag-hero-banner__container">
-                    <div className="diag-hero-banner__left">
-                        <nav className="diag-breadcrumb" aria-label="Đường dẫn trang">
-                            <Link to="/dashboard">Tổng quan</Link>
-                            <ChevronRight size={14} />
-                            <span>Diagnostic Test</span>
-                            <ChevronRight size={14} />
-                            <span className="is-active">Kết quả phân tích</span>
-                        </nav>
+        <>
+            <div className="diag-result-page">
+                <section className="diag-hero-banner">
+                    <div className="diag-hero-banner__container">
+                        <div className="diag-hero-banner__left">
+                            {/* Nút quay lại trang trước nằm ngay phía trên đường dẫn breadcrumb */}
+                            <button type="button" className="diag-back-btn" onClick={handleGoBack}>
+                                <ArrowLeft size={15} />
+                                <span>Quay lại</span>
+                            </button>
 
-                        <h1 className="diag-hero-banner__title">Kết quả đánh giá năng lực của bạn</h1>
-                        <p className="diag-hero-banner__desc">
-                            {result.testTitle} • Chính xác {result.correctAnswers}/{result.totalQuestions} câu
-                            {result.targetScore ? ` • Mục tiêu AIM ${result.targetScore}` : ''}
-                        </p>
-                    </div>
+                            {/* Đường dẫn breadcrumb cho phép bấm trực tiếp từng cấp */}
+                            <nav className="diag-breadcrumb" aria-label="Đường dẫn trang">
+                                <Link to="/dashboard" className="diag-breadcrumb__link">
+                                    Tổng quan
+                                </Link>
+                                <ChevronRight size={14} />
+                                <Link to="/diagnostic/room" className="diag-breadcrumb__link">
+                                    Diagnostic Test
+                                </Link>
+                                <ChevronRight size={14} />
+                                <Link
+                                    to={attemptId ? `/diagnostic/results/${attemptId}` : '/diagnostic/results'}
+                                    className="diag-breadcrumb__link is-active"
+                                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                >
+                                    Kết quả phân tích
+                                </Link>
+                            </nav>
 
-                    <div className="diag-hero-banner__score-card">
-                        <span className="diag-hero-banner__score-label">ĐIỂM DỰ ĐOÁN TOEIC</span>
-                        <div className="diag-hero-banner__score-val">{result.predictedScore}</div>
-                        <span className="diag-hero-banner__score-sub">/ 990 điểm quy đổi</span>
+                            <h1 className="diag-hero-banner__title">Kết quả đánh giá năng lực của bạn</h1>
+                        </div>
+
+                        {/* Cụm 3 thẻ chỉ số KPI nổi bật: Mục tiêu AIM, Số câu chính xác và Điểm dự đoán TOEIC */}
+                        <div className="diag-hero-banner__metrics-grid">
+                            {/* Ô thẻ Mục tiêu điểm AIM */}
+                            <div className="diag-hero-banner__metric-card">
+                                <span className="diag-hero-banner__metric-label">MỤC TIÊU AIM</span>
+                                <div className="diag-hero-banner__metric-val">
+                                    {result.targetScore ?? '—'}
+                                </div>
+                                <span className="diag-hero-banner__metric-sub">điểm mục tiêu</span>
+                            </div>
+
+                            {/* Ô thẻ Số câu làm chính xác */}
+                            <div className="diag-hero-banner__metric-card">
+                                <span className="diag-hero-banner__metric-label">CÂU CHÍNH XÁC</span>
+                                <div className="diag-hero-banner__metric-val">
+                                    {result.correctAnswers}/{result.totalQuestions}
+                                </div>
+                                <span className="diag-hero-banner__metric-sub">
+                                    Tỷ lệ đúng {accuracyPercent}%
+                                </span>
+                            </div>
+
+                            {/* Ô thẻ Điểm dự đoán TOEIC nổi bật màu cam */}
+                            <div className="diag-hero-banner__score-card">
+                                <span className="diag-hero-banner__score-label">ĐIỂM DỰ ĐOÁN TOEIC</span>
+                                <div className="diag-hero-banner__score-val">{result.predictedScore}</div>
+                                <span className="diag-hero-banner__score-sub">/ 990 điểm quy đổi</span>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
 
             <main className="diag-result-body">
                 <div className="diag-result-container">
@@ -258,20 +333,27 @@ export default function DiagnosticResultPage() {
                             <div className="diag-summary-box">
                                 <h3 className="diag-summary-box__title">
                                     <Award size={18} color="#059669" />
-                                    <span>Phần thi đạt chuẩn &amp; được miễn học ({result.passedParts.length})</span>
+                                    <span>Năng lực đạt chuẩn &amp; được miễn học ({exemptedAbilities.length})</span>
                                 </h3>
-                                {result.passedParts.length > 0 ? (
+                                {exemptedAbilities.length > 0 ? (
                                     <ul className="diag-summary-list">
-                                        {result.passedParts.map((partName) => (
-                                            <li key={partName} className="diag-summary-list__item is-pass">
-                                                <span>{partName}</span>
-                                                <CheckCircle2 size={16} color="#059669" />
+                                        {exemptedAbilities.map((ab) => (
+                                            <li key={`${ab.partNo}-${ab.abilityId}`} className="diag-summary-list__item is-pass">
+                                                <div>
+                                                    <strong>Part {ab.partNo}:</strong> {ab.abilityName}
+                                                </div>
+                                                <div className="diag-summary-list__pass-right">
+                                                    <span className="diag-summary-list__score is-pass">
+                                                        {ab.accuracyPercent}% ({ab.correctCount}/{ab.totalCount})
+                                                    </span>
+                                                    <CheckCircle2 size={16} color="#059669" />
+                                                </div>
                                             </li>
                                         ))}
                                     </ul>
                                 ) : (
                                     <p className="diag-summary-box__empty">
-                                        Hiện chưa có phần thi nào vượt ngưỡng miễn học. Hệ thống sẽ tối ưu từng mô-đun theo năng lực của bạn.
+                                        Hiện chưa có năng lực nào vượt ngưỡng miễn học. Hệ thống sẽ tối ưu từng mô-đun theo năng lực của bạn.
                                     </p>
                                 )}
                             </div>
@@ -336,7 +418,13 @@ export default function DiagnosticResultPage() {
                                 <button
                                     type="button"
                                     className="diag-roadmap-btn is-outline"
-                                    onClick={() => navigate(`/diagnostic/review/${result.attemptId}`)}
+                                    onClick={() => {
+                                        if (result.hasViewedReview || result.canRetakeDiagnostic === false) {
+                                            navigate(`/diagnostic/review/${result.attemptId}`);
+                                        } else {
+                                            setIsReviewConfirmOpen(true);
+                                        }
+                                    }}
                                 >
                                     Xem lại bài thi
                                 </button>
@@ -355,6 +443,44 @@ export default function DiagnosticResultPage() {
                     </aside>
                 </div>
             </main>
-        </div>
+            </div>
+
+            {isReviewConfirmOpen && (
+                <div className="diag-modal-backdrop" role="dialog" aria-modal="true">
+                    <div className="diag-modal-card">
+                        <div className="diag-modal-card__icon">
+                            <AlertTriangle size={30} color="#ea580c" />
+                        </div>
+
+                        <h3 className="diag-modal-card__title">Mở xem đáp án chi tiết?</h3>
+                        <p className="diag-modal-card__desc">
+                            Sau khi xem đáp án và giải thích chi tiết, quyền{' '}
+                            <strong>Làm lại bài thi chẩn đoán</strong> sẽ bị khóa vĩnh viễn để bảo đảm
+                            tính chính xác của lộ trình học cá nhân hóa.
+                        </p>
+
+                        <div className="diag-modal-actions">
+                            <button
+                                type="button"
+                                className="diag-modal-btn is-cancel"
+                                onClick={() => setIsReviewConfirmOpen(false)}
+                            >
+                                Để sau
+                            </button>
+                            <button
+                                type="button"
+                                className="diag-modal-btn is-confirm"
+                                onClick={() => {
+                                    setIsReviewConfirmOpen(false);
+                                    navigate(`/diagnostic/review/${result.attemptId}`);
+                                }}
+                            >
+                                Xem đáp án ngay
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 }
