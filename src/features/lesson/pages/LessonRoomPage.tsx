@@ -49,7 +49,6 @@ export default function LessonRoomPage() {
         showSeekWarning,
         dismissCompletionToast,
         dismissTestUnlockedBanner,
-        dismissSeekWarning,
         handlePlaybackTick,
         handleDurationResolved,
         handleSeekAttempt,
@@ -280,34 +279,11 @@ export default function LessonRoomPage() {
                     </div>
                 )}
 
-                {/* Banner nhắc nhở nhẹ khi học viên tua vội qua cuối video mà chưa xem đủ thời lượng */}
-                {showSeekWarning && !lesson.isCompleted && (
-                    <div className="lesson-alert-banner is-warning" role="status">
-                        <AlertCircle size={18} />
-                        <span>
-                            Hệ thống chỉ ghi nhận thời lượng xem thực tế. Bạn cần xem tích lũy tối thiểu{' '}
-                            <strong>{lesson.requiredWatchPercent}%</strong> thời lượng video để hoàn thành bài giảng này.
-                        </span>
-                        <button
-                            type="button"
-                            className="lesson-banner-close"
-                            onClick={dismissSeekWarning}
-                            aria-label="Đóng nhắc nhở"
-                        >
-                            <X size={15} />
-                        </button>
-                    </div>
-                )}
-
                 {/* Banner chúc mừng vừa mở khóa bài kiểm tra vượt ải của mô-đun */}
                 {showTestUnlockedBanner && (
                     <div className="lesson-alert-banner is-success" role="status">
-                        <Award size={20} />
                         <div className="lesson-alert-banner__content">
                             <strong>Bài kiểm tra vượt ải của mô-đun đã được mở khóa!</strong>
-                            <span>
-                                Bạn đã hoàn thành đủ tỷ lệ bài giảng yêu cầu và có thể tham gia bài kiểm tra bất cứ lúc nào.
-                            </span>
                         </div>
                         <Link to={`/modules/${lesson.moduleId}/test`} className="lesson-banner-cta">
                             Làm bài kiểm tra
@@ -329,6 +305,7 @@ export default function LessonRoomPage() {
                         {/* Nếu là bài giảng lý thuyết -> hiển thị Trình phát Video có giám sát tiến độ */}
                         {isTheoryVideoLesson && (
                             <VideoPlayer
+                                key={lesson.id}
                                 src={lesson.videoUrl}
                                 title={lesson.title}
                                 initialPositionSeconds={lesson.lastPositionSeconds}
@@ -338,6 +315,7 @@ export default function LessonRoomPage() {
                                 isCompleted={lesson.isCompleted}
                                 isOffline={isOffline}
                                 isSessionExpired={isSessionExpired}
+                                showSeekWarning={showSeekWarning}
                                 onPlaybackTick={handlePlaybackTick}
                                 onDurationResolved={handleDurationResolved}
                                 onSeekAttempt={handleSeekAttempt}
