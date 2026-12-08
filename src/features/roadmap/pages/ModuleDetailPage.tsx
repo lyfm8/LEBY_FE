@@ -180,12 +180,7 @@ export default function ModuleDetailPage() {
                                 </span>
                             )}
 
-                            {/* Hiện tên năng lực bổ trợ nếu bài học có gắn năng lực cụ thể */}
-                            {lesson.abilityName && (
-                                <span className="module-lesson-item__meta-ability">
-                                    • {lesson.abilityName}
-                                </span>
-                            )}
+                            
                         </div>
                     </div>
                 </div>
@@ -289,7 +284,6 @@ export default function ModuleDetailPage() {
                         {/* Hiển thị năng lực trọng tâm nếu có */}
                         {data.abilityName && (
                             <div className="module-hero-card__ability">
-                                <Sparkles size={14} />
                                 <span>Năng lực trọng tâm: {data.abilityName}</span>
                             </div>
                         )}

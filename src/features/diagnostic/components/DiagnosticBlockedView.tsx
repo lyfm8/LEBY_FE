@@ -1,4 +1,4 @@
-import { AlertTriangle, Award, Compass, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { RoomBlockState } from '../hooks/useDiagnosticRoom';
 
 interface DiagnosticBlockedViewProps {
@@ -106,18 +106,37 @@ export function DiagnosticBlockedView({
                                     <span>Làm lại bài thi chẩn đoán</span>
                                 </button>
                             )}
+
+                            {/* Nút quay lại trang tổng quan Dashboard */}
+                            <button
+                                type="button"
+                                className="diag-action-btn is-outline"
+                                onClick={onGoDashboard}
+                                disabled={isRetaking}
+                            >
+                                <span>Quay lại</span>
+                            </button>
                         </>
                     )}
 
                     {/* Trường hợp chưa chọn mục tiêu AIM */}
                     {blockState.type === 'NO_TARGET' && (
-                        <button
-                            type="button"
-                            className="diag-action-btn is-submit"
-                            onClick={onGoTargetSelection}
-                        >
-                            Chọn mục tiêu AIM ngay
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                className="diag-action-btn is-submit"
+                                onClick={onGoTargetSelection}
+                            >
+                                Chọn mục tiêu AIM ngay
+                            </button>
+                            <button
+                                type="button"
+                                className="diag-action-btn is-outline"
+                                onClick={onGoDashboard}
+                            >
+                                <span>Quay lại</span>
+                            </button>
+                        </>
                     )}
 
                     {/* Trường hợp chưa có đề thi hoặc lỗi hệ thống */}

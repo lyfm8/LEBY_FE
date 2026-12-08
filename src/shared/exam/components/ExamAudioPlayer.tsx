@@ -40,6 +40,8 @@ export function ExamAudioPlayer({
     const effectiveLocked = isUnlimited ? false : isLocked;
 
     const [isPlaying, setIsPlaying] = useState(false);
+    // Trong phòng thi chính thức (Diagnostic, Module Test, Mock Exam): không cho tự bấm || dừng audio, chỉ dừng khi bấm Tạm dừng phòng thi
+    const isManualPauseBlocked = !isUnlimited && isPlaying;
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [isMuted, setIsMuted] = useState(false);
@@ -124,6 +126,7 @@ export function ExamAudioPlayer({
         if (effectiveLocked || !audioRef.current || !src || isPaused) return;
 
         if (isPlaying) {
+            if (!isUnlimited) return;
             audioRef.current.pause();
             wasPlayingBeforePauseRef.current = false;
             setIsPlaying(false);
@@ -236,28 +239,41 @@ export function ExamAudioPlayer({
 
                 <button
                     type="button"
-                    className={`audio-player__play-btn ${effectiveLocked ? 'is-locked' : ''}`}
+                    className={`audio-player__play-btn ${
+                        effectiveLocked
+                            ? 'is-locked'
+                            : isManualPauseBlocked
+                              ? 'is-playing-locked'
+                              : ''
+                    }`}
                     onClick={togglePlay}
-                    aria-disabled={effectiveLocked}
+                    disabled={effectiveLocked || isManualPauseBlocked}
+                    aria-disabled={effectiveLocked || isManualPauseBlocked}
                     aria-label={
                         effectiveLocked
                             ? 'Audio đã phát 1 lần'
-                            : isPlaying
-                              ? 'Tạm dừng audio'
-                              : 'Phát audio'
+                            : isManualPauseBlocked
+                              ? 'Audio đang phát (chỉ dừng khi bấm Tạm dừng bài thi)'
+                              : isPlaying
+                                ? 'Tạm dừng audio'
+                                : 'Phát audio'
                     }
                     title={
                         effectiveLocked
                             ? 'Đã hết lượt phát (BR13)'
-                            : isPlaying
-                              ? 'Tạm dừng'
-                              : isUnlimited
-                                ? 'Phát lại audio không giới hạn'
-                                : 'Phát audio'
+                            : isManualPauseBlocked
+                              ? 'Chỉ có thể dừng audio bằng nút Tạm dừng bài thi'
+                              : isPlaying
+                                ? 'Tạm dừng'
+                                : isUnlimited
+                                  ? 'Phát lại audio không giới hạn'
+                                  : 'Phát audio'
                     }
                 >
                     {effectiveLocked ? (
                         <Lock size={16} color="#ffffff" />
+                    ) : isManualPauseBlocked ? (
+                        <Volume2 size={18} color="#ffffff" />
                     ) : isPlaying ? (
                         <Pause size={18} fill="#ffffff" />
                     ) : (

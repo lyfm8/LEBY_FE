@@ -375,6 +375,11 @@ export default function MockExamListPage() {
 
             <MockExamIntroModal
                 exam={pendingStartExam}
+                hasOtherInProgressAttempt={Boolean(
+                    listData.activeAttemptId &&
+                        pendingStartExam &&
+                        listData.activeTestId !== pendingStartExam.id
+                )}
                 isStarting={isStarting}
                 startError={startError}
                 onClose={closeStartModal}

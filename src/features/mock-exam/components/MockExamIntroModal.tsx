@@ -5,6 +5,8 @@ import type { MockExamListItem } from '../types/mockExamTypes';
 interface MockExamIntroModalProps {
     // Bộ đề thi thử học viên vừa chọn (null = đóng modal)
     exam: MockExamListItem | null;
+    // Cờ báo hiệu học viên đang có phiên làm bài chưa hoàn tất ở bộ đề khác
+    hasOtherInProgressAttempt?: boolean;
     // Trạng thái đang gọi API khởi tạo lượt thi
     isStarting: boolean;
     // Thông báo lỗi nếu khởi tạo thất bại
@@ -18,6 +20,7 @@ interface MockExamIntroModalProps {
 // Hộp thoại hướng dẫn và xác nhận nội quy phòng thi TOEIC chuẩn ETS 200 câu (UC17 Bước 3)
 export function MockExamIntroModal({
     exam,
+    hasOtherInProgressAttempt = false,
     isStarting,
     startError,
     onClose,
@@ -77,34 +80,46 @@ export function MockExamIntroModal({
 
                 <div className="mock-intro-rules">
                     <h3 className="mock-intro-rules__title">
-                        <ShieldAlert size={16} color="#ea580c" />
-                        <span>Quy định phòng thi thực tế (giống 100% kỳ thi thật)</span>
+                        <span>Quy định phòng thi thực tế</span>
                     </h3>
                     <ul className="mock-intro-rules__list">
                         <li>
-                            <Headphones size={15} className="mock-intro-rules__icon" />
-                            <span>
+                            <span>•
                                 Phần <strong>Listening (Part 1–4)</strong> chỉ được nghe{' '}
                                 <strong>đúng 1 lần duy nhất</strong>; hệ thống tự động chuyển câu và khóa
-                                tua hoặc nhảy câu cho tới khi phát xong toàn bộ phần Nghe.
+                                tua, nhảy câu cho tới khi phát xong toàn bộ phần Nghe.
                             </span>
                         </li>
                         <li>
-                            <Clock size={15} className="mock-intro-rules__icon" />
-                            <span>
+                            <span>•
+                                Nếu muốn dừng có thể bấm <strong>Tạm dừng</strong>.
+                            </span>
+                        </li>
+                        <li>
+                            <span>•
                                 Đồng hồ <strong>{exam.durationMinutes} phút</strong> chạy liên tục và tự
                                 động thu bài ngay khi chạm <strong>00:00</strong>.
                             </span>
                         </li>
                         <li>
-                            <FileCheck2 size={15} className="mock-intro-rules__icon" />
-                            <span>
+                            <span>•
                                 Đáp án của bạn được tự động lưu nháp liên tục cả trên máy chủ và trình
                                 duyệt để phòng sự cố mất mạng hoặc đóng nhầm tab.
                             </span>
                         </li>
                     </ul>
                 </div>
+
+                {hasOtherInProgressAttempt && (
+                    <div className="mock-intro-warning" role="alert">
+                        <strong className="mock-intro-warning__title">
+                            Cảnh báo có bài thi chưa hoàn tất
+                        </strong>
+                        <p className="mock-intro-warning__desc">
+                            Bạn đang có phiên làm bài chưa hoàn tất, nếu bắt đầu bài thi mới, bản lưu nháp của phiên làm bài chưa hoàn tất trước đó sẽ bị xoá
+                        </p>
+                    </div>
+                )}
 
                 {startError && (
                     <div className="mock-intro-error" role="alert">
