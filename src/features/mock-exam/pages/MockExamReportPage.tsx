@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
     AlertTriangle,
     ArrowLeft,
+    ChevronLeft,
     Compass,
     RefreshCw,
 } from 'lucide-react';
@@ -71,6 +72,8 @@ export default function MockExamReportPage() {
 
     // Phân biệt chế độ đề đầu ra OUTPUT (đầy đủ Radar Trước/Sau & khuyến nghị) vs đề luyện tập PRACTICE
     const isOutputExam = report.examTag === 'OUTPUT';
+    const canViewReview =
+        report.canViewReview ?? (!isOutputExam || Boolean(report.isAimAchieved));
 
     // Lọc danh sách Part hiển thị nếu học viên bấm vào một trục trên biểu đồ Radar
     const visibleParts = selectedPartNo
@@ -79,6 +82,23 @@ export default function MockExamReportPage() {
 
     return (
         <main className="mock-page-main">
+                {/* 1. Thanh điều hướng quay lại và xem lại đáp án */}
+                <div className="mock-report-topbar">
+                    <Link to="/mock-exam" className="mock-btn-secondary">
+                        <ChevronLeft size={16} />
+
+                        Quay lại
+                    </Link>
+                    {canViewReview && (
+                        <Link
+                            to={`/mock-exam/review/${report.attemptId}`}
+                            className="mock-btn-secondary"
+                        >
+                            Xem lại đáp án
+                        </Link>
+                    )}
+                </div>
+
                 {/* 2. Bảng điểm quy đổi chuẩn ETS: Tổng 990, Listening 495, Reading 495 */}
                 <section className="mock-score-grid" aria-label="Điểm số TOEIC quy đổi">
                     <div className="mock-score-box is-total">

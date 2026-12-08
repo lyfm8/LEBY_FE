@@ -13,6 +13,9 @@ const HEARTBEAT_DELTA_SECONDS = 10;
 /** Giới hạn chênh lệch giây tối đa giữa 2 sự kiện timeupdate hợp lệ (loại trừ hành vi tua). */
 const MAX_VALID_TICK_DELTA_SECONDS = 2.5;
 
+/** Thời gian hiển thị thông báo cảnh báo cấm tua (mili giây). */
+const SEEK_WARNING_DURATION_MS = 2000;
+
 /** Tiền tố khóa lưu bản nháp tiến độ cục bộ trong localStorage khi rớt mạng hoặc hết phiên. */
 const STORAGE_KEY_PREFIX = 'leby_lesson_progress_draft_';
 
@@ -141,8 +144,16 @@ export function useVideoProgressTracker({
     const isSyncingRef = useRef<boolean>(false);
     // Ref lưu thời điểm bài học hiện tại để chống ghi nhầm khi người dùng chuyển bài nhanh
     const activeLessonIdRef = useRef<number | null>(null);
-    // Ref lưu trạng thái bài giảng đã hoàn thành hay chưa để quyết định hiện nhắc nhở khi tua
+    // Ref lưu trạng thái bài giảng đã hoàn thành hay chưa để quyết định chặn tua
     const isCompletedRef = useRef<boolean>(false);
+    // Ref giữ bản chụp lesson mới nhất để tránh tái tạo syncProgressNow và re-attach listener mỗi nhịp heartbeat
+    const lessonRef = useRef<LessonDetail | null>(lesson);
+    // Ref giữ bộ đếm tự ẩn thông báo cảnh báo cấm tua sau 2 giây
+    const seekWarningTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        lessonRef.current = lesson;
+    }, [lesson]);
 
     // Khởi tạo lại toàn bộ bộ đếm mỗi khi mở một bài học mới
     useEffect(() => {
@@ -176,11 +187,25 @@ export function useVideoProgressTracker({
         // Cập nhật cờ hiển thị trạng thái chờ đồng bộ nếu có bản nháp tồn đọng
         setHasPendingSync(restoredDelta > 0);
         // Ẩn toàn bộ các thông báo cũ của bài học trước đó
+        if (seekWarningTimerRef.current !== null) {
+            window.clearTimeout(seekWarningTimerRef.current);
+            seekWarningTimerRef.current = null;
+        }
         setShowCompletionToast(false);
         setShowTestUnlockedBanner(false);
         setShowSeekWarning(false);
         setIsSessionExpired(false);
     }, [lesson?.id]);
+
+    // Dọn bộ đếm ẩn cảnh báo cấm tua khi rời khỏi phòng học
+    useEffect(() => {
+        return () => {
+            if (seekWarningTimerRef.current !== null) {
+                window.clearTimeout(seekWarningTimerRef.current);
+                seekWarningTimerRef.current = null;
+            }
+        };
+    }, []);
 
     // Đồng bộ lại cờ hoàn thành khi state lesson được cập nhật từ phản hồi máy chủ
     useEffect(() => {
@@ -227,13 +252,14 @@ export function useVideoProgressTracker({
      */
     const syncProgressNow = useCallback(
         async (forceSavePosition = false) => {
-            // Lấy mã bài học hiện tại
+            // Lấy mã bài học hiện tại và dữ liệu bài học mới nhất từ ref
             const currentLessonId = activeLessonIdRef.current;
+            const currentLesson = lessonRef.current;
             // Không đồng bộ nếu chưa có bài học, không phải bài giảng video, hoặc đang có request chạy song song
             if (
                 !currentLessonId ||
-                !lesson ||
-                lesson.lessonType !== 'VIDEO' ||
+                !currentLesson ||
+                currentLesson.lessonType !== 'VIDEO' ||
                 isSyncingRef.current ||
                 isSessionExpired
             ) {
@@ -311,7 +337,7 @@ export function useVideoProgressTracker({
                 isSyncingRef.current = false;
             }
         },
-        [isSessionExpired, lesson, onProgressSynced, persistLocalDraft]
+        [isSessionExpired, onProgressSynced, persistLocalDraft]
     );
 
     // Nếu vừa mở bài và phát hiện có bản nháp từ lần mất mạng trước thì tự đồng bộ ngay khi trực tuyến
@@ -410,34 +436,31 @@ export function useVideoProgressTracker({
     }, []);
 
     /**
-     * Xử lý khi học viên chủ động kéo thanh trượt tua video (kiểm tra cảnh báo tua vội đến cuối).
+     * Xử lý khi học viên tương tác với thanh trượt tua video:
+     * - Nếu tua vượt mốc cho phép (isBlocked = true) và bài chưa hoàn thành -> giữ nguyên mốc cũ và bật cảnh báo cấm tua 2 giây.
+     * - Nếu tua hợp lệ (tua lùi hoặc bài đã hoàn thành) -> cập nhật mốc vị trí hiện tại.
      *
      * @param targetPosition Vị trí đích mà học viên vừa tua tới (giây)
+     * @param isBlocked      {@code true} nếu hành vi tua vượt mốc đã xem bị trình phát chặn lại
      */
-    const handleSeekAttempt = useCallback(
-        (targetPosition: number) => {
-            // Lưu lại vị trí mới nhất mà người dùng vừa chuyển tới
-            lastPositionRef.current = targetPosition;
-            // Lấy ngưỡng hoàn thành động của bài giảng (mặc định 60%)
-            const requiredPercent = lesson?.requiredWatchPercent ?? 60;
-            // Tính tỷ lệ xem thực tế hiện tại
-            const currentPercent =
-                durationRef.current > 0
-                    ? Math.floor((liveWatchedSeconds * 100) / durationRef.current)
-                    : 0;
-
-            // Nếu học viên tua vội tới đoạn cuối (>= 85% video) mà thời lượng xem thực tế chưa đủ ngưỡng -> hiện nhắc nhẹ
-            if (
-                !isCompletedRef.current &&
-                durationRef.current > 0 &&
-                targetPosition >= durationRef.current * 0.85 &&
-                currentPercent < requiredPercent
-            ) {
+    const handleSeekAttempt = useCallback((targetPosition: number, isBlocked = false) => {
+        if (isBlocked) {
+            if (!isCompletedRef.current) {
                 setShowSeekWarning(true);
+                if (seekWarningTimerRef.current !== null) {
+                    window.clearTimeout(seekWarningTimerRef.current);
+                }
+                seekWarningTimerRef.current = window.setTimeout(() => {
+                    setShowSeekWarning(false);
+                    seekWarningTimerRef.current = null;
+                }, SEEK_WARNING_DURATION_MS);
             }
-        },
-        [lesson?.requiredWatchPercent, liveWatchedSeconds]
-    );
+            return;
+        }
+
+        // Lưu lại vị trí mới nhất khi tua hợp lệ (tua lùi hoặc bài đã hoàn thành)
+        lastPositionRef.current = targetPosition;
+    }, []);
 
     /**
      * Lưu mốc tạm dừng khi người dùng bấm tạm dừng hoặc khi video phát hết.

@@ -13,6 +13,7 @@ interface Step2Props {
   selectedQuestions: ExamQuestionItem[];
   availability: ExamMatrixAvailability | null;
   validationResult: ValidationResult;
+  showSaveDraft?: boolean;
   onAddQuestion: (q: ExamQuestionItem) => void;
   onRemoveQuestion: (id: number) => void;
   onAutoSelect: () => void;
@@ -31,6 +32,7 @@ export const Step2_Questions: React.FC<Step2Props> = ({
   selectedQuestions,
   availability,
   validationResult,
+  showSaveDraft = true,
   onAddQuestion,
   onRemoveQuestion,
   onAutoSelect,
@@ -47,9 +49,9 @@ export const Step2_Questions: React.FC<Step2Props> = ({
       : (targetTotalQuestions || DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions);
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px', alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: '24px', alignItems: 'start', minWidth: 0 }}>
       {/* CỘT CHÍNH BÊN TRÁI: KHU VỰC CHỌN CÂU HỎI */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
         {/* Segmented Controls chọn phương thức */}
         <div>
           <div style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '6px' }}>
@@ -64,7 +66,6 @@ export const Step2_Questions: React.FC<Step2Props> = ({
               onClick={() => setMethod('MANUAL')}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <MousePointerClick size={15} />
                 <span>Chọn thủ công</span>
               </span>
             </button>
@@ -75,7 +76,6 @@ export const Step2_Questions: React.FC<Step2Props> = ({
               onClick={() => setMethod('MATRIX')}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <LayoutGrid size={15} />
                 <span>Tự động theo ma trận</span>
               </span>
             </button>
@@ -114,9 +114,11 @@ export const Step2_Questions: React.FC<Step2Props> = ({
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
-            Lưu bản nháp
-          </button>
+          {showSaveDraft && (
+            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+              Lưu bản nháp
+            </button>
+          )}
           <button
             type="button"
             className="btn-primary-orange"

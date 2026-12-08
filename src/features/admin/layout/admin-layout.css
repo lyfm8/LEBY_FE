@@ -320,11 +320,14 @@
 
 .admin-content-wrapper {
   flex: 1 0 auto;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
   min-height: min-content;
   display: flex;
   flex-direction: column;
   padding-bottom: 2rem;
+  box-sizing: border-box;
 }
 
 /* =========================================
@@ -438,6 +441,8 @@
   flex-direction: column;
   gap: 0.5rem;
   margin-bottom: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
 }
 .form-label {
   font-size: 0.875rem;
@@ -450,6 +455,9 @@
   border-radius: 0.5rem;
   outline: none;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   font-size: 0.875rem;
   color: #111827;
   transition: all 0.2s;

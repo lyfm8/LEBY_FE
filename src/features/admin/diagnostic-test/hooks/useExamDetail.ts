@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useToast, useConfirm } from '@/core/ui';
 import type { ExamDetail } from '../types';
@@ -7,42 +7,62 @@ import { adminExamService } from '../services/adminExamService';
 
 /**
  * Custom hook quản lý logic chi tiết bộ đề thi và danh sách câu hỏi.
- * Tách biệt state, async fetching, và các action phê duyệt/lưu trữ khỏi View JSX.
+ * Hỗ trợ đọc ID từ cả path param (:id) lẫn query param (?id=...).
  */
 export const useExamDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id: paramId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
 
+  const rawId = paramId ?? searchParams.get('id');
+  const parsedId = rawId ? Number(rawId) : NaN;
+  const examId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
+
   // QUY TẮC PHÂN QUYỀN: Chỉ có ADMIN mới có quyền Kích hoạt / Lưu trữ đề thi
   const isAdmin = user?.role === 'ADMIN';
 
   const [exam, setExam] = useState<ExamDetail | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(examId !== null);
   const [selectedPartFilter, setSelectedPartFilter] = useState<number | 'ALL'>('ALL');
+  const latestRequestRef = useRef<number>(0);
 
   /**
-   * Tải dữ liệu chi tiết của đề thi theo ID trên URL.
+   * Tải dữ liệu chi tiết của đề thi theo ID hợp lệ.
    */
   const fetchExamDetail = useCallback(async () => {
-    if (!id) return;
+    const requestId = ++latestRequestRef.current;
+
+    if (examId === null) {
+      setExam(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await adminExamService.getById(Number(id));
-      if (res.data) {
-        setExam(res.data);
-      }
+      const res = await adminExamService.getById(examId);
+      if (latestRequestRef.current !== requestId) return;
+      setExam(res.data ?? null);
     } catch {
+      if (latestRequestRef.current !== requestId) return;
+      setExam(null);
       toast.error('Không thể tải chi tiết đề thi');
     } finally {
-      setLoading(false);
+      if (latestRequestRef.current === requestId) {
+        setLoading(false);
+      }
     }
-  }, [id, toast]);
+  }, [examId, toast]);
 
   useEffect(() => {
-    fetchExamDetail();
+    setSelectedPartFilter('ALL');
+    void fetchExamDetail();
+    return () => {
+      latestRequestRef.current += 1;
+    };
   }, [fetchExamDetail]);
 
   // Điều hướng quay lại tương ứng theo URL gốc (chẩn đoán hoặc mock test)
@@ -68,9 +88,12 @@ export const useExamDetail = () => {
     try {
       await adminExamService.activate(exam.id);
       toast.success('Kích hoạt đề thi thành công');
-      fetchExamDetail();
+      void fetchExamDetail();
     } catch (err: unknown) {
-      const errorMsg = (err as { message?: string })?.message || 'Kích hoạt thất bại';
+      const errorMsg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        'Kích hoạt thất bại';
       toast.error(errorMsg);
     }
   }, [exam, confirm, toast, fetchExamDetail]);
@@ -92,7 +115,7 @@ export const useExamDetail = () => {
     try {
       await adminExamService.archive(exam.id);
       toast.success('Lưu trữ đề thi thành công');
-      fetchExamDetail();
+      void fetchExamDetail();
     } catch {
       toast.error('Thao tác thất bại');
     }

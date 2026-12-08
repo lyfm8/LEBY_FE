@@ -35,6 +35,9 @@ export default function DiagnosticResultPage() {
     const [notCompletedYet, setNotCompletedYet] = useState(false);
     const [expandedPartNo, setExpandedPartNo] = useState<number | null>(null);
     const [isReviewConfirmOpen, setIsReviewConfirmOpen] = useState(false);
+    const [isRetakeConfirmOpen, setIsRetakeConfirmOpen] = useState(false);
+    const [isRetaking, setIsRetaking] = useState(false);
+    const [retakeError, setRetakeError] = useState('');
 
     const fetchResult = useCallback(async () => {
         setIsLoading(true);
@@ -145,12 +148,39 @@ export default function DiagnosticResultPage() {
 
     // Xử lý bấm nút Quay lại trang trước (fallback về trang tổng quan nếu mở trực tiếp đường dẫn)
     const handleGoBack = () => {
-        if (window.history.length > 1) {
-            navigate(-1);
-            return;
-        }
         navigate('/dashboard');
     };
+
+    // Khởi tạo lượt làm lại bài thi chẩn đoán mới (chỉ khả dụng khi học viên chưa từng mở xem đáp án)
+    const handleConfirmRetake = useCallback(async () => {
+        if (isRetaking) return;
+        setIsRetaking(true);
+        setRetakeError('');
+
+        try {
+            const startRes = await diagnosticService.startDiagnostic({ forceRetake: true });
+            if (!startRes.success || !startRes.data) {
+                throw new Error(startRes.message || 'Không thể khởi tạo lượt thi chẩn đoán mới.');
+            }
+            setIsRetakeConfirmOpen(false);
+            navigate('/diagnostic/room');
+        } catch (err: unknown) {
+            const data = axios.isAxiosError(err)
+                ? (err.response?.data as { code?: string; message?: string } | undefined)
+                : undefined;
+            if (data?.code === 'DIAGNOSTIC_RETAKE_LOCKED_AFTER_REVIEW') {
+                setResult((prev) =>
+                    prev ? { ...prev, hasViewedReview: true, canRetakeDiagnostic: false } : prev
+                );
+                setIsRetakeConfirmOpen(false);
+            }
+            setRetakeError(
+                data?.message || 'Không thể bắt đầu lại bài thi chẩn đoán. Vui lòng thử lại.'
+            );
+        } finally {
+            setIsRetaking(false);
+        }
+    }, [isRetaking, navigate]);
 
     if (isLoading) {
         return (
@@ -219,6 +249,7 @@ export default function DiagnosticResultPage() {
         result.totalQuestions > 0
             ? Math.round((result.correctAnswers * 100) / result.totalQuestions)
             : 0;
+    const canRetakeDiagnostic = !result.hasViewedReview && result.canRetakeDiagnostic !== false;
 
     return (
         <>
@@ -419,7 +450,7 @@ export default function DiagnosticResultPage() {
                                     type="button"
                                     className="diag-roadmap-btn is-outline"
                                     onClick={() => {
-                                        if (result.hasViewedReview || result.canRetakeDiagnostic === false) {
+                                        if (!canRetakeDiagnostic) {
                                             navigate(`/diagnostic/review/${result.attemptId}`);
                                         } else {
                                             setIsReviewConfirmOpen(true);
@@ -428,6 +459,27 @@ export default function DiagnosticResultPage() {
                                 >
                                     Xem lại bài thi
                                 </button>
+
+                                {/* Nút làm lại bài thi chẩn đoán: chỉ hiển thị khi học viên chưa mở xem đáp án */}
+                                {canRetakeDiagnostic && (
+                                    <button
+                                        type="button"
+                                        className="diag-roadmap-btn is-outline"
+                                        onClick={() => {
+                                            setRetakeError('');
+                                            setIsRetakeConfirmOpen(true);
+                                        }}
+                                        disabled={isRetaking}
+                                    >
+                                        Làm lại bài thi
+                                    </button>
+                                )}
+
+                                {retakeError && !isRetakeConfirmOpen && (
+                                    <div className="diag-modal-warning" role="alert">
+                                        {retakeError}
+                                    </div>
+                                )}
 
                                 <button
                                     type="button"
@@ -448,9 +500,7 @@ export default function DiagnosticResultPage() {
             {isReviewConfirmOpen && (
                 <div className="diag-modal-backdrop" role="dialog" aria-modal="true">
                     <div className="diag-modal-card">
-                        <div className="diag-modal-card__icon">
-                            <AlertTriangle size={30} color="#ea580c" />
-                        </div>
+
 
                         <h3 className="diag-modal-card__title">Mở xem đáp án chi tiết?</h3>
                         <p className="diag-modal-card__desc">
@@ -476,6 +526,47 @@ export default function DiagnosticResultPage() {
                                 }}
                             >
                                 Xem đáp án ngay
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isRetakeConfirmOpen && (
+                <div className="diag-modal-backdrop" role="dialog" aria-modal="true">
+                    <div className="diag-modal-card">
+                        <div>
+ 
+                        </div>
+
+                        <h3 className="diag-modal-card__title">Làm lại bài thi chẩn đoán?</h3>
+                        <p className="diag-modal-card__desc">
+                            Hệ thống sẽ khởi tạo một lượt thi chẩn đoán mới (chỉ khả dụng khi bạn chưa xem
+                            đáp án chi tiết).
+                        </p>
+
+                        {retakeError && (
+                            <div className="diag-modal-warning" role="alert">
+                                {retakeError}
+                            </div>
+                        )}
+
+                        <div className="diag-modal-actions">
+                            <button
+                                type="button"
+                                className="diag-modal-btn is-cancel"
+                                onClick={() => setIsRetakeConfirmOpen(false)}
+                                disabled={isRetaking}
+                            >
+                                Để sau
+                            </button>
+                            <button
+                                type="button"
+                                className="diag-modal-btn is-confirm"
+                                onClick={() => void handleConfirmRetake()}
+                                disabled={isRetaking}
+                            >
+                                {isRetaking ? 'Đang tạo phòng thi...' : 'Bắt đầu làm lại'}
                             </button>
                         </div>
                     </div>

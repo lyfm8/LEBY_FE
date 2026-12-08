@@ -47,8 +47,8 @@ export const ExamActionMenu: React.FC<ExamActionMenuProps> = ({
         <span>Sửa</span>
       </button>
 
-      {/* CHỈ ADMIN MỚI ĐƯỢC PHÉP THAO TÁC CÁC CHỨC NĂNG DƯỚI ĐÂY */}
-      {isAdmin && exam.examStatus !== 'ACTIVE' && (
+      {/* CHỈ ADMIN MỚI ĐƯỢC PHÉP THAO TÁC CÁC CHỨC NĂNG DƯỚI ĐÂY (chỉ kích hoạt đề đã hoàn tất ở trạng thái ARCHIVE) */}
+      {isAdmin && exam.examStatus === 'ARCHIVE' && (
         <button
           type="button"
           className="admin-btn-action"

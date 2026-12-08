@@ -151,7 +151,7 @@ export const QuestionGroupEditorPage: React.FC = () => {
 
               {/* Lời thoại bài nghe (Part 3, 4) */}
               {selectedPart?.sections === 'LISTENING' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.875rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '0.875rem', minWidth: 0 }}>
                   <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label" style={{ fontWeight: 600 }}>
                       Transcript bài nghe (Lời thoại)
@@ -241,13 +241,13 @@ export const QuestionGroupEditorPage: React.FC = () => {
                       }}
                       onClick={() => setExpandedItemIndex(isExpanded ? -1 : idx)}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
                         <span className="sub-q-badge">{idx + 1}</span>
-                        <div>
-                          <div style={{ fontWeight: 600, color: '#111827', fontSize: '0.8125rem' }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontWeight: 600, color: '#111827', fontSize: '0.8125rem', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                             {item.name || `Câu hỏi con #${idx + 1}`}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#6b7280', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                             {item.text || 'Chưa nhập đề bài'} · {item.options.length} đáp án · Đáp án đúng:{' '}
                             <span style={{ fontWeight: 700, color: '#15803d' }}>
                               ({item.correctKey})
@@ -257,7 +257,7 @@ export const QuestionGroupEditorPage: React.FC = () => {
                       </div>
 
                       <div
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#9ca3af' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#9ca3af', flexShrink: 0 }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -297,7 +297,7 @@ export const QuestionGroupEditorPage: React.FC = () => {
                     {/* Body chỉnh sửa chi tiết câu con khi mở rộng */}
                     {isExpanded && (
                       <div className="editor-card-body">
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '0.75rem', minWidth: 0 }}>
                           <div className="form-group" style={{ margin: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600 }}>
                               Tên câu con <span style={{ color: '#dc2626' }}>*</span>

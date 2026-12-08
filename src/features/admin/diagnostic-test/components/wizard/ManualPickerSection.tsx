@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, GripVertical, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Trash2, GripVertical, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { adminQuestionService } from '@/features/admin/question/services/adminQuestionService';
 import type { QuestionListItem } from '@/features/admin/question/types';
 import type { ExamQuestionItem } from '../../types';
@@ -13,7 +13,8 @@ interface ManualPickerSectionProps {
 }
 
 /**
- * Giao diện Bước 2 - Phương thức A: Chọn câu hỏi thủ công từ Question Bank (khớp Ảnh 3).
+ * Giao diện Bước 2 - Phương thức A: Chọn câu hỏi thủ công từ Question Bank.
+ * Bố cục: Cột trái nhỏ gọn cho Câu hỏi đã chọn, cột phải rộng rãi cho Ngân hàng câu hỏi.
  */
 export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
   selectedQuestions,
@@ -56,7 +57,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
   }, [page, pageSize, searchKeyword, selectedPartId]);
 
   useEffect(() => {
-    fetchBankQuestions();
+    void fetchBankQuestions();
   }, [fetchBankQuestions]);
 
   const selectedIds = new Set(selectedQuestions.map((q) => q.questionId));
@@ -84,27 +85,66 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
-      {/* CỘT TRÁI: NGÂN HÀNG CÂU HỎI */}
-      <div style={{ backgroundColor: '#FFFFFF', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-          <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>Ngân hàng câu hỏi</h3>
-            <span style={{ fontSize: '12px', color: '#64748B' }}>Chọn câu hỏi phù hợp để thêm vào đề.</span>
+    <div className="manual-picker-grid">
+      {/* CỘT TRÁI (NHỎ GỌN): CÂU HỎI ĐÃ CHỌN */}
+      <div className="manual-picker-panel">
+        <div className="manual-picker-panel__header">
+          <div className="manual-picker-panel__title-wrap">
+            <h3 className="manual-picker-panel__title">Câu hỏi đã chọn</h3>
+            <span className="manual-picker-panel__subtitle">Kéo mép thay đổi thứ tự hiển thị.</span>
           </div>
-          <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B', backgroundColor: '#F1F5F9', padding: '3px 8px', borderRadius: '6px' }}>
+          <span className="manual-picker-panel__selected-count">
+            {selectedQuestions.length}/{targetTotal}
+          </span>
+        </div>
+
+        {/* Danh sách đã chọn */}
+        <div className="manual-selected-list">
+          {selectedQuestions.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 12px', color: '#94A3B8', fontSize: '13px' }}>
+              Chưa có câu hỏi nào được chọn vào bộ đề.
+            </div>
+          ) : (
+            selectedQuestions.map((q) => (
+              <div key={q.questionId} className="manual-selected-row">
+                <GripVertical size={16} className="manual-selected-grip" />
+                <span className="manual-selected-part-badge">Part {q.partNumber}</span>
+                <span className="manual-selected-title" title={q.questionName}>
+                  {q.questionName}
+                </span>
+                <button
+                  type="button"
+                  className="manual-selected-remove"
+                  onClick={() => onRemoveQuestion(q.questionId)}
+                  title="Xóa câu hỏi khỏi đề"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* CỘT PHẢI (RỘNG HƠN): NGÂN HÀNG CÂU HỎI */}
+      <div className="manual-picker-panel">
+        <div className="manual-picker-panel__header">
+          <div className="manual-picker-panel__title-wrap">
+            <h3 className="manual-picker-panel__title">Ngân hàng câu hỏi</h3>
+            <span className="manual-picker-panel__subtitle">Chọn câu hỏi phù hợp để thêm vào đề.</span>
+          </div>
+          <span className="manual-picker-panel__count">
             {totalBankItems.toLocaleString()} câu
           </span>
         </div>
 
         {/* Filters */}
-        <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <Search size={15} style={{ position: 'absolute', left: '10px', top: '11px', color: '#94A3B8' }} />
+        <div className="manual-bank-filters">
+          <div className="manual-bank-search-wrap">
+            <Search size={15} style={{ position: 'absolute', left: '10px', top: '11px', color: '#94A3B8', pointerEvents: 'none' }} />
             <input
               type="text"
-              className="exam-search-input"
-              style={{ height: '36px', fontSize: '13px', paddingLeft: '32px' }}
+              className="exam-search-input manual-bank-search-input"
               placeholder="Tìm theo mã hoặc nội dung..."
               value={searchKeyword}
               onChange={(e) => {
@@ -115,8 +155,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
           </div>
 
           <select
-            className="exam-select"
-            style={{ height: '36px', fontSize: '13px', minWidth: '110px' }}
+            className="exam-select manual-bank-part-select"
             value={selectedPartId || ''}
             onChange={(e) => {
               setSelectedPartId(e.target.value ? Number(e.target.value) : undefined);
@@ -130,10 +169,24 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            className="exam-btn-reset is-compact"
+            onClick={() => {
+              setSearchKeyword('');
+              setSelectedPartId(undefined);
+              setPage(0);
+            }}
+            title="Đặt lại bộ lọc"
+          >
+            <RotateCcw size={14} />
+            <span>Đặt lại</span>
+          </button>
         </div>
 
         {/* Danh sách câu hỏi dạng Card */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minHeight: '320px' }}>
+        <div className="manual-bank-list">
           {loading ? (
             <div style={{ textAlign: 'center', padding: '30px', color: '#64748B', fontSize: '13px' }}>
               Đang tải câu hỏi...
@@ -152,30 +205,20 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
                 <div
                   key={q.id}
                   onClick={() => handleToggleQuestion(q)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '12px',
-                    padding: '12px',
-                    border: isChecked ? '1px solid #F45B0B' : '1px solid #E2E8F0',
-                    backgroundColor: isChecked ? '#FFFBF9' : '#FFFFFF',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={`manual-bank-card ${isChecked ? 'is-selected' : ''}`}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => {}}
-                    style={{ accentColor: '#F45B0B', marginTop: '3px', cursor: 'pointer' }}
+                    style={{ accentColor: '#F45B0B', marginTop: '3px', cursor: 'pointer', flexShrink: 0 }}
                   />
 
-                  <div style={{ flex: 1 }}>
+                  <div className="manual-bank-card__body">
                     <div style={{ fontSize: '12px', fontWeight: 700, color: '#F45B0B', marginBottom: '2px' }}>
                       {code}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#1E293B', fontWeight: 500, lineHeight: 1.4, marginBottom: '6px' }}>
+                    <div className="manual-bank-card__name">
                       {q.name}
                     </div>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -183,7 +226,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
                         {q.partName || `Part ${partNo}`}
                       </span>
                       {q.abilityNames && q.abilityNames.slice(0, 2).map((abName, i) => (
-                        <span key={i} style={{ fontSize: '11px', padding: '1px 6px', backgroundColor: '#EFF6FF', borderRadius: '4px', color: '#2563EB' }}>
+                        <span key={i} style={{ fontSize: '11px', padding: '1px 6px', backgroundColor: '#EFF6FF', borderRadius: '4px', color: '#2563EB', overflowWrap: 'anywhere' }}>
                           {abName}
                         </span>
                       ))}
@@ -224,60 +267,6 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
             </button>
           </div>
         </div>
-      </div>
-
-      {/* CỘT PHẢI: CÂU HỎI ĐÃ CHỌN */}
-      <div style={{ backgroundColor: '#FFFFFF', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-          <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>Câu hỏi đã chọn</h3>
-            <span style={{ fontSize: '12px', color: '#64748B' }}>Kéo mép thay đổi thứ tự hiển thị.</span>
-          </div>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: '#F45B0B' }}>
-            {selectedQuestions.length}/{targetTotal}
-          </span>
-        </div>
-
-        {/* Danh sách đã chọn */}
-        <div style={{ flex: 1, overflowY: 'auto', maxHeight: '350px', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
-          {selectedQuestions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8', fontSize: '13px' }}>
-              Chưa có câu hỏi nào được chọn vào bộ đề.
-            </div>
-          ) : (
-            selectedQuestions.map((q) => (
-              <div
-                key={q.questionId}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '10px',
-                  backgroundColor: '#F8FAFC',
-                  borderRadius: '8px',
-                  border: '1px solid #E2E8F0',
-                }}
-              >
-                <GripVertical size={16} style={{ color: '#94A3B8', cursor: 'grab' }} />
-                <span style={{ fontSize: '11px', padding: '2px 6px', backgroundColor: '#EFF6FF', color: '#2563EB', borderRadius: '4px', fontWeight: 600 }}>
-                  Part {q.partNumber}
-                </span>
-                <span style={{ flex: 1, fontSize: '13px', color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {q.questionName}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onRemoveQuestion(q.questionId)}
-                  style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '4px' }}
-                  title="Xóa câu hỏi khỏi đề"
-                >
-                  <Trash2 size={15} className="hover:text-red-500" />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
       </div>
     </div>
   );

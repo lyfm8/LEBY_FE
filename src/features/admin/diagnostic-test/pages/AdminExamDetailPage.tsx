@@ -96,9 +96,9 @@ export const AdminExamDetailPage: React.FC = () => {
             </span>
           </div>
 
-          {/* Action buttons (Admin only for activate/archive) */}
+          {/* Action buttons (Admin only for activate/archive; bản nháp DRAFT không được kích hoạt trực tiếp) */}
           <div style={{ display: 'flex', gap: '10px' }}>
-            {isAdmin && exam.examStatus !== 'ACTIVE' && (
+            {isAdmin && exam.examStatus === 'ARCHIVE' && (
               <button type="button" className="btn-primary-orange" onClick={handleActivate}>
                 <CheckCircle2 size={16} />
                 <span>Kích hoạt đề thi</span>

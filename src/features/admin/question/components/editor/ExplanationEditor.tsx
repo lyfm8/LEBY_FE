@@ -58,9 +58,9 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
             </div>
 
             {isExpanded && (
-                <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.875rem' }}>
-                        <div>
+                <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '0.875rem', minWidth: 0 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '0.875rem', minWidth: 0 }}>
+                        <div style={{ minWidth: 0 }}>
                             <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151', display: 'block', marginBottom: '0.25rem' }}>
                                 Lời thoại / Transcript (nếu có)
                             </label>
@@ -72,7 +72,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                                 onChange={(e) => handleFieldChange('transcript', e.target.value)}
                             />
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                             <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151', display: 'block', marginBottom: '0.25rem' }}>
                                 Bản dịch Tiếng Việt
                             </label>
@@ -86,8 +86,8 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                         </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.875rem' }}>
-                        <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '0.875rem', minWidth: 0 }}>
+                        <div style={{ minWidth: 0 }}>
                             <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151', display: 'block', marginBottom: '0.25rem' }}>
                                 Manh mối tìm đáp án (Clue)
                             </label>
@@ -100,7 +100,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                                 onChange={(e) => handleFieldChange('clue', e.target.value)}
                             />
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                             <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151', display: 'block', marginBottom: '0.25rem' }}>
                                 Phân tích ngữ pháp / Ngữ cảnh
                             </label>
@@ -147,18 +147,18 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                         ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                 {explanation.vocabulary.map((v, idx) => (
-                                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flexWrap: 'wrap' }}>
                                         <input
                                             type="text"
                                             className="form-input"
-                                            style={{ flex: 1, padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
+                                            style={{ flex: '1 1 120px', minWidth: 0, padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
                                             placeholder="Từ vựng (word)..."
                                             value={v.word}
                                             onChange={(e) => handleUpdateVocab(idx, 'word', e.target.value)}
                                         />
                                         <select
                                             className="form-select"
-                                            style={{ width: '120px', padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
+                                            style={{ width: '120px', flexShrink: 0, padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
                                             value={v.type}
                                             onChange={(e) => handleUpdateVocab(idx, 'type', e.target.value)}
                                         >
@@ -173,7 +173,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                                         <input
                                             type="text"
                                             className="form-input"
-                                            style={{ flex: 1, padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
+                                            style={{ flex: '1 1 140px', minWidth: 0, padding: '0.375rem 0.5rem', fontSize: '0.75rem' }}
                                             placeholder="Nghĩa tiếng Việt..."
                                             value={v.meaning}
                                             onChange={(e) => handleUpdateVocab(idx, 'meaning', e.target.value)}

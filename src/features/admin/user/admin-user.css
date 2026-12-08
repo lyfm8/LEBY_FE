@@ -95,11 +95,28 @@
 }
 
 .user-filter-reset-btn {
-  padding: 0.5rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  color: #374151;
   font-family: var(--sans);
   font-size: 0.8125rem;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.user-filter-reset-btn:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
 }
 
 /* Ô dữ liệu trong bảng danh sách */

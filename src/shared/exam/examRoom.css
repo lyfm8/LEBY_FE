@@ -296,9 +296,13 @@
     transition: transform 0.15s, background-color 0.15s;
 }
 
-.audio-player__play-btn:hover:not(.is-locked) {
+.audio-player__play-btn:hover:not(.is-locked):not(.is-playing-locked) {
     background-color: #c2410c;
     transform: scale(1.05);
+}
+
+.audio-player__play-btn.is-playing-locked {
+    cursor: default;
 }
 
 .audio-player__play-btn.is-locked {

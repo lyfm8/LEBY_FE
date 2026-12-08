@@ -145,6 +145,28 @@ export const ModuleThresholdMatrixTable: React.FC<ModuleThresholdMatrixTableProp
               className="search-input"
             />
           </div>
+
+          <button
+            type="button"
+            className="threshold-reset-btn"
+            onClick={() => {
+              if (dirtyCount > 0 && selectedPartId !== undefined) {
+                const confirmReset = window.confirm(
+                  `Bạn có ${dirtyCount} ô thay đổi chưa lưu trong Ma trận. Đặt lại bộ lọc sẽ hủy các thay đổi này. Bạn có chắc không?`
+                );
+                if (!confirmReset) return;
+                handleDiscardChanges();
+              }
+              setSearchQuery('');
+              if (selectedPartId !== undefined) {
+                onSelectPartId(undefined);
+              }
+            }}
+            title="Đặt lại toàn bộ bộ lọc"
+          >
+            <RotateCcw size={14} />
+            <span>Đặt lại</span>
+          </button>
         </div>
 
         {dirtyCount > 0 && (
