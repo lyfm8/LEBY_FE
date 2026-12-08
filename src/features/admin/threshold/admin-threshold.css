@@ -174,9 +174,9 @@
 }
 
 .col-part {
-  width: 26rem;
-  min-width: 26rem;
-  max-width: 26rem;
+  width: 20rem;
+  min-width: 20rem;
+  max-width: 20rem;
   padding: 0.75rem 1rem !important;
   white-space: normal;
 }

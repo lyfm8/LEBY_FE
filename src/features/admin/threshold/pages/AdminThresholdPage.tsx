@@ -490,12 +490,12 @@ export const AdminThresholdPage: React.FC = () => {
                         <td className="threshold-primary-cell">{rule.abilityName}</td>
                         <td className="admin-cell-muted">{rule.partName || '-'}</td>
                         <td className="text-center">
-                          <span className="badge badge-yellow">
+                          <span className="badge badge-gray">
                             &lt; {rule.weakMax}%
                           </span>
                         </td>
                         <td className="text-center">
-                          <span className="badge badge-green">
+                          <span className="badge badge-gray">
                             &ge; {rule.stableMin}%
                           </span>
                         </td>
@@ -631,13 +631,13 @@ export const AdminThresholdPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="text-center">
-                            <span className="badge badge-green">
+                            <span className="badge badge-gray">
                               &ge; {rule.passScore}%
                             </span>
                           </td>
                           <td className="text-center">
                             {rule.confirmingScore != null ? (
-                              <span className="badge badge-blue">
+                              <span className="badge badge-gray">
                                 &ge; {rule.confirmingScore}%
                               </span>
                             ) : (
@@ -646,7 +646,7 @@ export const AdminThresholdPage: React.FC = () => {
                           </td>
                           <td className="text-center">
                             {rule.fullPartThreshold != null ? (
-                              <span className="badge badge-red">
+                              <span className="badge badge-gray">
                                 &lt; {rule.fullPartThreshold}%
                               </span>
                             ) : (

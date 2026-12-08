@@ -58,10 +58,6 @@ export function DiagnosticBlockedView({
         <div className="diag-state-page">
             {/* Thẻ thông báo trạng thái chính giữa màn hình */}
             <div className="diag-state-card">
-                {/* Biểu tượng cảnh báo màu cam thương hiệu */}
-                <div className="diag-state-card__icon">
-                    <AlertTriangle size={36} color="#ea580c" />
-                </div>
 
                 {/* Tiêu đề trạng thái */}
                 <h2 className="diag-state-card__title">{title}</h2>
@@ -86,7 +82,6 @@ export function DiagnosticBlockedView({
                                 onClick={onViewResults}
                                 disabled={isRetaking}
                             >
-                                <Award size={16} />
                                 <span>Xem báo cáo chẩn đoán</span>
                             </button>
 
@@ -97,7 +92,6 @@ export function DiagnosticBlockedView({
                                 onClick={onViewLearningPath}
                                 disabled={isRetaking}
                             >
-                                <Compass size={16} />
                                 <span>Tiến hành học theo lộ trình</span>
                             </button>
 
@@ -109,7 +103,6 @@ export function DiagnosticBlockedView({
                                     onClick={onOpenRetakeConfirm}
                                     disabled={isRetaking}
                                 >
-                                    <RotateCcw size={16} />
                                     <span>Làm lại bài thi chẩn đoán</span>
                                 </button>
                             )}
