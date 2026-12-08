@@ -8,11 +8,16 @@ import { Step3_Review } from '../components/wizard/Step3_Review';
 import '../admin-exam.css';
 
 /**
- * Presentational Page Component: Tạo đề thi mới (Wizard 3 bước hoàn chỉnh).
- * Toàn bộ logic (state bước, form info, auto select, checklist validation, lưu đề) được quản lý bởi useExamWizard.
+ * Presentational Page Component: Tạo mới / Chỉnh sửa đề thi (Wizard 3 bước hoàn chỉnh).
+ * Toàn bộ logic (state bước, nạp đề khi sửa, form info, auto select, checklist validation, lưu đề) được quản lý bởi useExamWizard.
  */
 export const AdminExamCreatePage: React.FC = () => {
   const {
+    isEditMode,
+    editingExamStatus,
+    isLoadingExam,
+    loadError,
+    canSaveDraft,
     currentStep,
     setCurrentStep,
     testType,
@@ -43,6 +48,27 @@ export const AdminExamCreatePage: React.FC = () => {
     handleNavigateBack,
   } = useExamWizard();
 
+  if (isLoadingExam) {
+    return (
+      <div className="exam-page-container" style={{ textAlign: 'center', padding: '60px', color: '#64748B' }}>
+        Đang tải thông tin chi tiết đề thi...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="exam-page-container" style={{ textAlign: 'center', padding: '60px', color: '#DC2626' }}>
+        {loadError}
+        <div style={{ marginTop: '16px' }}>
+          <button type="button" className="btn-outline-gray" onClick={handleNavigateBack}>
+            Quay lại danh sách
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="exam-page-container">
       {/* Top Header */}
@@ -68,8 +94,14 @@ export const AdminExamCreatePage: React.FC = () => {
       </div>
 
       <div style={{ marginBottom: '24px' }}>
-        <h1 className="admin-page-title exam-page-title">Tạo đề thi mới</h1>
-        <p className="admin-page-subtitle exam-page-subtitle">Thiết lập thông tin, cấu hình câu hỏi và hoàn tất bộ đề.</p>
+        <h1 className="admin-page-title exam-page-title">
+          {isEditMode ? 'Chỉnh sửa đề thi' : 'Tạo đề thi mới'}
+        </h1>
+        <p className="admin-page-subtitle exam-page-subtitle">
+          {isEditMode
+            ? 'Cập nhật thông tin, cấu hình câu hỏi và lưu thay đổi cho bộ đề.'
+            : 'Thiết lập thông tin, cấu hình câu hỏi và hoàn tất bộ đề.'}
+        </p>
       </div>
 
       {/* Stepper 3 bước */}
@@ -86,6 +118,7 @@ export const AdminExamCreatePage: React.FC = () => {
           durationMinutes={durationMinutes}
           totalQuestions={targetTotalQuestions}
           minDiagnosticQuestions={minDiagnosticQuestions}
+          showSaveDraft={canSaveDraft}
           onTypeChange={handleTypeChange}
           // Truyền callback đổi nhãn PRACTICE/OUTPUT khi admin cấu hình FULL_MOCK_TEST
           onExamTagChange={setExamTag}
@@ -106,6 +139,7 @@ export const AdminExamCreatePage: React.FC = () => {
           selectedQuestions={selectedQuestions}
           availability={availability}
           validationResult={validationResult}
+          showSaveDraft={canSaveDraft}
           onAddQuestion={handleAddQuestion}
           onRemoveQuestion={handleRemoveQuestion}
           onAutoSelect={handleAutoSelect}
@@ -118,6 +152,9 @@ export const AdminExamCreatePage: React.FC = () => {
 
       {currentStep === 3 && (
         <Step3_Review
+          isEditMode={isEditMode}
+          editingExamStatus={editingExamStatus}
+          showSaveDraft={canSaveDraft}
           testType={testType}
           // Hiển thị nhãn phân loại PRACTICE/OUTPUT trong bước rà soát trước khi lưu
           examTag={examTag}
