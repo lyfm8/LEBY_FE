@@ -230,9 +230,13 @@ export const PartAbilityTreeView: React.FC<PartAbilityTreeViewProps> = ({
                           </button>
 
                           <div className="part-info-group">
-                            <span className="part-name-text">{part.name}</span>
+                            <span className="part-name-text" title={part.name}>
+                              {part.name}
+                            </span>
                             {part.description && (
-                              <span className="part-desc-preview">{part.description}</span>
+                              <span className="part-desc-preview" title={part.description}>
+                                {part.description}
+                              </span>
                             )}
                           </div>
                         </div>
@@ -258,13 +262,17 @@ export const PartAbilityTreeView: React.FC<PartAbilityTreeViewProps> = ({
                                 <div key={ab.id} className="tree-ability-card">
                                   <div className="ability-card-header">
                                     <div className="ability-card-left">
-                                      <span className="ability-card-name">{ab.name}</span>
+                                      <span className="ability-card-name" title={ab.name}>
+                                        {ab.name}
+                                      </span>
                                     </div>
                                     <SectionBadge section={ab.sections} showIcon={false} />
                                   </div>
 
                                   {ab.description && (
-                                    <p className="ability-card-desc">{ab.description}</p>
+                                    <p className="ability-card-desc" title={ab.description}>
+                                      {ab.description}
+                                    </p>
                                   )}
                                 </div>
                               ))}

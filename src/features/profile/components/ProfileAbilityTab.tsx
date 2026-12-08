@@ -1,12 +1,15 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Download } from 'lucide-react';
 import type { UserSkillStatResponse } from '../types/profileTypes';
+import { exportAbilityMatrixToCsv } from '../utils/exportAbilityMatrix';
 
 // Kiểu props cho tab Bảng hồ sơ năng lực kỹ năng TOEIC
 interface ProfileAbilityTabProps {
     skills: UserSkillStatResponse[];
+    fullName?: string;
+    targetScore?: number | null;
 }
 
-export function ProfileAbilityTab({ skills }: ProfileAbilityTabProps) {
+export function ProfileAbilityTab({ skills, fullName, targetScore }: ProfileAbilityTabProps) {
     function getStatusBadge(status: UserSkillStatResponse['status']) {
         switch (status) {
             case 'STABLE':
@@ -44,6 +47,15 @@ export function ProfileAbilityTab({ skills }: ProfileAbilityTabProps) {
                     <div>
                         <h3 className="pf-card__title">Hồ sơ năng lực kỹ năng chi tiết</h3>
                     </div>
+                    <button
+                        type="button"
+                        className="pf-btn-edit pf-btn-export"
+                        onClick={() => exportAbilityMatrixToCsv(skills, { fullName, targetScore })}
+                        title="Tải xuống bảng ma trận năng lực dạng tệp CSV"
+                    >
+                        <Download size={15} />
+                        <span>Xuất báo cáo CSV</span>
+                    </button>
                 </div>
 
                 <div className="pf-skills-table-wrap">

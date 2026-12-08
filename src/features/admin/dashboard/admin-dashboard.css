@@ -156,6 +156,79 @@
   border-color: #c2410c;
 }
 
+.dashboard-page-header {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.custom-date-range-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+}
+
+.custom-date-inputs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.custom-date-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.date-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.date-input-field {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4375rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.date-input-field:focus {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.14);
+}
+
+.date-input-field.is-error {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.date-range-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: #dc2626;
+}
+
 /* ── KPI Stat Cards ── */
 .stat-grid {
   display: grid;
@@ -191,19 +264,21 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .stat-card-title {
   color: #64748b;
   font-size: 0.75rem;
   font-weight: 500;
+  margin: 0;
 }
 
 .stat-value {
   font-size: 1.375rem;
   font-weight: 700;
   color: #0f172a;
-  margin-top: 0.25rem;
+  margin: 0.25rem 0 0 0;
   letter-spacing: -0.02em;
 }
 
@@ -244,33 +319,12 @@
   transition: width 0.5s ease;
 }
 
-.stat-card-sub {
-  background-color: #f8fafc;
-  padding: 0.875rem 1rem;
-}
-
-.stat-sub-value {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin-top: 0.25rem;
-}
-
-.stat-sub-desc {
-  font-size: 0.6875rem;
+.stat-card-meta {
+  font-size: 0.75rem;
+  font-weight: 500;
   color: #64748b;
-  margin-top: 0.375rem;
-}
-
-.stat-icon-sm {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
-  background-color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  margin: 0.5rem 0 0 0;
+  line-height: 1.35;
 }
 
 /* ── Chart Section ── */
@@ -420,41 +474,122 @@
   gap: 1rem;
 }
 
-.aim-list {
+/* Biểu đồ tròn Donut phân bố 5 mốc AIM */
+.aim-donut-layout {
   display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  margin-top: 0.75rem;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 0.875rem;
+  flex-wrap: wrap;
 }
 
-.aim-item-info {
+.aim-donut-wrapper {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+
+.aim-donut-svg {
+  display: block;
+}
+
+.aim-donut-slice {
+  cursor: pointer;
+  transition: opacity 0.18s ease, stroke-width 0.18s ease;
+}
+
+.aim-donut-slice.is-dimmed {
+  opacity: 0.35;
+}
+
+.aim-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  padding: 0 1.25rem;
+}
+
+.aim-donut-center-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.aim-donut-center-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 0.125rem;
+}
+
+.aim-legend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.aim-legend-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.25rem;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.375rem;
+  cursor: default;
+  transition: background-color 0.15s ease;
 }
 
-.aim-name {
+.aim-legend-row.is-active,
+.aim-legend-row:hover {
+  background-color: #f8fafc;
+}
+
+.aim-legend-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.aim-legend-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.aim-legend-name {
   font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1e293b;
 }
 
-.aim-stats {
-  font-size: 0.75rem;
+.aim-legend-metrics {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: 0.78125rem;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.aim-legend-count {
+  font-size: 0.72rem;
   color: #64748b;
-}
-
-.aim-progress-bg {
-  width: 100%;
-  height: 0.375rem;
-  background-color: #f1f5f9;
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.aim-progress-bar {
-  height: 100%;
-  border-radius: 9999px;
-  transition: width 0.4s ease;
+  font-weight: 400;
 }
 
 /* Difficult Module Card */

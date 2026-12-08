@@ -66,6 +66,35 @@ export interface ChangePasswordRequest {
     confirmPassword: string;
 }
 
+export type ELearningPathStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
+
+export type ELearningPathItemStatus = 'LOCKED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface LearningPathHistoryItem {
+    moduleId: number | null;
+    moduleTitle: string | null;
+    partName: string | null;
+    orderNo: number;
+    status: ELearningPathItemStatus | string;
+    progressPercent: number;
+    isPassed: boolean | null;
+    reason: string | null;
+}
+
+export interface LearningPathHistoryResponse {
+    id: number;
+    version: number | null;
+    status: ELearningPathStatus;
+    targetTotalScore: number | null;
+    targetDescription: string | null;
+    totalModules: number;
+    completedModules: number;
+    progressPercent: number;
+    createdAt: string | null;
+    updatedAt: string | null;
+    items: LearningPathHistoryItem[];
+}
+
 // Bí danh để tương thích ngược
 export type UserProfile = UserInfoResponse;
 export type UserTargetInfo = UserTargetResponse;

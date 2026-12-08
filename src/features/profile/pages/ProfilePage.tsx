@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ProfileHero } from '../components/ProfileHero';
 import { ProfileInfoTab } from '../components/ProfileInfoTab';
 import { ProfileAbilityTab } from '../components/ProfileAbilityTab';
+import { ProfileRoadmapHistoryTab } from '../components/ProfileRoadmapHistoryTab';
 import { ProfileMistakesTab } from '../components/ProfileMistakesTab';
 import { ProfileSecurityTab } from '../components/ProfileSecurityTab';
 import { useProfile } from '../hooks/useProfile';
@@ -10,11 +11,12 @@ import { AlertCircle, RotateCcw } from 'lucide-react';
 import '../profile.css';
 
 // Danh sách các tab hợp lệ được đồng bộ với tham số truy vấn ?tab= trên URL
-type ProfileTabKey = 'info' | 'skills' | 'mistakes' | 'security';
+type ProfileTabKey = 'info' | 'skills' | 'history' | 'mistakes' | 'security';
 
 const VALID_TABS: ReadonlySet<ProfileTabKey> = new Set([
     'info',
     'skills',
+    'history',
     'mistakes',
     'security',
 ]);
@@ -113,6 +115,14 @@ export default function ProfilePage() {
 
                         <button
                             type="button"
+                            className={`pf-tab-item ${activeTab === 'history' ? 'is-active' : ''}`}
+                            onClick={() => handleSelectTab('history')}
+                        >
+                            Lịch sử lộ trình
+                        </button>
+
+                        <button
+                            type="button"
                             className={`pf-tab-item ${activeTab === 'mistakes' ? 'is-active' : ''}`}
                             onClick={() => handleSelectTab('mistakes')}
                         >
@@ -138,7 +148,15 @@ export default function ProfilePage() {
                     )}
 
                     {activeTab === 'skills' && (
-                        <ProfileAbilityTab skills={data.skills} />
+                        <ProfileAbilityTab
+                            skills={data.skills}
+                            fullName={data.user.fullName}
+                            targetScore={data.target?.targetTotalScore ?? null}
+                        />
+                    )}
+
+                    {activeTab === 'history' && (
+                        <ProfileRoadmapHistoryTab isActive={activeTab === 'history'} />
                     )}
 
                     {activeTab === 'mistakes' && (

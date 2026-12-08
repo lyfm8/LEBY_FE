@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { moduleFormSchema, type ModuleFormValues } from '../../utils/schema';
@@ -13,6 +13,7 @@ import {
   BookOpen,
   CheckCircle2,
   Trash2,
+  Search,
 } from 'lucide-react';
 import { ThresholdNumberInput } from './ThresholdNumberInput';
 
@@ -30,6 +31,7 @@ interface ModuleEditorViewProps {
   moduleId?: number; // Nếu có là edit, không có là create
   existingModule?: ModuleResponse | null;
   parts?: PartResponse[];
+  allAbilities?: AbilityResponse[];
   onSave: (data: CreateModuleRequest, isEdit: boolean, id?: number) => Promise<void>;
   onCancel: () => void;
   onDelete?: (id: number) => void;
@@ -40,6 +42,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
   moduleId,
   existingModule,
   parts: partsProp,
+  allAbilities: allAbilitiesProp,
   onSave,
   onCancel,
   onDelete,
@@ -51,6 +54,8 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     partsProp && partsProp.length > 0 ? partsProp : DEFAULT_TOEIC_PARTS
   );
   const [abilities, setAbilities] = useState<AbilityResponse[]>([]);
+  const [fallbackAllAbilities, setFallbackAllAbilities] = useState<AbilityResponse[]>([]);
+  const [abilitySearch, setAbilitySearch] = useState<string>('');
   const [selectedAbilityIds, setSelectedAbilityIds] = useState<number[]>([]);
 
   const {
@@ -59,7 +64,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     reset,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ModuleFormValues>({
     resolver: zodResolver(moduleFormSchema),
     defaultValues: {
@@ -107,12 +112,57 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
       });
   }, []);
 
-  // Tải Abilities theo Part được chọn
+  // Nạp toàn bộ Abilities xuyên Part làm fallback nếu component cha chưa kịp truyền allAbilities
+  const effectiveAllAbilities = useMemo(
+    () => (allAbilitiesProp && allAbilitiesProp.length > 0 ? allAbilitiesProp : fallbackAllAbilities),
+    [allAbilitiesProp, fallbackAllAbilities]
+  );
+
   useEffect(() => {
+    if (allAbilitiesProp && allAbilitiesProp.length > 0) return;
+    let isCancelled = false;
+
+    const loadAllAcrossParts = async () => {
+      const collected: AbilityResponse[] = [];
+      for (const part of parts) {
+        try {
+          const raw = (await adminModuleService.getAbilities(part.id)) as unknown;
+          const responseData = raw as { data?: AbilityResponse[] };
+          const list: AbilityResponse[] = Array.isArray(raw)
+            ? (raw as AbilityResponse[])
+            : Array.isArray(responseData?.data)
+            ? responseData.data
+            : [];
+          collected.push(...list);
+        } catch {
+          // Bỏ qua lỗi riêng lẻ của từng Part
+        }
+      }
+      if (!isCancelled && collected.length > 0) {
+        setFallbackAllAbilities(collected);
+      }
+    };
+
+    void loadAllAcrossParts();
+    return () => {
+      isCancelled = true;
+    };
+  }, [allAbilitiesProp, parts]);
+
+  // Tải Abilities theo Part được chọn, hoặc hiển thị toàn bộ Abilities 7 Part khi tạo Module tổng (partId === null)
+  useEffect(() => {
+    let isCancelled = false;
+
     if (selectedPartId) {
+      const cachedForPart = effectiveAllAbilities.filter((ab) => ab.partId === Number(selectedPartId));
+      if (cachedForPart.length > 0) {
+        setAbilities(cachedForPart);
+      }
+
       adminModuleService
         .getAbilities(Number(selectedPartId))
         .then((res) => {
+          if (isCancelled) return;
           const raw = res as unknown;
           const responseData = raw as { data?: AbilityResponse[] };
           const list: AbilityResponse[] = Array.isArray(raw)
@@ -123,52 +173,136 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
           setAbilities(list);
         })
         .catch((err: unknown) => {
+          if (isCancelled) return;
           console.warn('Lỗi tải Năng lực theo Part:', err);
-          setAbilities([]);
+          setAbilities(cachedForPart);
         });
     } else {
-      setAbilities([]);
+      // Module tổng ôn toàn diện (Không chia Part): cho phép chọn Ability từ tất cả các Part
+      setAbilities(effectiveAllAbilities);
     }
-  }, [selectedPartId]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedPartId, effectiveAllAbilities]);
+
+  // Gom nhóm Abilities theo Part và lọc theo từ khóa khi đang ở chế độ Module tổng (Không chia Part)
+  const groupedAbilitiesForAllParts = useMemo(() => {
+    if (selectedPartId) return [];
+    const partNameById = new Map<number, string>(parts.map((p) => [p.id, p.name]));
+    const keyword = abilitySearch.trim().toLowerCase();
+
+    const filtered = keyword
+      ? abilities.filter((ab) => {
+          const partName = (partNameById.get(ab.partId) || '').toLowerCase();
+          return ab.name.toLowerCase().includes(keyword) || partName.includes(keyword);
+        })
+      : abilities;
+
+    const map = new Map<number, { partId: number; partName: string; items: AbilityResponse[] }>();
+    for (const ab of filtered) {
+      const existingGroup = map.get(ab.partId);
+      if (existingGroup) {
+        existingGroup.items.push(ab);
+      } else {
+        map.set(ab.partId, {
+          partId: ab.partId,
+          partName: partNameById.get(ab.partId) || `Part ${ab.partId}`,
+          items: [ab],
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.partId - b.partId);
+  }, [selectedPartId, parts, abilities, abilitySearch]);
+
+  // Khi người dùng chủ động đổi Part sang một Part cụ thể, loại bỏ các Ability cũ không thuộc Part mới
+  const handlePartChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const raw = e.target.value;
+    const nextPartId = raw === '' ? null : Number(raw);
+    setAbilitySearch('');
+    setValue('partId', nextPartId, { shouldDirty: true, shouldValidate: true });
+
+    if (nextPartId !== null && selectedAbilityIds.length > 0 && effectiveAllAbilities.length > 0) {
+      const validIdsForPart = new Set(
+        effectiveAllAbilities.filter((ab) => ab.partId === nextPartId).map((ab) => ab.id)
+      );
+      const pruned = selectedAbilityIds.filter((id) => validIdsForPart.has(id));
+      if (pruned.length !== selectedAbilityIds.length) {
+        setSelectedAbilityIds(pruned);
+        setValue('abilityIds', pruned, { shouldDirty: true, shouldValidate: true });
+      }
+    }
+  };
+
+  // Tạo giá trị mặc định cho form tạo mới hoặc khôi phục lại giá trị gốc khi chỉnh sửa
+  const buildInitialFormValues = (mod?: ModuleResponse | null): ModuleFormValues => {
+    if (mod) {
+      return {
+        title: mod.title,
+        type: mod.type,
+        sequence: mod.sequence,
+        status: mod.status,
+        defaultPassScore: mod.defaultPassScore ?? 65,
+        requiredCompletionRate: mod.requiredCompletionRate ?? 80,
+        descriptions: mod.descriptions || '',
+        partId: mod.partId,
+        abilityIds: mod.abilityIds || [],
+      };
+    }
+    return {
+      title: '',
+      type: 'THEORY',
+      sequence: 1,
+      status: 'DRAFT',
+      defaultPassScore: 65,
+      requiredCompletionRate: 80,
+      descriptions: '',
+      partId: null,
+      abilityIds: [],
+    };
+  };
 
   // Nạp dữ liệu khi edit hoặc reset khi tạo mới
   useEffect(() => {
     if (isEdit && existingModule) {
-      const abilityIds = existingModule.abilityIds || [];
-      setSelectedAbilityIds(abilityIds);
-      reset({
-        title: existingModule.title,
-        type: existingModule.type,
-        sequence: existingModule.sequence,
-        status: existingModule.status,
-        defaultPassScore: existingModule.defaultPassScore ?? 65,
-        requiredCompletionRate: existingModule.requiredCompletionRate ?? 80,
-        descriptions: existingModule.descriptions || '',
-        partId: existingModule.partId,
-        abilityIds,
-      });
+      const initialValues = buildInitialFormValues(existingModule);
+      setSelectedAbilityIds(initialValues.abilityIds);
+      reset(initialValues);
     } else {
       setSelectedAbilityIds([]);
-      reset({
-        title: '',
-        type: 'THEORY',
-        sequence: 1,
-        status: 'DRAFT',
-        defaultPassScore: 65,
-        requiredCompletionRate: 80,
-        descriptions: '',
-        partId: null,
-        abilityIds: [],
-      });
+      reset(buildInitialFormValues(null));
     }
   }, [isEdit, existingModule, reset]);
+
+  // Chế độ sửa: Hoàn tác các thay đổi cục bộ về dữ liệu gốc; Chế độ tạo mới: Xác nhận bỏ nháp trước khi thoát
+  const handleSecondaryAction = () => {
+    if (isEdit && existingModule) {
+      if (!isDirty || isSubmitting) return;
+      const initialValues = buildInitialFormValues(existingModule);
+      setSelectedAbilityIds(initialValues.abilityIds);
+      reset(initialValues);
+      return;
+    }
+    if (isDirty) {
+      const confirmed = window.confirm(
+        'Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn hủy tạo mô-đun mới không?'
+      );
+      if (!confirmed) return;
+    }
+    onCancel();
+  };
+
+  const isSaveDisabled = isSubmitting || (isEdit && !isDirty);
+  const isSecondaryDisabled = isSubmitting || (isEdit && !isDirty);
 
   const toggleAbility = (id: number) => {
     const updated = selectedAbilityIds.includes(id)
       ? selectedAbilityIds.filter((item) => item !== id)
       : [...selectedAbilityIds, id];
     setSelectedAbilityIds(updated);
-    setValue('abilityIds', updated, { shouldDirty: true });
+    setValue('abilityIds', updated, { shouldDirty: true, shouldValidate: true });
   };
 
   const handleFormSubmit = async (values: ModuleFormValues) => {
@@ -213,25 +347,34 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             </button>
           )}
 
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleSecondaryAction}
+            disabled={isSecondaryDisabled}
+            title={isEdit ? 'Hoàn tác thay đổi chưa lưu' : 'Hủy tạo mô-đun mới'}
+          >
             <RotateCcw size={15} />
-            <span>Hủy</span>
+            <span>{isEdit ? 'Hoàn tác' : 'Hủy'}</span>
           </button>
 
           <button
             type="button"
             className="btn-primary"
             onClick={handleSubmit(handleFormSubmit)}
-            disabled={isSubmitting}
+            disabled={isSaveDisabled}
+            title={isEdit && !isDirty ? 'Chưa có thay đổi để lưu' : undefined}
           >
             <Save size={15} />
-            <span>{isSubmitting ? 'Đang lưu...' : 'Lưu Module'}</span>
+            <span>
+              {isSubmitting ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo Module'}
+            </span>
           </button>
         </div>
       </div>
 
       {/* 2. Form Content */}
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="editor-pane-body">
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="editor-pane-body" noValidate>
         <div className="editor-form-grid">
           {/* Card 1: Thông tin cơ bản */}
           <div className="editor-card">
@@ -326,9 +469,8 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             <div className="form-group">
               <label className="form-label">Phần thi TOEIC (Part)</label>
               <select
-                {...register('partId', {
-                  setValueAs: (v) => (v === '' ? null : Number(v)),
-                })}
+                value={selectedPartId ?? ''}
+                onChange={handlePartChange}
                 className="form-input"
               >
                 <option value="">Tổng ôn toàn diện (Không chia Part)</option>
@@ -341,35 +483,87 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">
-                Năng lực rèn luyện (Ability)
-                <span className="label-hint"> (Có thể chọn nhiều năng lực)</span>
-              </label>
+              <div className="ability-picker-header">
+                <label className="form-label" style={{ margin: 0 }}>
+                  Năng lực rèn luyện (Ability) <span className="text-red">*</span>
+                  <span className="label-hint"> (Có thể chọn nhiều năng lực)</span>
+                </label>
+                {selectedAbilityIds.length > 0 && (
+                  <span className="ability-selected-count">
+                    Đã chọn {selectedAbilityIds.length}
+                  </span>
+                )}
+              </div>
 
-              {abilities.length > 0 ? (
-                <div className="abilities-chip-grid">
-                  {abilities.map((ab) => {
-                    const isSelected = selectedAbilityIds.includes(ab.id);
-                    return (
-                      <button
-                        key={ab.id}
-                        type="button"
-                        onClick={() => toggleAbility(ab.id)}
-                        className={`ability-chip ${isSelected ? 'selected' : ''}`}
-                      >
-                        {isSelected && <CheckCircle2 size={13} />}
-                        <span>{ab.name}</span>
-                      </button>
-                    );
-                  })}
+              {/* Ô tìm nhanh năng lực khi chọn Module tổng (hiển thị toàn bộ 7 Part) */}
+              {!selectedPartId && abilities.length > 0 && (
+                <div className="ability-picker-search">
+                  <Search size={14} className="ability-picker-search-icon" />
+                  <input
+                    type="text"
+                    className="ability-picker-search-input"
+                    placeholder="Tìm nhanh năng lực theo tên hoặc Part..."
+                    value={abilitySearch}
+                    onChange={(e) => setAbilitySearch(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {selectedPartId ? (
+                abilities.length > 0 ? (
+                  <div className="abilities-chip-grid">
+                    {abilities.map((ab) => {
+                      const isSelected = selectedAbilityIds.includes(ab.id);
+                      return (
+                        <button
+                          key={ab.id}
+                          type="button"
+                          onClick={() => toggleAbility(ab.id)}
+                          className={`ability-chip ${isSelected ? 'selected' : ''}`}
+                        >
+                          {isSelected && <CheckCircle2 size={13} />}
+                          <span>{ab.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-muted text-sm italic">
+                    Part này hiện chưa có danh mục Năng lực.
+                  </p>
+                )
+              ) : groupedAbilitiesForAllParts.length > 0 ? (
+                <div className="abilities-grouped-scroll">
+                  {groupedAbilitiesForAllParts.map((group) => (
+                    <div key={group.partId} className="ability-part-group">
+                      <div className="ability-part-group-title">{group.partName}</div>
+                      <div className="abilities-chip-grid">
+                        {group.items.map((ab) => {
+                          const isSelected = selectedAbilityIds.includes(ab.id);
+                          return (
+                            <button
+                              key={ab.id}
+                              type="button"
+                              onClick={() => toggleAbility(ab.id)}
+                              className={`ability-chip ${isSelected ? 'selected' : ''}`}
+                            >
+                              {isSelected && <CheckCircle2 size={13} />}
+                              <span>{ab.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <p className="text-muted text-sm italic">
-                  {selectedPartId
-                    ? 'Part này hiện chưa có danh mục Năng lực.'
-                    : 'Vui lòng chọn Part ở trên để hiển thị danh sách Năng lực.'}
+                  {abilities.length === 0
+                    ? 'Đang tải danh mục Năng lực toàn hệ thống...'
+                    : `Không tìm thấy năng lực nào khớp "${abilitySearch}".`}
                 </p>
               )}
+              {errors.abilityIds && <p className="form-error">{errors.abilityIds.message}</p>}
             </div>
           </div>
 
@@ -391,7 +585,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                 <div style={{ marginTop: '0.35rem' }}>
                   {/* Ô nhập số trực tiếp cho điểm đỗ mặc định (50-100đ) */}
                   <ThresholdNumberInput
-                    value={watch('defaultPassScore') ?? 65}
+                    value={watch('defaultPassScore')}
                     onChange={(val) =>
                       setValue('defaultPassScore', val, {
                         shouldDirty: true,
@@ -402,6 +596,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                     min={50}
                     max={100}
                     size="large"
+                    hasError={Boolean(errors.defaultPassScore)}
                     ariaLabel="Điểm đỗ mặc định bài thi vượt ải"
                   />
                 </div>
@@ -418,7 +613,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                 <div style={{ marginTop: '0.35rem' }}>
                   {/* Ô nhập số trực tiếp cho tỷ lệ hoàn thành bài giảng (50-100%) */}
                   <ThresholdNumberInput
-                    value={watch('requiredCompletionRate') ?? 80}
+                    value={watch('requiredCompletionRate')}
                     onChange={(val) =>
                       setValue('requiredCompletionRate', val, {
                         shouldDirty: true,
@@ -429,6 +624,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
                     min={50}
                     max={100}
                     size="large"
+                    hasError={Boolean(errors.requiredCompletionRate)}
                     ariaLabel="Tỷ lệ bài giảng hoàn thành tối thiểu"
                   />
                 </div>
@@ -442,6 +638,46 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
           </div>
         </div>
       </form>
+
+      {/* 3. Thanh thao tác cố định phía dưới để lưu hoặc hoàn tác nhanh sau khi cuộn */}
+      <div className="editor-pane-footer">
+        <div className={`editor-dirty-status ${isDirty ? 'is-dirty' : ''}`}>
+          <span className="editor-dirty-dot" />
+          <span>
+            {isEdit
+              ? isDirty
+                ? 'Có thay đổi chưa lưu'
+                : 'Chưa có thay đổi mới'
+              : isDirty
+              ? 'Đang soạn thảo mô-đun mới'
+              : 'Nhập thông tin bắt buộc để tạo mô-đun'}
+          </span>
+        </div>
+
+        <div className="editor-footer-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleSecondaryAction}
+            disabled={isSecondaryDisabled}
+          >
+            <RotateCcw size={15} />
+            <span>{isEdit ? 'Hoàn tác' : 'Hủy'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleSubmit(handleFormSubmit)}
+            disabled={isSaveDisabled}
+          >
+            <Save size={15} />
+            <span>
+              {isSubmitting ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo Module'}
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

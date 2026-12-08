@@ -16,7 +16,7 @@ export const abilityRuleSchema = z.object({
     .min(1, 'Tối thiểu 1 câu hỏi kiểm chứng')
     .max(50, 'Tối đa 50 câu hỏi kiểm chứng'),
 }).refine(data => data.weakMax <= data.stableMin, {
-  message: 'Ngưỡng Yếu (weakMax) không được vượt quá ngưỡng Vững vàng (stableMin)',
+  message: 'Ngưỡng yếu không được vượt quá ngưỡng vững vàng.',
   path: ['weakMax'],
 });
 
@@ -24,47 +24,50 @@ export type AbilityRuleFormValues = z.infer<typeof abilityRuleSchema>;
 
 /**
  * Schema validation cho Form Ngưỡng điểm phần thi (TargetPartThreshold).
- * Ràng buộc thứ tự sư phạm: fullPartThreshold <= confirmingScore <= passScore.
+ * Ràng buộc thứ tự sư phạm nghiêm ngặt: fullPartThreshold < confirmingScore < passScore.
  */
 export const partThresholdSchema = z.object({
   partId: z.number({ message: 'Vui lòng chọn Part' }).min(1, 'Vui lòng chọn Part'),
   targetProfileId: z.number({ message: 'Vui lòng chọn Mục tiêu AIM' }).min(1, 'Vui lòng chọn Mục tiêu AIM'),
-  passScore: z.number({ message: 'Vui lòng nhập điểm đạt chuẩn' })
-    .min(0, 'Điểm đạt chuẩn tối thiểu là 0%')
-    .max(100, 'Điểm đạt chuẩn tối đa là 100%'),
-  confirmingScore: z.number({ message: 'Vui lòng nhập điểm cận chuẩn' })
-    .min(0, 'Điểm cận chuẩn tối thiểu là 0%')
-    .max(100, 'Điểm cận chuẩn tối đa là 100%')
+  passScore: z.number({ message: 'Vui lòng nhập ngưỡng đạt chuẩn' })
+    .min(0, 'Ngưỡng đạt chuẩn phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng đạt chuẩn phải nằm trong khoảng từ 0% đến 100%.'),
+  confirmingScore: z.number({ message: 'Vui lòng nhập ngưỡng cận chuẩn' })
+    .min(0, 'Ngưỡng cận chuẩn phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng cận chuẩn phải nằm trong khoảng từ 0% đến 100%.')
     .nullable()
     .optional(),
-  fullPartThreshold: z.number({ message: 'Vui lòng nhập điểm mất gốc' })
-    .min(0, 'Điểm mất gốc tối thiểu là 0%')
-    .max(100, 'Điểm mất gốc tối đa là 100%')
+  fullPartThreshold: z.number({ message: 'Vui lòng nhập ngưỡng mất gốc' })
+    .min(0, 'Ngưỡng mất gốc phải nằm trong khoảng từ 0% đến 100%.')
+    .max(100, 'Ngưỡng mất gốc phải nằm trong khoảng từ 0% đến 100%.')
     .nullable()
     .optional(),
 }).refine(data => {
+  // Ngưỡng cận chuẩn bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng đạt chuẩn (không cho phép bằng nhau)
   if (data.confirmingScore != null && data.passScore != null) {
-    return data.confirmingScore <= data.passScore;
+    return data.confirmingScore < data.passScore;
   }
   return true;
 }, {
-  message: 'Điểm cận chuẩn (confirmingScore) không được lớn hơn điểm đạt chuẩn (passScore)',
+  message: 'Ngưỡng cận chuẩn phải nhỏ hơn Ngưỡng đạt chuẩn.',
   path: ['confirmingScore'],
 }).refine(data => {
+  // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng cận chuẩn (không cho phép bằng nhau)
   if (data.fullPartThreshold != null && data.confirmingScore != null) {
-    return data.fullPartThreshold <= data.confirmingScore;
+    return data.fullPartThreshold < data.confirmingScore;
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) không được lớn hơn điểm cận chuẩn (confirmingScore)',
+  message: 'Ngưỡng mất gốc phải nhỏ hơn Ngưỡng cận chuẩn.',
   path: ['fullPartThreshold'],
 }).refine(data => {
+  // Ngưỡng mất gốc bắt buộc nhỏ hơn nghiêm ngặt Ngưỡng đạt chuẩn
   if (data.fullPartThreshold != null && data.passScore != null) {
-    return data.fullPartThreshold <= data.passScore;
+    return data.fullPartThreshold < data.passScore;
   }
   return true;
 }, {
-  message: 'Điểm mất gốc (fullPartThreshold) không được lớn hơn điểm đạt chuẩn (passScore)',
+  message: 'Ngưỡng mất gốc phải nhỏ hơn Ngưỡng đạt chuẩn.',
   path: ['fullPartThreshold'],
 });
 

@@ -87,32 +87,32 @@ export const StatCardGrid: React.FC<StatCardGridProps> = ({ stats }) => {
         </div>
       </div>
 
-      {/* 5. Tổng mô-đun học liệu (Phụ) */}
-      <div className="stat-card stat-card-sub">
+      {/* 5. Tổng mô-đun học liệu */}
+      <div className="stat-card">
         <div className="stat-card-header">
           <div>
             <p className="stat-card-title">Mô-đun học liệu</p>
-            <h4 className="stat-sub-value">{stats.totalModules.toLocaleString()}</h4>
+            <h3 className="stat-value">{stats.totalModules.toLocaleString()}</h3>
           </div>
-          <div className="stat-icon-sm" style={{ color: '#0284c7' }}>
-            <BookOpen size={18} />
+          <div className="stat-icon" style={{ backgroundColor: '#f0f9ff', color: '#0284c7' }}>
+            <BookOpen size={22} />
           </div>
         </div>
-        <p className="stat-sub-desc">Tổng mô-đun trên hệ thống</p>
+        <p className="stat-card-meta">Tổng mô-đun trên hệ thống</p>
       </div>
 
-      {/* 6. Tổng lượt thi hoàn thành (Phụ) */}
-      <div className="stat-card stat-card-sub">
+      {/* 6. Tổng lượt thi hoàn thành */}
+      <div className="stat-card">
         <div className="stat-card-header">
           <div>
             <p className="stat-card-title">Lượt thi hoàn thành</p>
-            <h4 className="stat-sub-value">{stats.totalTestsCompleted.toLocaleString()}</h4>
+            <h3 className="stat-value">{stats.totalTestsCompleted.toLocaleString()}</h3>
           </div>
-          <div className="stat-icon-sm" style={{ color: '#059669' }}>
-            <CheckCircle size={18} />
+          <div className="stat-icon" style={{ backgroundColor: '#ecfdf5', color: '#059669' }}>
+            <CheckCircle size={22} />
           </div>
         </div>
-        <p className="stat-sub-desc">Lượt nộp bài vượt ải module</p>
+        <p className="stat-card-meta">Lượt nộp bài vượt ải mô-đun</p>
       </div>
     </div>
   );

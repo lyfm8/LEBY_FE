@@ -59,7 +59,7 @@ export const AbilityFormModal: React.FC<AbilityFormModalProps> = ({
           Áp dụng cho phần thi: <strong style={{ color: '#111827' }}>{partName}</strong>
         </p>
         
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="form-group">
             <label className="form-label">Tên năng lực <span style={{ color: '#dc2626' }}>*</span></label>
             <input 
@@ -72,7 +72,9 @@ export const AbilityFormModal: React.FC<AbilityFormModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Mô tả chi tiết</label>
+            <label className="form-label">
+              Mô tả chi tiết <span style={{ color: '#dc2626' }}>*</span>
+            </label>
             <textarea 
               className="form-textarea" 
               rows={4}

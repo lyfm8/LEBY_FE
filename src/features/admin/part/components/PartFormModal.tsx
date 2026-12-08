@@ -61,7 +61,7 @@ export const PartFormModal: React.FC<PartFormModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="form-group">
             <label className="form-label">
               Tên phần thi <span style={{ color: '#dc2626' }}>*</span>

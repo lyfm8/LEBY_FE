@@ -111,7 +111,7 @@ export const PartThresholdFormModal: React.FC<PartThresholdFormModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="threshold-modal-form">
+        <form onSubmit={handleSubmit(onSubmit)} className="threshold-modal-form" noValidate>
           {/* Target Profile AIM & Part */}
           <div className="form-grid-2">
             <div className="form-group">
@@ -275,7 +275,7 @@ export const PartThresholdFormModal: React.FC<PartThresholdFormModalProps> = ({
                     setValueAs: v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v)),
                   })}
                   className={`form-input ${errors.confirmingScore ? 'is-invalid' : ''}`}
-                  placeholder="Tùy chọn"
+                  placeholder="VD: 60"
                 />
                 <span className="threshold-input-unit">%</span>
               </div>
@@ -299,7 +299,7 @@ export const PartThresholdFormModal: React.FC<PartThresholdFormModalProps> = ({
                     setValueAs: v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v)),
                   })}
                   className={`form-input ${errors.fullPartThreshold ? 'is-invalid' : ''}`}
-                  placeholder="Tùy chọn"
+                  placeholder="VD: 35"
                 />
                 <span className="threshold-input-unit">%</span>
               </div>

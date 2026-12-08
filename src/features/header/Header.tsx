@@ -3,13 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     LayoutDashboard,
     Compass,
-    ClipboardCheck,
     Settings,
     Shield,
     LogOut,
     ChevronDown,
-    FileText,
 } from 'lucide-react';
+import { useConfirm } from '@/core/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { UserRole } from '@/features/auth/types/authTypes';
 import './header.css';
@@ -32,6 +31,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
 export function Header() {
     const location = useLocation();
     const navigate = useNavigate();
+    const confirm = useConfirm();
     const { user, logout } = useAuth();
 
     // Trạng thái mở menu thả xuống của tài khoản cá nhân
@@ -116,17 +116,27 @@ export function Header() {
     const isProfileActive = location.pathname === '/profile';
 
     /**
-     * Xử lý đăng xuất an toàn (UC03): gọi BE thu hồi tokenVersion + xóa HTTP-Only Cookie,
-     * xóa AuthContext phía FE và chuyển hướng replace về trang /login.
+     * Xử lý đăng xuất an toàn (UC03): yêu cầu xác nhận trước khi gọi BE thu hồi tokenVersion,
+     * xóa HTTP-Only Cookie, dọn AuthContext phía FE và chuyển hướng replace về trang /login.
      */
     const handleLogout = async () => {
         if (isLoggingOut) return;
+        // Đóng menu dropdown trước khi hiển thị hộp thoại xác nhận
+        setIsMenuOpen(false);
+        // Yêu cầu người dùng xác nhận để tránh bấm nhầm đăng xuất
+        const isConfirmed = await confirm({
+            title: 'Xác nhận đăng xuất',
+            message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?',
+            confirmText: 'Đăng xuất',
+            cancelText: 'Hủy',
+        });
+        if (!isConfirmed) return;
+
         setIsLoggingOut(true);
         try {
             await logout();
         } finally {
             setIsLoggingOut(false);
-            setIsMenuOpen(false);
             navigate('/login', { replace: true });
         }
     };

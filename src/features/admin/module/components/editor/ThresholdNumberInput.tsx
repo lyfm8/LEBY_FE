@@ -15,6 +15,8 @@ interface ThresholdNumberInputProps {
   size?: 'normal' | 'large';
   // Tự động ép giá trị vào khoảng [min, max] khi rời khỏi ô nhập liệu hay không
   clampOnBlur?: boolean;
+  // Hiển thị trạng thái viền lỗi khi giá trị không hợp lệ
+  hasError?: boolean;
   // Nhãn trợ năng mô tả ô nhập liệu cho trình đọc màn hình
   ariaLabel?: string;
 }
@@ -38,6 +40,8 @@ export const ThresholdNumberInput: React.FC<ThresholdNumberInputProps> = ({
   size = 'normal',
   // Mặc định tắt ép ngưỡng tự động khi blur để form có thể tự hiển thị lỗi validation
   clampOnBlur = false,
+  // Mặc định không ở trạng thái lỗi
+  hasError = false,
   // Giải nén nhãn trợ năng tùy chọn
   ariaLabel,
 }) => {
@@ -45,9 +49,9 @@ export const ThresholdNumberInput: React.FC<ThresholdNumberInputProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Lấy chuỗi thô từ phần tử input
     const raw = e.target.value;
-    // Nếu người dùng xóa trắng ô nhập, truyền 0 để giữ trạng thái rỗng tạm thời
+    // Nếu người dùng xóa trắng ô nhập, truyền NaN để phân biệt rõ giữa rỗng và số 0
     if (raw === '') {
-      onChange(0);
+      onChange(Number.NaN);
       return;
     }
     // Ép kiểu chuỗi sang số để kiểm tra hợp lệ
@@ -65,7 +69,8 @@ export const ThresholdNumberInput: React.FC<ThresholdNumberInputProps> = ({
       return;
     }
     // Giới hạn giá trị nằm trong đoạn [min, max] trước khi hiển thị ổn định trên bảng
-    const clamped = Math.max(min, Math.min(max, value || min));
+    const fallback = Number.isNaN(value) ? min : value;
+    const clamped = Math.max(min, Math.min(max, fallback));
     // Chỉ gọi onChange nếu giá trị sau khi chuẩn hóa khác với giá trị hiện tại
     if (clamped !== value) {
       onChange(clamped);
@@ -74,23 +79,25 @@ export const ThresholdNumberInput: React.FC<ThresholdNumberInputProps> = ({
 
   // Xác định class kích thước lớn khi được dùng trong form tạo/sửa Module
   const wrapperClass = `threshold-number-input-wrapper ${size === 'large' ? 'size-large' : ''}`;
+  const boxClass = `threshold-input-box ${hasError ? 'is-error' : ''}`;
 
   return (
     // Vỏ bọc ngoài kiểm soát kích thước tổng thể của ô nhập
     <div className={wrapperClass}>
       {/* Khung viền bo tròn chứa ô nhập số và nhãn đơn vị */}
-      <div className="threshold-input-box">
+      <div className={boxClass}>
         {/* Ô nhập số thuần cho phép gõ trực tiếp giá trị ngưỡng */}
         <input
           type="number"
           min={min}
           max={max}
-          value={value === 0 ? '' : value}
+          value={Number.isNaN(value) ? '' : value}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
           className="threshold-raw-input"
           placeholder="--"
           aria-label={ariaLabel}
+          aria-invalid={hasError}
         />
         {/* Nhãn đơn vị ('đ' hoặc '%') đặt ngay cạnh giá trị số */}
         <span className="threshold-unit-label">{unit}</span>
