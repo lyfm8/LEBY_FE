@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { abilityRuleSchema, type AbilityRuleFormValues } from '../utils/schema';
 import type { AbilityEvaluationRuleResponse } from '../types';
 import type { AbilityResponse } from '@/features/admin/part/types';
+import { getAbilityStatusLabel } from '@/shared/utils/abilityStatusUtils';
 import { X } from 'lucide-react';
 
 interface AbilityRuleFormModalProps {
@@ -74,6 +75,10 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
 
   if (!isOpen) return null;
 
+  const weakLabel = getAbilityStatusLabel('WEAK');
+  const developingLabel = getAbilityStatusLabel('DEVELOPING');
+  const stableLabel = getAbilityStatusLabel('STABLE');
+
   return (
     <div className="modal-overlay" onClick={() => !isLoading && onClose()}>
       <div
@@ -132,19 +137,19 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
                 className="range-segment segment-weak"
                 style={{ width: `${watchedWeakMax}%` }}
               >
-                {watchedWeakMax >= 15 && <span>YẾU</span>}
+                {watchedWeakMax >= 15 && <span>{weakLabel.toUpperCase()}</span>}
               </div>
               <div
                 className="range-segment segment-developing"
                 style={{ width: `${Math.max(0, watchedStableMin - watchedWeakMax)}%` }}
               >
-                {watchedStableMin - watchedWeakMax >= 16 && <span>PHÁT TRIỂN</span>}
+                {watchedStableMin - watchedWeakMax >= 16 && <span>{developingLabel.toUpperCase()}</span>}
               </div>
               <div
                 className="range-segment segment-stable"
                 style={{ width: `${Math.max(0, 100 - watchedStableMin)}%` }}
               >
-                {100 - watchedStableMin >= 15 && <span>VỮNG</span>}
+                {100 - watchedStableMin >= 15 && <span>{stableLabel.toUpperCase()}</span>}
               </div>
             </div>
 
@@ -152,7 +157,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
               <div className="visual-legend-card">
                 <div className="visual-legend-top">
                   <span className="visual-legend-dot segment-weak" />
-                  <span>Yếu</span>
+                  <span>{weakLabel}</span>
                 </div>
                 <div className="visual-legend-range">&lt; {watchedWeakMax}%</div>
                 <span className="visual-legend-note">Áp dụng cho cận chuẩn</span>
@@ -161,7 +166,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
               <div className="visual-legend-card">
                 <div className="visual-legend-top">
                   <span className="visual-legend-dot segment-developing" />
-                  <span>Phát triển</span>
+                  <span>{developingLabel}</span>
                 </div>
                 <div className="visual-legend-range">
                   {watchedWeakMax}% – &lt; {watchedStableMin}%
@@ -172,7 +177,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
               <div className="visual-legend-card">
                 <div className="visual-legend-top">
                   <span className="visual-legend-dot segment-stable" />
-                  <span>Vững</span>
+                  <span>{stableLabel}</span>
                 </div>
                 <div className="visual-legend-range">&ge; {watchedStableMin}%</div>
                 <span className="visual-legend-note">Áp dụng cho dưới chuẩn</span>
@@ -180,12 +185,12 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
             </div>
           </div>
 
-          {/* Ngưỡng Yếu & Ngưỡng Vững vàng */}
+          {/* Ngưỡng Yếu & Ngưỡng Tốt */}
           <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label" htmlFor="ability-weak-max">
                 <span className="threshold-label-main">
-                  Ngưỡng Yếu <span className="threshold-required-mark">*</span>
+                  Ngưỡng {weakLabel} <span className="threshold-required-mark">*</span>
                 </span>
               </label>
               <div className="threshold-input-wrap">
@@ -200,14 +205,14 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
                 />
                 <span className="threshold-input-unit">%</span>
               </div>
-              <span className="field-hint">Áp dụng cho nhánh cạn chuẩn</span>
+              <span className="field-hint">Áp dụng cho nhánh cận chuẩn</span>
               {errors.weakMax && <span className="form-error">{errors.weakMax.message}</span>}
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="ability-stable-min">
                 <span className="threshold-label-main">
-                  Ngưỡng Vững <span className="threshold-required-mark">*</span>
+                  Ngưỡng {stableLabel} <span className="threshold-required-mark">*</span>
                 </span>
               </label>
               <div className="threshold-input-wrap">

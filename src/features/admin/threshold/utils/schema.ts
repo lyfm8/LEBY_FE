@@ -9,14 +9,14 @@ export const abilityRuleSchema = z.object({
   weakMax: z.number({ message: 'Vui lòng nhập ngưỡng Yếu' })
     .min(0, 'Ngưỡng Yếu tối thiểu là 0%')
     .max(100, 'Ngưỡng Yếu tối đa là 100%'),
-  stableMin: z.number({ message: 'Vui lòng nhập ngưỡng Vững vàng' })
-    .min(0, 'Ngưỡng Vững vàng tối thiểu là 0%')
-    .max(100, 'Ngưỡng Vững vàng tối đa là 100%'),
+  stableMin: z.number({ message: 'Vui lòng nhập ngưỡng Tốt' })
+    .min(0, 'Ngưỡng Tốt tối thiểu là 0%')
+    .max(100, 'Ngưỡng Tốt tối đa là 100%'),
   minEvidenceCount: z.number({ message: 'Vui lòng nhập số câu hỏi kiểm chứng' })
     .min(1, 'Tối thiểu 1 câu hỏi kiểm chứng')
     .max(50, 'Tối đa 50 câu hỏi kiểm chứng'),
 }).refine(data => data.weakMax <= data.stableMin, {
-  message: 'Ngưỡng yếu không được vượt quá ngưỡng vững vàng.',
+  message: 'Ngưỡng Yếu không được vượt quá ngưỡng Tốt.',
   path: ['weakMax'],
 });
 

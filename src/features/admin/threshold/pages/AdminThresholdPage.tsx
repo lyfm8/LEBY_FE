@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
 import { adminThresholdService } from '../services/adminThresholdService';
 import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
+import { getAbilityStatusLabel } from '@/shared/utils/abilityStatusUtils';
 import { adminPartService } from '@/features/admin/part/services/adminPartService';
 import { adminTargetService } from '@/features/admin/target/services/adminTargetService';
 import type {
@@ -389,7 +390,7 @@ export const AdminThresholdPage: React.FC = () => {
               <div>
                 <h2 className="table-section-title">Quy tắc Đánh giá Năng lực</h2>
                 <p className="table-section-desc">
-                  Mô hình 2 ngưỡng cắt nhị phân: Ngưỡng Yếu (&lt; 50%) và Ngưỡng Vững (&ge; 75%).
+                  Mô hình 2 ngưỡng cắt nhị phân: Ngưỡng {getAbilityStatusLabel('WEAK')} (&lt; 50%) và Ngưỡng {getAbilityStatusLabel('STABLE')} (&ge; 75%).
                 </p>
               </div>
               <button
@@ -465,8 +466,8 @@ export const AdminThresholdPage: React.FC = () => {
                     <tr>
                       <th style={{ width: '28%' }}>Năng lực</th>
                       <th style={{ width: '22%' }}>Phần thi</th>
-                      <th className="text-center" style={{ width: '14%' }}>Ngưỡng Yếu</th>
-                      <th className="text-center" style={{ width: '14%' }}>Ngưỡng Vững</th>
+                      <th className="text-center" style={{ width: '14%' }}>Ngưỡng {getAbilityStatusLabel('WEAK')}</th>
+                      <th className="text-center" style={{ width: '14%' }}>Ngưỡng {getAbilityStatusLabel('STABLE')}</th>
                       <th className="text-center" style={{ width: '12%' }}>Số câu tối thiểu</th>
                       <th className="text-center action-col">Thao tác</th>
                     </tr>
