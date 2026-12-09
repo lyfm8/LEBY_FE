@@ -118,10 +118,14 @@ export const AbilityList: React.FC<AbilityListProps> = ({
                       <div className="ability-row-content">
                         <div className="ability-name-row">
                           <span className="ability-bullet-dot" />
-                          <h4 className="ability-title-text">{ability.name}</h4>
+                          <h4 className="ability-title-text" title={ability.name}>
+                            {ability.name}
+                          </h4>
                         </div>
                         {ability.description && (
-                          <p className="ability-desc-text">{ability.description}</p>
+                          <p className="ability-desc-text" title={ability.description}>
+                            {ability.description}
+                          </p>
                         )}
                       </div>
                     </td>

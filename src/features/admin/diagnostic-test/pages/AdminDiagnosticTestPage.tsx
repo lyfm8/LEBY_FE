@@ -15,9 +15,10 @@ export const AdminDiagnosticTestPage: React.FC = () => {
 
   const isNew = location.pathname.endsWith('/new') || searchParams.get('action') === 'new';
   const examId = searchParams.get('id');
+  const isEdit = Boolean(examId && searchParams.get('edit') === 'true');
 
-  if (isNew) {
-    return <AdminExamCreatePage />;
+  if (isNew || isEdit) {
+    return <AdminExamCreatePage key={isEdit ? `edit-${examId}` : 'create'} />;
   }
 
   if (examId) {

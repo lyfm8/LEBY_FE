@@ -196,23 +196,32 @@
 .exam-btn-reset {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 40px;
   padding: 0 14px;
   font-family: var(--admin-font-family);
   font-size: var(--admin-td-size);
   font-weight: 500;
-  color: var(--admin-muted-color);
-  background-color: transparent;
-  border: 1px solid #E2E8F0;
+  color: #374151;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .exam-btn-reset:hover {
-  background-color: #F1F5F9;
-  color: #0F172A;
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+.exam-btn-reset.is-compact {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 /* Badges */
@@ -765,4 +774,220 @@
   background-color: #F8FAFC;
   color: #0F172A;
 }
+
+/* Step 2: Manual Question Picker (Trái: Câu hỏi đã chọn nhỏ gọn, Phải: Ngân hàng câu hỏi rộng hơn) */
+.manual-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .manual-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.manual-picker-panel {
+  background-color: #FFFFFF;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.manual-picker-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
+.manual-picker-panel__title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.manual-picker-panel__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.manual-picker-panel__subtitle {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.manual-picker-panel__count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  background-color: #F1F5F9;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.manual-picker-panel__selected-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: #F45B0B;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.manual-selected-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+  min-width: 0;
+}
+
+.manual-selected-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background-color: #F8FAFC;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.manual-selected-grip {
+  color: #94A3B8;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.manual-selected-part-badge {
+  font-size: 11px;
+  padding: 2px 6px;
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.manual-selected-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: #1E293B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manual-selected-remove {
+  background: none;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.manual-selected-remove:hover {
+  color: #DC2626;
+}
+
+.manual-bank-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.manual-bank-search-wrap {
+  position: relative;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.manual-bank-search-input {
+  height: 36px;
+  font-size: 13px;
+  padding-left: 32px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.manual-bank-part-select {
+  height: 36px;
+  font-size: 13px;
+  min-width: 118px;
+  flex-shrink: 0;
+}
+
+.manual-bank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 320px;
+  min-width: 0;
+}
+
+.manual-bank-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.manual-bank-card.is-selected {
+  border-color: #F45B0B;
+  background-color: #FFFBF9;
+}
+
+.manual-bank-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.manual-bank-card__name {
+  font-size: 13px;
+  color: #1E293B;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 

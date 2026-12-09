@@ -14,6 +14,12 @@ import {
 /** Các mức tốc độ phát video được hỗ trợ cho học viên. */
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
 
+/** Ngưỡng dung sai nhỏ (giây) để tránh báo nhầm khi thanh trượt bước nhảy 0.5s hoặc lệch khung hình nhẹ. */
+const SEEK_FORWARD_TOLERANCE_SECONDS = 1.5;
+
+/** Giới hạn bước nhảy hợp lệ giữa 2 khung hình liên tiếp để tịnh tiến mốc xa nhất đã xem. */
+const MAX_NATURAL_TICK_DELTA_SECONDS = 2.5;
+
 /**
  * Thuộc tính đầu vào cho trình phát bài giảng Video có giám sát thời lượng xem thực tế.
  */
@@ -36,12 +42,14 @@ interface VideoPlayerProps {
     isOffline: boolean;
     /** Cờ báo hiệu phiên đăng nhập đã hết hạn (tự động tạm dừng video khi true). */
     isSessionExpired: boolean;
+    /** Cờ hiển thị cảnh báo cấm tua trong 2 giây khi học viên tua vượt mốc đã xem. */
+    showSeekWarning: boolean;
     /** Callback bắn nhịp phát thực tế về hook giám sát tiến độ. */
     onPlaybackTick: (deltaSeconds: number, currentPosition: number, playbackRate: number) => void;
     /** Callback thông báo thời lượng thực tế đọc từ tệp video. */
     onDurationResolved: (durationSeconds: number) => void;
-    /** Callback khi người dùng tua thanh thời gian. */
-    onSeekAttempt: (targetPosition: number) => void;
+    /** Callback khi người dùng thao tác thanh tua (kèm cờ isBlocked nếu bị chặn tua vượt mốc). */
+    onSeekAttempt: (targetPosition: number, isBlocked: boolean) => void;
     /** Callback đồng bộ vị trí khi tạm dừng hoặc phát xong video. */
     onPauseOrEndSync: (currentPosition: number) => void;
     /** Callback mở hộp thoại gửi báo lỗi học liệu nhanh khi video không tải được. */
@@ -81,6 +89,7 @@ export function VideoPlayer({
     isCompleted,
     isOffline,
     isSessionExpired,
+    showSeekWarning,
     onPlaybackTick,
     onDurationResolved,
     onSeekAttempt,
@@ -93,8 +102,16 @@ export function VideoPlayer({
     const containerRef = useRef<HTMLDivElement | null>(null);
     // Lưu mốc thời gian của lần cập nhật trước để tính khoảng phát thực tế (chống tua)
     const lastTickTimeRef = useRef<number | null>(null);
-    // Cờ đang trong quá trình kéo thanh trượt tua video
+    // Cờ đang trong quá trình kéo thanh trượt tua video hợp lệ
     const isSeekingRef = useRef<boolean>(false);
+    // Cờ đánh dấu thao tác nhảy vị trí nội bộ (Xem tiếp / Xem lại / tua lùi hợp lệ) để sự kiện seeking không chặn nhầm
+    const isInternalSeekRef = useRef<boolean>(false);
+    // Lưu mốc thời gian xa nhất học viên đã xem hợp lệ (chỉ tịnh tiến khi xem liên tục, chặn tua vượt quá khi chưa hoàn thành)
+    const maxWatchedPositionRef = useRef<number>(Math.max(0, initialPositionSeconds));
+    // Lưu vị trí phát hợp lệ gần nhất trước khi có thao tác tua
+    const lastValidPositionRef = useRef<number>(0);
+    // Ghi nhận nguồn video trước đó để chỉ reset khi thực sự đổi tệp video (không reset theo nhịp heartbeat 10s)
+    const prevSrcRef = useRef<string | null | undefined>(src);
 
     // Trạng thái video đang phát hay đang tạm dừng
     const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -112,27 +129,42 @@ export function VideoPlayer({
     const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
     // Cờ báo hiệu tệp video bị lỗi không thể tải hoặc thiếu đường dẫn
     const [hasMediaError, setHasMediaError] = useState<boolean>(!src);
-    // Cờ hiển thị thanh gợi ý Xem tiếp từ vị trí tạm dừng (chỉ hiện nếu lần trước đã xem > 5s)
+    // Chụp cố định mốc tạm dừng ban đầu khi vừa mở bài để banner Resume không bị cập nhật lại sau mỗi nhịp heartbeat
+    const [savedResumePosition, setSavedResumePosition] = useState<number>(initialPositionSeconds);
+    // Cờ hiển thị thanh gợi ý Xem tiếp từ vị trí tạm dừng (chỉ hiện 1 lần lúc mới vào bài nếu lần trước đã xem > 5s)
     const [showResumePrompt, setShowResumePrompt] = useState<boolean>(
         initialPositionSeconds > 5 &&
             (initialDurationSeconds <= 0 || initialPositionSeconds < initialDurationSeconds - 3)
     );
 
-    // Đặt lại trạng thái trình phát khi chuyển sang bài học / nguồn video khác
+    // Chỉ đặt lại trình phát khi nguồn video thực sự thay đổi (tuyệt đối không phụ thuộc initialPositionSeconds)
     useEffect(() => {
-        // Xóa mốc thời gian cũ để không tính nhầm bước nhảy giữa 2 video
+        if (prevSrcRef.current === src) {
+            return;
+        }
+        prevSrcRef.current = src;
         lastTickTimeRef.current = null;
         isSeekingRef.current = false;
+        isInternalSeekRef.current = false;
+        maxWatchedPositionRef.current = Math.max(0, initialPositionSeconds);
+        lastValidPositionRef.current = 0;
         setIsPlaying(false);
         setCurrentTime(0);
         setDuration(initialDurationSeconds);
         setHasMediaError(!src);
-        // Hiện lại thanh gợi ý Xem tiếp nếu bài mới có lịch sử tạm dừng hợp lệ
+        setSavedResumePosition(initialPositionSeconds);
         setShowResumePrompt(
             initialPositionSeconds > 5 &&
                 (initialDurationSeconds <= 0 || initialPositionSeconds < initialDurationSeconds - 3)
         );
-    }, [src, initialPositionSeconds, initialDurationSeconds]);
+    }, [src]);
+
+    // Đồng bộ bổ sung tổng thời lượng nếu DB cập nhật muộn mà không ảnh hưởng trạng thái đang phát
+    useEffect(() => {
+        if (initialDurationSeconds > 0 && duration <= 0) {
+            setDuration(initialDurationSeconds);
+        }
+    }, [initialDurationSeconds, duration]);
 
     // Tự động tạm dừng video ngay lập tức khi mất kết nối mạng hoặc phiên làm việc hết hạn
     useEffect(() => {
@@ -183,13 +215,19 @@ export function VideoPlayer({
             return;
         }
         // Đảm bảo mốc nhảy không vượt quá tổng thời lượng thực tế của video
-        const safeTarget =
-            duration > 0 ? Math.min(duration - 1, initialPositionSeconds) : initialPositionSeconds;
+        const safeTarget = Math.max(
+            0,
+            duration > 0 ? Math.min(duration - 1, savedResumePosition) : savedResumePosition
+        );
+        // Đánh dấu tua nội bộ hợp lệ và bảo toàn mốc xa nhất đã xem
+        isInternalSeekRef.current = true;
+        maxWatchedPositionRef.current = Math.max(maxWatchedPositionRef.current, safeTarget);
+        lastValidPositionRef.current = safeTarget;
         // Nhảy đầu đọc đến đúng vị trí đã lưu
-        videoRef.current.currentTime = Math.max(0, safeTarget);
-        setCurrentTime(Math.max(0, safeTarget));
+        videoRef.current.currentTime = safeTarget;
+        setCurrentTime(safeTarget);
         // Đặt lại mốc tham chiếu để bước nhảy Resume không bị tính thành thời gian xem
-        lastTickTimeRef.current = Math.max(0, safeTarget);
+        lastTickTimeRef.current = safeTarget;
         setShowResumePrompt(false);
         // Tự động phát tiếp ngay cho học viên
         videoRef.current.play().catch(() => {
@@ -205,7 +243,9 @@ export function VideoPlayer({
         if (!videoRef.current || hasMediaError || isOffline || isSessionExpired) {
             return;
         }
-        // Đưa đầu đọc về giây 0
+        // Đưa đầu đọc về giây 0 (giữ nguyên maxWatchedPosition để vẫn xem lại được vùng đã học)
+        isInternalSeekRef.current = true;
+        lastValidPositionRef.current = 0;
         videoRef.current.currentTime = 0;
         setCurrentTime(0);
         lastTickTimeRef.current = 0;
@@ -232,6 +272,17 @@ export function VideoPlayer({
     }
 
     /**
+     * Đồng bộ trạng thái UI khi thẻ <video> bắt đầu phát thực sự.
+     */
+    function handleVideoPlay() {
+        setIsPlaying(true);
+        setShowResumePrompt(false);
+        if (videoRef.current) {
+            lastTickTimeRef.current = videoRef.current.currentTime;
+        }
+    }
+
+    /**
      * Cập nhật thanh thời gian và tính khoảng thời gian xem thực tế (loại trừ đoạn tua).
      */
     function handleTimeUpdate() {
@@ -239,19 +290,45 @@ export function VideoPlayer({
             return;
         }
         const nowPos = videoRef.current.currentTime;
+
+        // Lớp bảo vệ dự phòng nếu trình duyệt nhảy vượt mốc cho phép mà không qua thanh trượt
+        if (
+            !isCompleted &&
+            !isInternalSeekRef.current &&
+            nowPos > maxWatchedPositionRef.current + SEEK_FORWARD_TOLERANCE_SECONDS
+        ) {
+            const rollbackPos = Math.min(lastValidPositionRef.current, maxWatchedPositionRef.current);
+            isInternalSeekRef.current = true;
+            videoRef.current.currentTime = rollbackPos;
+            setCurrentTime(rollbackPos);
+            lastTickTimeRef.current = rollbackPos;
+            onSeekAttempt(nowPos, true);
+            return;
+        }
+
         setCurrentTime(nowPos);
 
         // Nếu đang kéo tua hoặc video không đang phát thì chỉ cập nhật mốc tham chiếu, không cộng delta
         if (isSeekingRef.current || videoRef.current.paused || videoRef.current.ended) {
             lastTickTimeRef.current = nowPos;
+            if (isCompleted || nowPos <= maxWatchedPositionRef.current + SEEK_FORWARD_TOLERANCE_SECONDS) {
+                lastValidPositionRef.current = nowPos;
+            }
             return;
         }
 
         // Tính chênh lệch giây thực tế so với lần cập nhật liền trước
         if (lastTickTimeRef.current !== null) {
             const delta = nowPos - lastTickTimeRef.current;
+            // Chỉ tịnh tiến mốc xa nhất đã xem khi phát liên tục tự nhiên
+            if (delta > 0 && delta <= MAX_NATURAL_TICK_DELTA_SECONDS) {
+                maxWatchedPositionRef.current = Math.max(maxWatchedPositionRef.current, nowPos);
+                lastValidPositionRef.current = nowPos;
+            }
             // Đẩy bước nhảy về hook theo dõi tiến độ để lọc chống tua và kích hoạt heartbeat
             onPlaybackTick(delta, nowPos, playbackRate);
+        } else if (isCompleted || nowPos <= maxWatchedPositionRef.current + SEEK_FORWARD_TOLERANCE_SECONDS) {
+            lastValidPositionRef.current = nowPos;
         }
 
         // Lưu mốc hiện tại làm tham chiếu cho khung hình tiếp theo
@@ -260,21 +337,56 @@ export function VideoPlayer({
 
     /**
      * Xử lý khi học viên kéo thanh trượt thời gian.
+     * Khi chưa hoàn thành: chặn tua vượt mốc đã xem mà KHÔNG đụng vào video.currentTime
+     * để video phát tiếp mượt mà tuyệt đối, không bị khựng hay dừng lại dù 1 khung hình.
      */
     function handleSeekChange(event: React.ChangeEvent<HTMLInputElement>) {
-        // Đọc vị trí giây đích từ thanh trượt
         const targetPos = Number(event.target.value);
-        // Đánh dấu đang tua để hàm handleTimeUpdate không cộng đoạn nhảy cóc này
+        const maxAllowed = maxWatchedPositionRef.current;
+
+        if (!isCompleted && targetPos > maxAllowed + SEEK_FORWARD_TOLERANCE_SECONDS) {
+            const realPos = videoRef.current ? videoRef.current.currentTime : lastValidPositionRef.current;
+            // Kéo thanh trượt về đúng vị trí đang phát ngay trong cùng khung hình mà không chạm vào bộ giải mã <video>
+            event.target.value = String(realPos);
+            setCurrentTime(realPos);
+            onSeekAttempt(targetPos, true);
+            return;
+        }
+
+        // Tua hợp lệ (tua lùi để xem lại hoặc bài giảng đã hoàn thành)
         isSeekingRef.current = true;
+        isInternalSeekRef.current = true;
         setCurrentTime(targetPos);
         if (videoRef.current) {
             videoRef.current.currentTime = targetPos;
         }
-        // Cập nhật mốc tham chiếu về đúng vị trí đích sau khi tua
         lastTickTimeRef.current = targetPos;
+        lastValidPositionRef.current = targetPos;
         setShowResumePrompt(false);
-        // Thông báo cho hook theo dõi để kiểm tra cảnh báo tua vội đến cuối
-        onSeekAttempt(targetPos);
+        onSeekAttempt(targetPos, false);
+    }
+
+    /**
+     * Lớp bảo vệ chống tua trực tiếp qua sự kiện native của thẻ <video> (bàn phím / toàn màn hình).
+     */
+    function handleVideoSeeking() {
+        if (!videoRef.current || isCompleted || isInternalSeekRef.current) {
+            return;
+        }
+        const attemptedPos = videoRef.current.currentTime;
+        const maxAllowed = maxWatchedPositionRef.current;
+        if (attemptedPos > maxAllowed + SEEK_FORWARD_TOLERANCE_SECONDS) {
+            const rollbackPos = Math.min(lastValidPositionRef.current, maxAllowed);
+            const shouldKeepPlaying = isPlaying;
+            isInternalSeekRef.current = true;
+            videoRef.current.currentTime = rollbackPos;
+            setCurrentTime(rollbackPos);
+            lastTickTimeRef.current = rollbackPos;
+            if (shouldKeepPlaying && videoRef.current.paused) {
+                videoRef.current.play().catch(() => {});
+            }
+            onSeekAttempt(attemptedPos, true);
+        }
     }
 
     /**
@@ -282,8 +394,13 @@ export function VideoPlayer({
      */
     function handleSeeked() {
         isSeekingRef.current = false;
+        isInternalSeekRef.current = false;
         if (videoRef.current) {
-            lastTickTimeRef.current = videoRef.current.currentTime;
+            const pos = videoRef.current.currentTime;
+            lastTickTimeRef.current = pos;
+            if (isCompleted || pos <= maxWatchedPositionRef.current + SEEK_FORWARD_TOLERANCE_SECONDS) {
+                lastValidPositionRef.current = pos;
+            }
         }
     }
 
@@ -412,7 +529,7 @@ export function VideoPlayer({
                 <div className="video-resume-banner" role="region" aria-label="Tiếp tục xem bài giảng">
                     <div className="video-resume-banner__text">
                         <span>Bạn đã dừng bài giảng ở mốc </span>
-                        <strong>{formatClockTime(initialPositionSeconds)}</strong>
+                        <strong>{formatClockTime(savedResumePosition)}</strong>
                     </div>
                     <div className="video-resume-banner__actions">
                         <button
@@ -421,7 +538,7 @@ export function VideoPlayer({
                             onClick={handleResumeFromSavedPosition}
                         >
                             <Play size={14} fill="currentColor" />
-                            <span>Xem tiếp từ {formatClockTime(initialPositionSeconds)}</span>
+                            <span>Xem tiếp từ {formatClockTime(savedResumePosition)}</span>
                         </button>
                         <button
                             type="button"
@@ -445,13 +562,25 @@ export function VideoPlayer({
                     preload="metadata"
                     playsInline
                     onLoadedMetadata={handleLoadedMetadata}
+                    onPlay={handleVideoPlay}
                     onTimeUpdate={handleTimeUpdate}
+                    onSeeking={handleVideoSeeking}
                     onSeeked={handleSeeked}
                     onPause={handleVideoPause}
                     onEnded={handleVideoEnded}
                     onError={() => setHasMediaError(true)}
                     onClick={togglePlay}
                 />
+
+                {/* Thông báo cảnh báo cấm tua hiển thị gọn trong 2 giây, không dùng icon */}
+                {showSeekWarning && !isCompleted && (
+                    <div className="video-seek-warning-toast" role="alert" aria-live="assertive">
+                        <strong className="video-seek-warning-toast__title">Cảnh báo cấm tua</strong>
+                        <span className="video-seek-warning-toast__desc">
+                            Bạn không được phép tua video khi chưa hoàn thành bài học
+                        </span>
+                    </div>
+                )}
 
                 {/* Nút phát lớn ở giữa khung hình khi video đang dừng */}
                 {!isPlaying && !isOffline && !isSessionExpired && (

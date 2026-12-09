@@ -1,4 +1,4 @@
-import { AlertTriangle, Award, Compass, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { RoomBlockState } from '../hooks/useDiagnosticRoom';
 
 interface DiagnosticBlockedViewProps {
@@ -58,10 +58,6 @@ export function DiagnosticBlockedView({
         <div className="diag-state-page">
             {/* Thẻ thông báo trạng thái chính giữa màn hình */}
             <div className="diag-state-card">
-                {/* Biểu tượng cảnh báo màu cam thương hiệu */}
-                <div className="diag-state-card__icon">
-                    <AlertTriangle size={36} color="#ea580c" />
-                </div>
 
                 {/* Tiêu đề trạng thái */}
                 <h2 className="diag-state-card__title">{title}</h2>
@@ -86,7 +82,6 @@ export function DiagnosticBlockedView({
                                 onClick={onViewResults}
                                 disabled={isRetaking}
                             >
-                                <Award size={16} />
                                 <span>Xem báo cáo chẩn đoán</span>
                             </button>
 
@@ -97,7 +92,6 @@ export function DiagnosticBlockedView({
                                 onClick={onViewLearningPath}
                                 disabled={isRetaking}
                             >
-                                <Compass size={16} />
                                 <span>Tiến hành học theo lộ trình</span>
                             </button>
 
@@ -109,22 +103,40 @@ export function DiagnosticBlockedView({
                                     onClick={onOpenRetakeConfirm}
                                     disabled={isRetaking}
                                 >
-                                    <RotateCcw size={16} />
                                     <span>Làm lại bài thi chẩn đoán</span>
                                 </button>
                             )}
+
+                            {/* Nút quay lại trang tổng quan Dashboard */}
+                            <button
+                                type="button"
+                                className="diag-action-btn is-outline"
+                                onClick={onGoDashboard}
+                                disabled={isRetaking}
+                            >
+                                <span>Quay lại</span>
+                            </button>
                         </>
                     )}
 
                     {/* Trường hợp chưa chọn mục tiêu AIM */}
                     {blockState.type === 'NO_TARGET' && (
-                        <button
-                            type="button"
-                            className="diag-action-btn is-submit"
-                            onClick={onGoTargetSelection}
-                        >
-                            Chọn mục tiêu AIM ngay
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                className="diag-action-btn is-submit"
+                                onClick={onGoTargetSelection}
+                            >
+                                Chọn mục tiêu AIM ngay
+                            </button>
+                            <button
+                                type="button"
+                                className="diag-action-btn is-outline"
+                                onClick={onGoDashboard}
+                            >
+                                <span>Quay lại</span>
+                            </button>
+                        </>
                     )}
 
                     {/* Trường hợp chưa có đề thi hoặc lỗi hệ thống */}

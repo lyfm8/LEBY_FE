@@ -1,10 +1,13 @@
 import React from 'react';
 import { Clock, HelpCircle, Headphones, BookOpen, Edit2, CheckCircle2, ShieldCheck } from 'lucide-react';
-import type { ExamQuestionItem, ExamTag, ExamType } from '../../types';
+import type { ExamQuestionItem, ExamStatus, ExamTag, ExamType } from '../../types';
 import type { ValidationResult } from '../../utils/checklistValidation';
 import { ChecklistCard } from './ChecklistCard';
 
 interface Step3Props {
+  isEditMode?: boolean;
+  editingExamStatus?: ExamStatus | null;
+  showSaveDraft?: boolean;
   testType: ExamType;
   // Nhãn phân loại PRACTICE/OUTPUT hiển thị trên trang rà soát trước khi lưu
   examTag?: ExamTag;
@@ -25,6 +28,9 @@ interface Step3Props {
  * Lưu ý nghiệp vụ: Đổi nút kích hoạt ngay thành "Lưu đề thi" và ở chế độ Archived để Admin active sau.
  */
 export const Step3_Review: React.FC<Step3Props> = ({
+  isEditMode = false,
+  editingExamStatus = null,
+  showSaveDraft = true,
   testType,
   examTag = 'PRACTICE',
   title,
@@ -215,10 +221,14 @@ export const Step3_Review: React.FC<Step3Props> = ({
         <div style={{ backgroundColor: '#FFFFFF', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', color: '#0F172A', fontWeight: 700, fontSize: '15px' }}>
             <ShieldCheck size={18} className="text-green-600" />
-            <span>Sẵn sàng lưu đề thi</span>
+            <span>{isEditMode ? 'Sẵn sàng cập nhật đề thi' : 'Sẵn sàng lưu đề thi'}</span>
           </div>
           <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 16px 0', lineHeight: 1.4 }}>
-            Tất cả thông tin và cơ cấu câu hỏi đã hợp lệ. Đề thi sẽ được lưu ở chế độ <strong>Lưu trữ (Archive)</strong> và sẵn sàng để Admin kích hoạt khi cần.
+            {isEditMode && editingExamStatus === 'ACTIVE' ? (
+              <>Tất cả thông tin và cơ cấu câu hỏi đã hợp lệ. Các thay đổi sẽ được cập nhật và giữ nguyên trạng thái <strong>Đang hoạt động (Active)</strong>.</>
+            ) : (
+              <>Tất cả thông tin và cơ cấu câu hỏi đã hợp lệ. Đề thi sẽ được lưu ở chế độ <strong>Lưu trữ (Archive)</strong> và sẵn sàng để Admin kích hoạt khi cần.</>
+            )}
           </p>
 
           <button
@@ -229,7 +239,15 @@ export const Step3_Review: React.FC<Step3Props> = ({
             onClick={onSaveOfficial}
           >
             <CheckCircle2 size={16} />
-            <span>{isSaving ? 'Đang lưu đề thi...' : 'Lưu đề thi'}</span>
+            <span>
+              {isSaving
+                ? isEditMode
+                  ? 'Đang cập nhật...'
+                  : 'Đang lưu đề thi...'
+                : isEditMode
+                  ? 'Cập nhật đề thi'
+                  : 'Lưu đề thi'}
+            </span>
           </button>
         </div>
       </div>
@@ -241,16 +259,18 @@ export const Step3_Review: React.FC<Step3Props> = ({
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
-            Lưu bản nháp
-          </button>
+          {showSaveDraft && (
+            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+              Lưu bản nháp
+            </button>
+          )}
           <button
             type="button"
             className="btn-primary-orange"
             disabled={!validationResult.canSaveOfficial || isSaving}
             onClick={onSaveOfficial}
           >
-            <span>{isSaving ? 'Đang xử lý...' : 'Lưu đề thi'}</span>
+            <span>{isSaving ? 'Đang xử lý...' : isEditMode ? 'Cập nhật đề thi' : 'Lưu đề thi'}</span>
           </button>
         </div>
       </div>

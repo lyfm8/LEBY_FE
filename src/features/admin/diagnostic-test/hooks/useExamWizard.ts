@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
 import { adminExamService } from '../services/adminExamService';
 import {
@@ -8,19 +8,30 @@ import {
   getMinRequiredDiagnosticQuestions,
 } from '../utils/matrixConstants';
 import { validateExamBeforeSave } from '../utils/checklistValidation';
-import type { ExamMatrixAvailability, ExamQuestionItem, ExamTag, ExamType } from '../types';
+import type { ExamMatrixAvailability, ExamQuestionItem, ExamStatus, ExamTag, ExamType } from '../types';
 
 /**
- * Custom hook quản lý toàn bộ quy trình Tạo đề thi mới (Wizard 3 bước).
- * Xử lý: chuyển bước, cấu hình thông tin đề, chọn câu hỏi thủ công / ma trận tự động,
- * tính toán checklist thời gian thực và lưu đề (Draft / Official).
+ * Custom hook quản lý toàn bộ quy trình Tạo mới / Chỉnh sửa đề thi (Wizard 3 bước).
+ * Hỗ trợ tự động nạp dữ liệu đề cũ khi mở từ nút "Sửa" (?id=...&edit=true).
  */
 export function useExamWizard() {
+  const { id: paramId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
 
+  const rawId = paramId ?? searchParams.get('id');
+  const parsedId = rawId ? Number(rawId) : NaN;
+  const isEditMode = searchParams.get('edit') === 'true';
+  const editingExamId = isEditMode && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
+
   // Quản lý bước hiện tại
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+
+  // Trạng thái nạp đề thi cũ khi ở chế độ Chỉnh sửa
+  const [isLoadingExam, setIsLoadingExam] = useState<boolean>(isEditMode);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [editingExamStatus, setEditingExamStatus] = useState<ExamStatus | null>(null);
 
   // Form State
   const [testType, setTestType] = useState<ExamType>('FULL_MOCK_TEST');
@@ -58,8 +69,68 @@ export function useExamWizard() {
   }, []);
 
   useEffect(() => {
-    fetchAvailability();
+    void fetchAvailability();
   }, [fetchAvailability]);
+
+  /**
+   * Nạp dữ liệu đề thi hiện có khi ở chế độ Chỉnh sửa (?id=...&edit=true).
+   */
+  useEffect(() => {
+    if (!isEditMode) {
+      setIsLoadingExam(false);
+      setLoadError(null);
+      return;
+    }
+
+    if (editingExamId === null) {
+      setLoadError('Không tìm thấy đề thi yêu cầu.');
+      setIsLoadingExam(false);
+      return;
+    }
+
+    let isCancelled = false;
+    setIsLoadingExam(true);
+    setLoadError(null);
+
+    const loadExamForEdit = async () => {
+      try {
+        const res = await adminExamService.getById(editingExamId);
+        if (isCancelled) return;
+        const data = res.data;
+        if (!data) {
+          setLoadError('Không tìm thấy đề thi yêu cầu.');
+          return;
+        }
+
+        const resolvedType = data.testType;
+        setTestType(resolvedType);
+        setExamTag(data.examTag ?? 'PRACTICE');
+        setTitle(data.title ?? '');
+        setDescription(data.description ?? '');
+        setDurationMinutes(data.durationMinutes || DEFAULT_EXAM_CONFIGS[resolvedType].durationMinutes);
+        setTargetTotalQuestions(
+          resolvedType === 'FULL_MOCK_TEST'
+            ? DEFAULT_EXAM_CONFIGS.FULL_MOCK_TEST.totalQuestions
+            : data.totalQuestions || DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions
+        );
+        setSelectedQuestions(data.questions ?? []);
+        setEditingExamStatus(data.examStatus ?? null);
+      } catch {
+        if (isCancelled) return;
+        setLoadError('Không thể tải thông tin chi tiết đề thi.');
+        toast.error('Không thể tải chi tiết đề thi');
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingExam(false);
+        }
+      }
+    };
+
+    void loadExamForEdit();
+    return () => {
+      isCancelled = true;
+    };
+  }, [isEditMode, editingExamId, toast]);
 
   /**
    * Đổi loại đề thi và áp dụng cấu hình mặc định tương ứng.
@@ -153,39 +224,66 @@ export function useExamWizard() {
     navigate(isDiagnosticRoute ? '/admin/diagnostic-tests' : '/admin/exams');
   }, [isDiagnosticRoute, navigate]);
 
+  const canSaveDraft = !isEditMode || editingExamStatus !== 'ACTIVE';
+
   /**
    * Lưu đề thi dưới dạng Bản nháp (DRAFT).
    */
   const handleSaveDraft = useCallback(async () => {
+    if (!canSaveDraft) {
+      return;
+    }
     if (!title.trim()) {
       toast.warning('Vui lòng nhập tên bộ đề thi trước khi lưu nháp');
       return;
     }
 
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      testType,
+      // Chỉ gửi examTag lựa chọn khi là FULL_MOCK_TEST, ngược lại mặc định PRACTICE
+      examTag: testType === 'FULL_MOCK_TEST' ? examTag : 'PRACTICE',
+      durationMinutes,
+      questionIds: selectedQuestions.map((q) => q.questionId),
+      isDraft: true,
+    };
+
     setIsSaving(true);
     try {
-      await adminExamService.create({
-        title: title.trim(),
-        description: description.trim(),
-        testType,
-        // Chỉ gửi examTag lựa chọn khi là FULL_MOCK_TEST, ngược lại mặc định PRACTICE
-        examTag: testType === 'FULL_MOCK_TEST' ? examTag : 'PRACTICE',
-        durationMinutes,
-        questionIds: selectedQuestions.map((q) => q.questionId),
-        isDraft: true,
-      });
-
-      toast.success('Đã lưu bản nháp đề thi thành công');
+      if (isEditMode && editingExamId !== null) {
+        await adminExamService.update(editingExamId, payload);
+        toast.success('Đã cập nhật bản nháp đề thi thành công');
+      } else {
+        await adminExamService.create(payload);
+        toast.success('Đã lưu bản nháp đề thi thành công');
+      }
       handleNavigateBack();
-    } catch {
-      toast.error('Lưu bản nháp thất bại');
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        'Lưu bản nháp thất bại';
+      toast.error(errorMsg);
     } finally {
       setIsSaving(false);
     }
-  }, [title, description, testType, examTag, durationMinutes, selectedQuestions, toast, handleNavigateBack]);
+  }, [
+    canSaveDraft,
+    title,
+    description,
+    testType,
+    examTag,
+    durationMinutes,
+    selectedQuestions,
+    isEditMode,
+    editingExamId,
+    toast,
+    handleNavigateBack,
+  ]);
 
   /**
-   * Lưu đề thi chính thức (ARCHIVE - sẵn sàng để Active sau).
+   * Lưu đề thi chính thức (Tạo mới -> ARCHIVE; Chỉnh sửa -> cập nhật và giữ trạng thái hợp lệ).
    */
   const handleSaveOfficial = useCallback(async () => {
     if (!validationResult.canSaveOfficial) {
@@ -193,33 +291,56 @@ export function useExamWizard() {
       return;
     }
 
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      testType,
+      // Chỉ gửi examTag lựa chọn khi là FULL_MOCK_TEST, ngược lại mặc định PRACTICE
+      examTag: testType === 'FULL_MOCK_TEST' ? examTag : 'PRACTICE',
+      durationMinutes,
+      questionIds: selectedQuestions.map((q) => q.questionId),
+      isDraft: false,
+    };
+
     setIsSaving(true);
     try {
-      await adminExamService.create({
-        title: title.trim(),
-        description: description.trim(),
-        testType,
-        // Chỉ gửi examTag lựa chọn khi là FULL_MOCK_TEST, ngược lại mặc định PRACTICE
-        examTag: testType === 'FULL_MOCK_TEST' ? examTag : 'PRACTICE',
-        durationMinutes,
-        questionIds: selectedQuestions.map((q) => q.questionId),
-        isDraft: false,
-      });
-
-      toast.success('Tạo và lưu đề thi thành công! Đề thi đã ở trạng thái sẵn sàng để kích hoạt.');
+      if (isEditMode && editingExamId !== null) {
+        await adminExamService.update(editingExamId, payload);
+        toast.success('Cập nhật đề thi thành công!');
+      } else {
+        await adminExamService.create(payload);
+        toast.success('Tạo và lưu đề thi thành công! Đề thi đã ở trạng thái sẵn sàng để kích hoạt.');
+      }
       handleNavigateBack();
     } catch (err: unknown) {
       const errorMsg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
         (err as { message?: string })?.message ||
-        'Không thể tạo đề thi';
+        (isEditMode ? 'Không thể cập nhật đề thi' : 'Không thể tạo đề thi');
       toast.error(errorMsg);
     } finally {
       setIsSaving(false);
     }
-  }, [validationResult.canSaveOfficial, title, description, testType, examTag, durationMinutes, selectedQuestions, toast, handleNavigateBack]);
+  }, [
+    validationResult.canSaveOfficial,
+    title,
+    description,
+    testType,
+    examTag,
+    durationMinutes,
+    selectedQuestions,
+    isEditMode,
+    editingExamId,
+    toast,
+    handleNavigateBack,
+  ]);
 
   return {
+    isEditMode,
+    editingExamStatus,
+    isLoadingExam,
+    loadError,
+    canSaveDraft,
     currentStep,
     setCurrentStep,
     testType,

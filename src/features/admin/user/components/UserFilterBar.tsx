@@ -8,22 +8,19 @@ interface UserFilterBarProps {
   filters: UserFilterParams;
   // Danh sách các mốc điểm AIM lấy từ Backend
   targetProfiles: TargetProfileOption[];
-  // Cờ cho biết người dùng có đang bật ít nhất một bộ lọc không
-  hasActiveFilters: boolean;
   // Callback cập nhật bộ lọc
   onFilterChange: (newFilters: Partial<UserFilterParams>) => void;
-  // Callback xóa toàn bộ bộ lọc
+  // Callback đặt lại toàn bộ bộ lọc
   onResetFilters: () => void;
 }
 
 /**
- * Thanh tìm kiếm và 3 bộ lọc (vai trò, mốc AIM, trạng thái) nằm trên cùng 1 hàng,
- * đồng bộ font chữ với bảng danh sách.
+ * Thanh tìm kiếm, 3 bộ lọc (vai trò, mốc AIM, trạng thái) và nút Đặt lại nằm trên cùng 1 hàng,
+ * đồng bộ font chữ và nút hành động với các trang quản trị khác.
  */
 export const UserFilterBar: React.FC<UserFilterBarProps> = ({
   filters,
   targetProfiles,
-  hasActiveFilters,
   onFilterChange,
   onResetFilters,
 }) => {
@@ -130,16 +127,18 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
           <option value="false">Bị tạm khóa</option>
         </select>
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            className="btn-secondary user-filter-reset-btn"
-            onClick={onResetFilters}
-          >
-            <RotateCcw size={14} />
-            <span>Xóa bộ lọc</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn-secondary user-filter-reset-btn"
+          onClick={() => {
+            setLocalKeyword('');
+            onResetFilters();
+          }}
+          title="Đặt lại toàn bộ bộ lọc"
+        >
+          <RotateCcw size={14} />
+          <span>Đặt lại</span>
+        </button>
       </div>
     </div>
   );

@@ -108,22 +108,25 @@
    -------------------------------------------------------------------------- */
 .part-layout-grid {
   display: grid;
-  grid-template-columns: 500px 1fr;
+  /* Dùng minmax(0, 1fr) để cột bảng Ability không bị kéo tràn ngang bởi chuỗi dài */
+  grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
   gap: 1.15rem;
   flex: 1 1 0%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
 @media (max-width: 1024px) {
   .part-layout-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .part-list-col,
 .ability-list-col {
   height: 100%;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -137,6 +140,7 @@
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   height: 100%;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -303,6 +307,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .part-card-title {
@@ -311,6 +317,8 @@
   color: #0f172a;
   margin: 0;
   line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .part-card-item.selected .part-card-title {
@@ -341,6 +349,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Nút hành động trên Card */
@@ -348,6 +358,7 @@
   display: flex;
   align-items: center;
   gap: 0.2rem;
+  flex-shrink: 0;
   opacity: 0.7;
   transition: opacity 0.15s;
 }
@@ -392,6 +403,14 @@
 
 .ability-table-container {
   width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* Cố định bề rộng cột để mô tả dài (500+ ký tự) tự ngắt dòng, không đẩy cột Kỹ năng & Thao tác */
+.modern-ability-table {
+  table-layout: fixed;
+  width: 100%;
 }
 
 .modern-ability-table thead th {
@@ -412,12 +431,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  min-width: 0;
 }
 
 .ability-name-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem;
+  min-width: 0;
 }
 
 .ability-bullet-dot {
@@ -426,6 +447,7 @@
   border-radius: 50%;
   background-color: #ea580c;
   flex-shrink: 0;
+  margin-top: 0.42rem;
 }
 
 .ability-title-text {
@@ -433,13 +455,22 @@
   font-weight: 600;
   color: var(--admin-title-color);
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ability-desc-text {
   font-size: var(--admin-sub-size);
   color: var(--admin-muted-color);
   margin: 0.15rem 0 0 0.85rem;
-  line-height: 1.4;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ability-actions-row {
@@ -702,6 +733,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   cursor: pointer;
   background-color: #ffffff;
   transition: background-color 0.12s;
@@ -721,6 +753,8 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .part-chevron-btn {
@@ -758,12 +792,20 @@
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .part-name-text {
   font-size: 0.875rem;
   font-weight: 700;
   color: #0f172a;
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tree-part-header.active-header .part-name-text {
@@ -773,8 +815,9 @@
 .part-desc-preview {
   font-size: 0.75rem;
   color: #94a3b8;
-  display: inline-block;
-  max-width: 400px;
+  display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -784,6 +827,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .part-ability-pill {
@@ -809,7 +853,7 @@
 
 .tree-abilities-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 0.55rem;
 }
 
@@ -822,6 +866,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
   transition: all 0.15s ease;
 }
 
@@ -832,7 +878,7 @@
 
 .ability-card-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.4rem;
 }
@@ -841,6 +887,8 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .ability-icon-circle {
@@ -859,13 +907,21 @@
   font-size: 0.8125rem;
   font-weight: 700;
   color: #1e293b;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ability-card-desc {
   font-size: 0.75rem;
   color: #64748b;
-  line-height: 1.4;
+  line-height: 1.45;
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .tree-empty-abilities {

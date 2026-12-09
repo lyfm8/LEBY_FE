@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, AlertCircle, Pencil, X } from 'lucide-react';
+import { isPastIsoDate } from '@/features/auth/utils/dateFormat';
+import type { ProfileActionResult } from '../hooks/useProfile';
 import type {
     UserInfoResponse,
     UserTargetResponse,
@@ -9,10 +11,27 @@ import type {
 } from '../types/profileTypes';
 import { LEARNER_TYPE_LABELS } from '../types/profileTypes';
 
+// Giới hạn độ dài họ tên khớp @Size(min = 2, max = 150) ở UpdateProfileRequest
+const MIN_FULL_NAME_LENGTH = 2;
+const MAX_FULL_NAME_LENGTH = 150;
+
+/**
+ * Lấy ngày hôm qua theo giờ máy khách định dạng YYYY-MM-DD để gán vào thuộc tính max
+ * của ô ngày sinh (khớp ràng buộc @Past của Backend: không cho phép hôm nay và tương lai).
+ */
+function getYesterdayIsoDate(): string {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const year = yesterday.getFullYear();
+    const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+    const day = String(yesterday.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 interface ProfileInfoTabProps {
     user: UserInfoResponse;
     target: UserTargetResponse | null;
-    onSave: (data: UpdateProfileRequest) => Promise<boolean>;
+    onSave: (data: UpdateProfileRequest) => Promise<ProfileActionResult>;
 }
 
 /**
@@ -31,6 +50,12 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
     const [isSaving, setIsSaving] = useState(false);
     const [successMsg, setSuccessMsg] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
+    // Thông báo lỗi hiển thị trực tiếp dưới ô Họ và tên & Ngày sinh
+    const [fullNameError, setFullNameError] = useState('');
+    const [dobError, setDobError] = useState('');
+
+    // Tính sẵn ngày lớn nhất hợp lệ (hôm qua) cho date picker
+    const maxDobDate = useMemo(() => getYesterdayIsoDate(), []);
 
     useEffect(() => {
         setFullName(user.fullName || '');
@@ -46,6 +71,8 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
         setDob(user.dob || '');
         setLearnerType(user.learnerType || '');
         setErrorMsg('');
+        setFullNameError('');
+        setDobError('');
         setIsEditing(false);
     }
 
@@ -53,25 +80,46 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
         e.preventDefault();
         setErrorMsg('');
         setSuccessMsg('');
+        setFullNameError('');
+        setDobError('');
 
-        // Bước 1: Validate hợp lệ họ và tên
-        if (!fullName.trim() || fullName.trim().length < 2) {
-            setErrorMsg('Họ và tên không được để trống (tối thiểu 2 ký tự).');
+        // Bước 1: Validate hợp lệ họ và tên (hiển thị lỗi inline ngay dưới ô input + banner)
+        const trimmedName = fullName.trim();
+        if (!trimmedName || trimmedName.length < MIN_FULL_NAME_LENGTH) {
+            const msg = 'Họ và tên không được để trống (tối thiểu 2 ký tự).';
+            setFullNameError(msg);
+            setErrorMsg(msg);
+            return;
+        }
+        if (trimmedName.length > MAX_FULL_NAME_LENGTH) {
+            const msg = `Họ và tên không được vượt quá ${MAX_FULL_NAME_LENGTH} ký tự.`;
+            setFullNameError(msg);
+            setErrorMsg(msg);
             return;
         }
 
-        // Bước 2: Gửi request cập nhật và khóa lại form sau khi thành công
+        // Bước 2: Validate ngày sinh phải nằm trong quá khứ (khớp @Past của Backend)
+        if (dob && !isPastIsoDate(dob)) {
+            const msg = 'Ngày sinh phải là ngày trong quá khứ.';
+            setDobError(msg);
+            setErrorMsg(msg);
+            return;
+        }
+
+        // Bước 3: Gửi request cập nhật và hiển thị chính xác phản hồi thành công hoặc lỗi từ Backend
         setIsSaving(true);
         try {
-            const success = await onSave({
-                fullName: fullName.trim(),
+            const result = await onSave({
+                fullName: trimmedName,
                 dob: dob || null,
                 learnerType: learnerType ? learnerType : null,
             });
 
-            if (success) {
+            if (result.success) {
                 setSuccessMsg('Đã lưu thông tin cá nhân thành công!');
                 setIsEditing(false);
+            } else {
+                setErrorMsg(result.error || 'Không thể lưu thông tin cá nhân. Vui lòng thử lại.');
             }
         } finally {
             setIsSaving(false);
@@ -103,21 +151,49 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
                     </div>
                 )}
 
-                <form className="pf-form" onSubmit={handleSubmit}>
+                <form className="pf-form" onSubmit={handleSubmit} noValidate>
                     <div className="pf-form__grid">
                         <div className="pf-form__group">
-                            <label className="pf-form__label">
-                                Họ và tên <span className="pf-required">*</span>
-                            </label>
+                            <div className="pf-form__label-row">
+                                <label className="pf-form__label" htmlFor="pf-fullname-input">
+                                    Họ và tên <span className="pf-required">*</span>
+                                </label>
+                                {isEditing && (
+                                    <span
+                                        className={`pf-char-count ${
+                                            fullName.trim().length > MAX_FULL_NAME_LENGTH ? 'is-over' : ''
+                                        }`}
+                                    >
+                                        {fullName.trim().length}/{MAX_FULL_NAME_LENGTH}
+                                    </span>
+                                )}
+                            </div>
                             <input
+                                id="pf-fullname-input"
                                 type="text"
-                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''} ${fullNameError ? 'is-error' : ''}`}
                                 value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
+                                onChange={(e) => {
+                                    const nextVal = e.target.value;
+                                    setFullName(nextVal);
+                                    if (nextVal.trim().length > MAX_FULL_NAME_LENGTH) {
+                                        setFullNameError(
+                                            `Họ và tên không được vượt quá ${MAX_FULL_NAME_LENGTH} ký tự.`
+                                        );
+                                    } else if (fullNameError) {
+                                        setFullNameError('');
+                                    }
+                                }}
                                 placeholder="Nhập họ và tên của bạn"
                                 disabled={!isEditing}
+                                aria-invalid={Boolean(fullNameError)}
                                 required
                             />
+                            {fullNameError && (
+                                <span className="pf-form__error" role="alert">
+                                    {fullNameError}
+                                </span>
+                            )}
                         </div>
 
                         <div className="pf-form__group">
@@ -132,14 +208,22 @@ export function ProfileInfoTab({ user, target, onSave }: ProfileInfoTabProps) {
                         </div>
 
                         <div className="pf-form__group">
-                            <label className="pf-form__label">Ngày sinh</label>
+                            <label className="pf-form__label" htmlFor="pf-dob-input">Ngày sinh</label>
                             <input
+                                id="pf-dob-input"
                                 type="date"
-                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''}`}
+                                max={maxDobDate}
+                                className={`pf-form__input ${!isEditing ? 'is-disabled' : ''} ${dobError ? 'is-error' : ''}`}
                                 value={dob}
-                                onChange={(e) => setDob(e.target.value)}
+                                onChange={(e) => {
+                                    // Cập nhật ngày sinh và xóa lỗi cũ ngay khi người dùng chỉnh lại giá trị
+                                    setDob(e.target.value);
+                                    if (dobError) setDobError('');
+                                }}
                                 disabled={!isEditing}
                             />
+                            {/* Hiển thị lỗi ngay dưới ô Ngày sinh khi nhập ngày trong tương lai */}
+                            {dobError && <span className="pf-form__error">{dobError}</span>}
                         </div>
 
                         <div className="pf-form__group">

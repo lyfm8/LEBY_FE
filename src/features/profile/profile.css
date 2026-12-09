@@ -273,6 +273,60 @@
     border-color: #e2e8f0;
 }
 
+.pf-form__hint {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.pf-form__input.is-error {
+    border-color: #dc2626;
+}
+
+.pf-form__error {
+    font-size: 12px;
+    font-weight: 500;
+    color: #dc2626;
+    line-height: 1.4;
+}
+
+.pf-password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pf-password-wrapper .pf-form__input {
+    width: 100%;
+    padding-right: 44px;
+}
+
+.pf-password-toggle {
+    position: absolute;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.pf-password-toggle:hover:not(:disabled) {
+    color: #0f172a;
+    background-color: #f1f5f9;
+}
+
+.pf-password-toggle:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
 .pf-form__actions {
     display: flex;
     align-items: center;
@@ -300,6 +354,13 @@
     background: #f8fafc;
     border-color: #94a3b8;
     color: #0f172a;
+}
+
+.pf-btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
 }
 
 .pf-btn-cancel {
@@ -1487,4 +1548,284 @@
     font-weight: 600;
     color: #94a3b8;
     padding: 6px 0;
+}
+
+/* ==========================================================================
+   TAB LỊCH SỬ LỘ TRÌNH HỌC TẬP (UC15)
+   ========================================================================== */
+.pf-history-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pf-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pf-history-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    background-color: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-history-card.is-current {
+    border-color: #fdba74;
+    background-color: #fffcf8;
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.06);
+}
+
+.pf-history-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pf-history-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pf-history-version {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.pf-history-aim {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c2410c;
+    background-color: #ffedd5;
+    padding: 3px 10px;
+    border-radius: 9999px;
+}
+
+.pf-history-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 9999px;
+}
+
+.pf-history-badge.is-active {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.pf-history-badge.is-completed {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.pf-history-badge.is-archived {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.pf-history-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pf-history-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.pf-history-continue-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background-color: #ea580c;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.pf-history-continue-btn:hover {
+    background-color: #c2410c;
+}
+
+.pf-history-desc {
+    margin: 8px 0 0 0;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.pf-history-progress {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pf-history-progress__labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #475569;
+}
+
+.pf-history-progress__pct {
+    color: #0f172a;
+}
+
+.pf-history-items-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.pf-history-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ea580c;
+    cursor: pointer;
+}
+
+.pf-history-toggle-btn:hover {
+    color: #c2410c;
+}
+
+.pf-history-items-list {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pf-history-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+
+.pf-history-item-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.pf-history-item-order {
+    font-size: 12px;
+    font-weight: 700;
+    color: #c2410c;
+    background-color: #ffedd5;
+    padding: 2px 7px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.pf-history-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pf-history-item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.pf-history-item-part {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.pf-history-item-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.pf-history-item-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.pf-history-item-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 9999px;
+}
+
+.pf-history-item-status.is-done {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.pf-history-item-status.is-progress {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.pf-history-item-status.is-locked {
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.pf-form__label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pf-char-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: #94a3b8;
+}
+
+.pf-char-count.is-over {
+    color: #dc2626;
+    font-weight: 700;
 }

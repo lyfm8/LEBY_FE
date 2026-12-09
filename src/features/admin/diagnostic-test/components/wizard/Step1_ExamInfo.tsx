@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, FileText, HelpCircle, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { DEFAULT_EXAM_CONFIGS } from '../../utils/matrixConstants';
 import type { ExamTag, ExamType } from '../../types';
 
@@ -12,6 +12,7 @@ interface Step1Props {
   durationMinutes: number;
   totalQuestions: number;
   minDiagnosticQuestions?: number;
+  showSaveDraft?: boolean;
   onTypeChange: (type: ExamType) => void;
   // Callback cập nhật nhãn phân loại PRACTICE/OUTPUT khi admin chọn FULL_MOCK_TEST
   onExamTagChange: (tag: ExamTag) => void;
@@ -35,6 +36,7 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
   durationMinutes,
   totalQuestions,
   minDiagnosticQuestions = DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions,
+  showSaveDraft = true,
   onTypeChange,
   onExamTagChange,
   onTitleChange,
@@ -66,7 +68,6 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
             >
               <div className="radio-card-header">
                 <div className="radio-card-title-wrap">
-                  <TrendingUp size={20} className="text-orange-500" />
                   <span>Đề thi chẩn đoán</span>
                 </div>
                 <input
@@ -87,7 +88,6 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
             >
               <div className="radio-card-header">
                 <div className="radio-card-title-wrap">
-                  <FileText size={20} className="text-orange-500" />
                   <span>Đề thi thử tổng hợp</span>
                 </div>
                 <input
@@ -271,9 +271,11 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
-            Lưu bản nháp
-          </button>
+          {showSaveDraft && (
+            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+              Lưu bản nháp
+            </button>
+          )}
           <button
             type="button"
             className="btn-primary-orange"

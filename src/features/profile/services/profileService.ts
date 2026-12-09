@@ -4,6 +4,7 @@ import type {
     ProfileResponse,
     UpdateProfileRequest,
     ChangePasswordRequest,
+    LearningPathHistoryResponse,
 } from '../types/profileTypes';
 
 /**
@@ -40,5 +41,14 @@ export const profileService = {
     async changePassword(data: ChangePasswordRequest): Promise<ApiResponse<null>> {
         // Gọi API đổi mật khẩu; Backend sẽ tự tăng tokenVersion để vô hiệu hóa các phiên đăng nhập cũ
         return apiClient.post<ApiResponse<null>>('/api/users/change-password', data);
+    },
+
+    /**
+     * Lấy lịch sử toàn bộ các phiên bản lộ trình học tập của người dùng hiện tại (UC15).
+     */
+    async getLearningPathHistory(): Promise<ApiResponse<LearningPathHistoryResponse[]>> {
+        return apiClient.get<ApiResponse<LearningPathHistoryResponse[]>>(
+            '/api/users/learning-paths/history'
+        );
     },
 };

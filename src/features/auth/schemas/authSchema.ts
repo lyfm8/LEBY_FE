@@ -63,6 +63,7 @@ export const registerSchema = z
         password: z
             .string()
             .min(8, 'Mật khẩu phải từ 8 ký tự trở lên.')
+            .max(72, 'Mật khẩu không được vượt quá 72 ký tự.')
             .regex(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'Mật khẩu cần có chữ hoa, chữ thường và số.'),
         confirmPassword: z
             .string()
@@ -121,7 +122,7 @@ export const resetPasswordSchema = z
         newPassword: z
             .string()
             .min(8, 'Mật khẩu mới phải từ 8 ký tự trở lên.')
-            .max(100, 'Mật khẩu mới không được vượt quá 100 ký tự.')
+            .max(72, 'Mật khẩu mới không được vượt quá 72 ký tự.')
             .regex(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'Mật khẩu cần có chữ hoa, chữ thường và số.'),
         confirmPassword: z
             .string()

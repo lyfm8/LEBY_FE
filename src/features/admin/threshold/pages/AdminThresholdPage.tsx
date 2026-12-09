@@ -15,7 +15,7 @@ import type { PartThresholdFormValues, AbilityRuleFormValues } from '../utils/sc
 import { ModuleThresholdMatrixTable } from '../components/ModuleThresholdMatrixTable';
 import { PartThresholdFormModal } from '../components/PartThresholdFormModal';
 import { AbilityRuleFormModal } from '../components/AbilityRuleFormModal';
-import { Edit2, Trash2, Plus, Grid, Sliders, Layers, CheckCircle, AlertCircle, X, Search, Filter } from 'lucide-react';
+import { Edit2, Trash2, Plus, Grid, Sliders, Layers, CheckCircle, AlertCircle, X, Search, Filter, RotateCcw } from 'lucide-react';
 import '../admin-threshold.css';
 
 type ActiveTab = 'matrix' | 'ability' | 'part';
@@ -89,11 +89,24 @@ export const AdminThresholdPage: React.FC = () => {
     }, 4500);
   }, []);
 
+  // Bóc tách lỗi chi tiết từ phản hồi Backend (ưu tiên lỗi từng trường trong errors map)
   const getErrorMessage = (error: unknown, fallback: string): string => {
     if (typeof error === 'object' && error !== null && 'response' in error) {
-      const axiosErr = error as { response?: { data?: { message?: string } } };
-      if (axiosErr.response?.data?.message) {
-        return axiosErr.response.data.message;
+      const axiosErr = error as {
+        response?: { data?: { message?: string; errors?: Record<string, string> } };
+      };
+      const fieldErrors = axiosErr.response?.data?.errors;
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        const details = Object.values(fieldErrors).filter(
+          (item): item is string => typeof item === 'string' && item.trim().length > 0
+        );
+        if (details.length > 0) {
+          return details.join(' ');
+        }
+      }
+      const message = axiosErr.response?.data?.message;
+      if (message && message !== 'Validation failed') {
+        return message;
       }
     }
     if (error instanceof Error) return error.message;
@@ -446,6 +459,19 @@ export const AdminThresholdPage: React.FC = () => {
                     className="search-input"
                   />
                 </div>
+
+                <button
+                  type="button"
+                  className="threshold-reset-btn"
+                  onClick={() => {
+                    setSelectedPartIdForAbilityTab(undefined);
+                    setSearchAbilityQuery('');
+                  }}
+                  title="Đặt lại toàn bộ bộ lọc"
+                >
+                  <RotateCcw size={14} />
+                  <span>Đặt lại</span>
+                </button>
               </div>
             </div>
 
@@ -477,12 +503,12 @@ export const AdminThresholdPage: React.FC = () => {
                         <td className="threshold-primary-cell">{rule.abilityName}</td>
                         <td className="admin-cell-muted">{rule.partName || '-'}</td>
                         <td className="text-center">
-                          <span className="badge badge-yellow">
+                          <span className="badge badge-gray">
                             &lt; {rule.weakMax}%
                           </span>
                         </td>
                         <td className="text-center">
-                          <span className="badge badge-green">
+                          <span className="badge badge-gray">
                             &ge; {rule.stableMin}%
                           </span>
                         </td>
@@ -581,6 +607,19 @@ export const AdminThresholdPage: React.FC = () => {
                     ))}
                   </select>
                 </div>
+
+                <button
+                  type="button"
+                  className="threshold-reset-btn"
+                  onClick={() => {
+                    setSelectedPartIdForPartTab(undefined);
+                    setSelectedAimForPartTab(undefined);
+                  }}
+                  title="Đặt lại toàn bộ bộ lọc"
+                >
+                  <RotateCcw size={14} />
+                  <span>Đặt lại</span>
+                </button>
               </div>
             </div>
 
@@ -618,13 +657,13 @@ export const AdminThresholdPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="text-center">
-                            <span className="badge badge-green">
+                            <span className="badge badge-gray">
                               &ge; {rule.passScore}%
                             </span>
                           </td>
                           <td className="text-center">
                             {rule.confirmingScore != null ? (
-                              <span className="badge badge-blue">
+                              <span className="badge badge-gray">
                                 &ge; {rule.confirmingScore}%
                               </span>
                             ) : (
@@ -633,7 +672,7 @@ export const AdminThresholdPage: React.FC = () => {
                           </td>
                           <td className="text-center">
                             {rule.fullPartThreshold != null ? (
-                              <span className="badge badge-red">
+                              <span className="badge badge-gray">
                                 &lt; {rule.fullPartThreshold}%
                               </span>
                             ) : (
