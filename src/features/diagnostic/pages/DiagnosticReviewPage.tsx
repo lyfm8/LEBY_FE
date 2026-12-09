@@ -1,9 +1,9 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { AudioPlayer } from '../components/AudioPlayer';
+import { ExamAudioPlayer } from '@/shared/exam/components/ExamAudioPlayer';
 import { DiagnosticHeader } from '../components/DiagnosticHeader';
-import { QuestionCard } from '../components/QuestionCard';
-import { QuestionPalette } from '../components/QuestionPalette';
+import { ExamQuestionCard } from '@/shared/exam/components/ExamQuestionCard';
+import { ExamQuestionPalette } from '@/shared/exam/components/ExamQuestionPalette';
 import { useDiagnosticReview } from '../hooks/useDiagnosticReview';
 import '../diagnostic.css';
 
@@ -155,7 +155,7 @@ export default function DiagnosticReviewPage() {
                 <section className="diag-main-column">
                     {/* Thanh phát audio tương ứng câu Nghe đang chọn: không giới hạn số lần phát và cho phép tua */}
                     {currentStep.audioUrl && (
-                        <AudioPlayer
+                        <ExamAudioPlayer
                             stepKey={currentStep.audioKey || `review_step_${currentStep.stepIndex}`}
                             src={currentStep.audioUrl}
                             isLocked={false}
@@ -166,7 +166,7 @@ export default function DiagnosticReviewPage() {
                     )}
 
                     {/* Khung hiển thị câu hỏi/chùm câu: tô xanh/đỏ đáp án, cho gắn cờ lại và nút Giải thích mở rộng */}
-                    <QuestionCard
+                    <ExamQuestionCard
                         step={currentStep}
                         answers={answers}
                         flagged={flagged}
@@ -210,7 +210,7 @@ export default function DiagnosticReviewPage() {
 
                 {/* Cột phải: Bảng Palette hiển thị xanh lá (đúng) / đỏ (sai), lọc câu đúng/sai và cờ */}
                 <section className="diag-sidebar-column">
-                    <QuestionPalette
+                    <ExamQuestionPalette
                         questions={reviewData.questions}
                         activeOrderNos={activeQuestionOrderNos}
                         answers={answers}

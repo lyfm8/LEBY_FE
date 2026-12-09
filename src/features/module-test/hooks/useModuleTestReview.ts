@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ExamRevealedInfo, ExamStep, OptionKey } from '../../../shared/exam/types/examTypes';
-import { parseExamApiError } from '../../../shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -58,7 +58,7 @@ export function useModuleTestReview(moduleIdParam?: string, attemptIdParam?: str
             setCurrentStepIndex(0);
             setFocusedOrderNo(null);
         } catch (err) {
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể tải dữ liệu xem lại bài kiểm tra.'
             );

@@ -12,6 +12,11 @@ interface ManualPickerSectionProps {
   onReorderQuestions?: (newQuestions: ExamQuestionItem[]) => void;
 }
 
+function formatQuestionCode(partId: number | undefined, questionId: number): string {
+  const partNo = partId || 1;
+  return `Q-P${partNo}-${String(questionId).padStart(4, '0')}`;
+}
+
 /**
  * Giao diện Bước 2 - Phương thức A: Chọn câu hỏi thủ công từ Question Bank.
  * Bố cục: Cột trái nhỏ gọn cho Câu hỏi đã chọn, cột phải rộng rãi cho Ngân hàng câu hỏi.
@@ -71,7 +76,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
         questionId: q.id,
         orderNo: selectedQuestions.length + 1,
         points: 5,
-        questionCode: `Q-P${partNo}-${String(q.id).padStart(4, '0')}`,
+        questionCode: formatQuestionCode(partNo, q.id),
         questionName: q.name,
         partId: q.partId,
         partNumber: partNo,
@@ -199,7 +204,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
             bankQuestions.map((q) => {
               const isChecked = selectedIds.has(q.id);
               const partNo = q.partId || 1;
-              const code = `Q-P${partNo}-${String(q.id).padStart(4, '0')}`;
+              const code = formatQuestionCode(partNo, q.id);
 
               return (
                 <div

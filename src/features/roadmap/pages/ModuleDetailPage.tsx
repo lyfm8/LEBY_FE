@@ -7,8 +7,8 @@ import {
     AlertCircle,
     RotateCcw,
     ArrowLeft,
-    Sparkles,
 } from 'lucide-react';
+import { buildLessonRoutePath } from '@/shared/utils/lessonRouteUtils';
 import { RoadmapSkeleton } from '../components/RoadmapSkeleton';
 import { useModuleDetail } from '../hooks/useModuleDetail';
 import type { ModuleLessonItem } from '../types/roadmapTypes';
@@ -191,11 +191,7 @@ export default function ModuleDetailPage() {
                     {lesson.isCompleted && (
                         <div className="module-lesson-item__check-wrap">
                             <Link
-                                to={
-                                    isTheoryLesson
-                                        ? `/modules/${data.moduleId}/lessons/${lesson.id}`
-                                        : `/modules/${data.moduleId}/lessons/${lesson.id}/practice`
-                                }
+                                to={buildLessonRoutePath(data.moduleId, lesson.id, lesson.type)}
                                 className="module-lesson-item__review-link"
                             >
                                 {isTheoryLesson ? 'Xem lại' : 'Làm lại'}
@@ -209,11 +205,7 @@ export default function ModuleDetailPage() {
                     {/* Bài đang mở sẵn sàng -> hiển thị nút CTA chính */}
                     {isCurrent && (
                         <Link
-                            to={
-                                isTheoryLesson
-                                    ? `/modules/${data.moduleId}/lessons/${lesson.id}`
-                                    : `/modules/${data.moduleId}/lessons/${lesson.id}/practice`
-                            }
+                            to={buildLessonRoutePath(data.moduleId, lesson.id, lesson.type)}
                             className="module-lesson-item__start-btn"
                         >
                             {isTheoryLesson ? 'Học ngay' : 'Luyện tập ngay'}

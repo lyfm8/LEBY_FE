@@ -5,7 +5,7 @@ import type {
     ExamStep,
     OptionKey,
 } from '@/shared/exam/types/examTypes';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -69,7 +69,7 @@ export function useMockExamReview(attemptIdParam?: string) {
             setFocusedOrderNo(null);
         } catch (err) {
             // Chuẩn hóa thông báo lỗi từ Backend
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể tải dữ liệu xem lại bài thi thử.'
             );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { mockExamService } from '../services/mockExamService';
 import type { ExamTag, MockExamListData, MockExamListItem } from '../types/mockExamTypes';
 import {
@@ -67,7 +67,7 @@ export function useMockExamList() {
                     return;
                 } catch (pendingErr) {
                     // Chuẩn hóa lỗi khi đẩy bài nộp treo
-                    const parsedPending = parseExamApiError(pendingErr, '');
+                    const parsedPending = parseApiError(pendingErr, '');
                     // Nếu hết hạn phiên đăng nhập thì đưa học viên về trang login
                     if (parsedPending.status === 401) {
                         navigate('/login', { replace: true });
@@ -89,7 +89,7 @@ export function useMockExamList() {
             setListData(res.data);
         } catch (err) {
             // Chuyển đổi ngoại lệ Axios thành thông báo dễ hiểu
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể tải danh sách đề thi thử ETS. Vui lòng thử lại.'
             );
@@ -175,7 +175,7 @@ export function useMockExamList() {
             navigate(`/mock-exam/room/${res.data.attemptId}`);
         } catch (err) {
             // Phân tích lỗi từ Backend (ví dụ chưa mở khóa đề OUTPUT)
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể khởi tạo phiên thi thử lúc này. Vui lòng thử lại.'
             );

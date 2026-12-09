@@ -137,11 +137,6 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
                                                 <span className={`code-pill ${isGroup ? 'group' : 'standalone'}`}>
                                                     {isGroup ? `G-${q.id}` : `Q-${q.id}`}
                                                 </span>
-                                                {isGroup && (
-                                                    <span className="group-counter-tag">
-                                                        Chùm · {q.itemCount || 3} câu
-                                                    </span>
-                                                )}
                                             </div>
                                             <div className="question-item-name">{q.name}</div>
                                             {q.summary && (

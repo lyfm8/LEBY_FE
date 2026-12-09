@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { mockExamService } from '../services/mockExamService';
 import type { MockExamReportData } from '../types/mockExamTypes';
 
@@ -46,7 +46,7 @@ export function useMockExamReport(attemptIdParam?: string) {
             setSelectedPartNo(null);
         } catch (err) {
             // Phân tích thông báo lỗi từ Axios / ApiResponse
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể tải báo cáo kết quả bài thi thử lúc này.'
             );

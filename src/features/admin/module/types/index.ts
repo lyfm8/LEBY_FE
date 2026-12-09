@@ -63,13 +63,20 @@ export interface QuestionBankFilterParams {
   structureType?: QuestionStructureFilter;
 }
 
+export interface QuestionDetailAbilityDto {
+  id?: number;
+  name?: string;
+  abilityId?: number;
+  abilityName?: string;
+}
+
 export interface QuestionDetailSubItem {
   id: number;
   name: string;
   orderNo: number | null;
-  text: string;
+  text?: string | null;
   difficulty: number | null;
-  abilities?: Array<{ id: number; name: string }>;
+  abilities?: QuestionDetailAbilityDto[];
 }
 
 export interface QuestionDetailDto {
@@ -82,7 +89,8 @@ export interface QuestionDetailDto {
   difficulty: number | null;
   text?: string | null;
   isGroup?: boolean;
-  abilities?: Array<{ id: number; name: string }>;
+  abilities?: QuestionDetailAbilityDto[];
+  items?: QuestionDetailSubItem[];
   subQuestions?: QuestionDetailSubItem[];
 }
 

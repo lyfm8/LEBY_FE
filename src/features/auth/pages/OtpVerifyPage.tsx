@@ -6,6 +6,7 @@ import { AuthCard } from '../components/AuthCard';
 import { OtpVerifyForm } from '../components/OtpVerifyForm';
 import { authService } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
+import { useOtpCountdown } from '../hooks/useOtpCountdown';
 import type { OtpFormValues } from '../schemas/authSchema';
 import type { PendingRegister, RegisterRequest } from '../types/authTypes';
 import '../auth.css';
@@ -60,34 +61,14 @@ export const OtpVerifyPage: React.FC = () => {
 
     // Trạng thái đếm ngược OTP: cooldown 60s gửi lại + hiệu lực 10 phút (600s theo BR01)
     const [otpSent, setOtpSent] = useState(otpAlreadySent || shouldAutoSendOtp);
-    const [cooldown, setCooldown] = useState(otpAlreadySent || shouldAutoSendOtp ? 60 : 0);
-    const [expirySeconds, setExpirySeconds] = useState(otpAlreadySent || shouldAutoSendOtp ? 600 : 0);
+    const {
+        cooldown,
+        expirySeconds,
+        startTimers: startCooldown,
+        resetCooldown,
+    } = useOtpCountdown({ initialActive: otpAlreadySent || shouldAutoSendOtp });
     // Chặn gọi trùng API sendOtp 2 lần khi React StrictMode mount lại component trong môi trường dev
     const initialSendTriggeredRef = useRef(false);
-
-    const hasCooldown = cooldown > 0;
-    const hasExpiry = expirySeconds > 0;
-
-    useEffect(() => {
-        if (!hasCooldown) return;
-        const id = setInterval(() => {
-            setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
-        return () => clearInterval(id);
-    }, [hasCooldown]);
-
-    useEffect(() => {
-        if (!hasExpiry) return;
-        const id = setInterval(() => {
-            setExpirySeconds((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
-        return () => clearInterval(id);
-    }, [hasExpiry]);
-
-    const startCooldown = useCallback(() => {
-        setCooldown(60);
-        setExpirySeconds(600);
-    }, []);
 
     /**
      * Gọi API gửi / gửi lại mã OTP.
@@ -152,12 +133,12 @@ export const OtpVerifyPage: React.FC = () => {
                 }
 
                 setGlobalError(resolvedMessage);
-                setCooldown(0);
+                resetCooldown();
             } finally {
                 setIsSendingOtp(false);
             }
         },
-        [pending, location.pathname, navigate, startCooldown]
+        [pending, location.pathname, navigate, startCooldown, resetCooldown]
     );
 
     useEffect(() => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamStep, OptionKey } from '@/shared/exam/types/examTypes';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
 import {
     buildExamSteps,
@@ -169,8 +169,8 @@ export function useMockExamRoom(attemptIdParam?: string) {
 
     // Quy đổi lỗi HTTP từ Backend thành BlockedState rõ ràng cho giao diện phòng thi
     const mapBlockedError = (err: unknown): MockExamBlockedState => {
-        // Parse lỗi chuẩn hóa từ shared examErrorUtils
-        const parsed = parseExamApiError(
+        // Parse lỗi chuẩn hóa từ core apiErrorUtils
+        const parsed = parseApiError(
             err,
             'Không thể mở phòng thi thử ETS lúc này. Vui lòng thử lại.'
         );
@@ -239,7 +239,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
                     });
                     return;
                 } catch (pendingErr) {
-                    const parsedPending = parseExamApiError(pendingErr, '');
+                    const parsedPending = parseApiError(pendingErr, '');
                     // Nếu hết hạn đăng nhập thì chuyển về /login (vẫn giữ pendingPayload để lần sau nộp tiếp)
                     if (parsedPending.status === 401) {
                         navigate('/login', { replace: true });
@@ -270,7 +270,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
             // Không có phiên đang dở nào -> đưa học viên về sảnh chọn đề thi thử ETS
             navigate('/mock-exam', { replace: true });
         } catch (err) {
-            const parsed = parseExamApiError(err, '');
+            const parsed = parseApiError(err, '');
             // Nếu chưa đăng nhập thì chuyển hướng trang login
             if (parsed.status === 401) {
                 navigate('/login', { replace: true });
@@ -387,7 +387,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
                 // Xác nhận trạng thái kết nối ổn định
                 setIsOffline(false);
             } catch (err) {
-                const parsed = parseExamApiError(err, '');
+                const parsed = parseApiError(err, '');
                 // Đánh dấu banner ngoại tuyến nếu lỗi mạng
                 if (parsed.isNetworkError) {
                     setIsOffline(true);
@@ -467,7 +467,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
                     setIsOffline(false);
                 })
                 .catch((err) => {
-                    const parsed = parseExamApiError(err, '');
+                    const parsed = parseApiError(err, '');
                     // Hiển thị banner mất mạng nếu request thất bại do kết nối
                     if (parsed.isNetworkError) {
                         setIsOffline(true);
@@ -698,7 +698,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
                     replace: true,
                 });
             } catch (err) {
-                const parsed = parseExamApiError(
+                const parsed = parseApiError(
                     err,
                     'Không thể nộp bài lúc này. Vui lòng thử lại.'
                 );

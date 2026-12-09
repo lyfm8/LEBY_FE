@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import type { PartResult, DirectiveType, AbilityStatus } from '../types/diagnosticTypes';
+import { getAbilityStatusMeta } from '@/shared/utils/abilityStatusUtils';
+import type { PartResult, DirectiveType } from '../types/diagnosticTypes';
 
 interface PartResultCardProps {
     result: PartResult;
@@ -19,20 +20,6 @@ function getDirectiveStyle(directive: DirectiveType) {
             return { badgeClass: 'is-full-part', barClass: 'is-full-part', defaultLabel: 'Mất gốc' };
         default:
             return { badgeClass: 'is-confirm', barClass: 'is-confirm', defaultLabel: 'Cần đánh giá' };
-    }
-}
-
-function getAbilityStatusBadge(status: AbilityStatus) {
-    switch (status) {
-        case 'STABLE':
-            return { cls: 'is-stable', label: 'Vững vàng' };
-        case 'DEVELOPING':
-            return { cls: 'is-developing', label: 'Đang phát triển' };
-        case 'UNCERTAIN':
-            return { cls: 'is-uncertain', label: 'Chưa đủ dữ liệu' };
-        case 'WEAK':
-        default:
-            return { cls: 'is-weak', label: 'Cần bồi dưỡng' };
     }
 }
 
@@ -86,7 +73,7 @@ export function PartResultCard({ result, isExpanded, onToggleExpand }: PartResul
                     {isExpanded && (
                         <div className="diag-part-abilities-list">
                             {result.abilities.map((ab) => {
-                                const st = getAbilityStatusBadge(ab.status);
+                                const st = getAbilityStatusMeta(ab.status, { fallback: 'weak' });
                                 return (
                                     <div key={ab.abilityId} className="diag-part-ability-row">
                                         <div className="diag-part-ability-info">
@@ -97,7 +84,7 @@ export function PartResultCard({ result, isExpanded, onToggleExpand }: PartResul
                                         </div>
                                         <div className="diag-part-ability-right">
                                             <span className="diag-part-ability-pct">{ab.accuracyPercent}%</span>
-                                            <span className={`diag-ability-pill ${st.cls}`}>{st.label}</span>
+                                            <span className={`diag-ability-pill ${st.className}`}>{st.label}</span>
                                         </div>
                                     </div>
                                 );

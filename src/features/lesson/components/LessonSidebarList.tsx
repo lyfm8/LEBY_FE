@@ -1,21 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Award, Lock } from 'lucide-react';
-import type { LessonContentType, LessonNavItem } from '../types/lessonTypes';
-
-/**
- * Tạo đường dẫn đúng phòng học tương ứng với loại bài học:
- * - Bài thực hành (PRACTICE) -> Phòng luyện tập tức thì (UC12)
- * - Bài giảng lý thuyết (VIDEO) -> Phòng học bài giảng Video (UC11)
- */
-export function buildLessonRoutePath(
-    moduleId: number,
-    lessonId: number,
-    lessonType?: LessonContentType
-): string {
-    return lessonType === 'PRACTICE'
-        ? `/modules/${moduleId}/lessons/${lessonId}/practice`
-        : `/modules/${moduleId}/lessons/${lessonId}`;
-}
+import { buildLessonRoutePath } from '@/shared/utils/lessonRouteUtils';
+import type { LessonNavItem } from '../types/lessonTypes';
 
 /**
  * Thuộc tính đầu vào cho cột danh sách bài học trong cùng mô-đun.

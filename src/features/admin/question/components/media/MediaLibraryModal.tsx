@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
     AlertCircle,
     Check,
-    ChevronLeft,
-    ChevronRight,
     Copy,
     Eye,
     EyeOff,
@@ -13,6 +11,7 @@ import {
     UploadCloud,
     X,
 } from 'lucide-react';
+import { AdminPagination } from '@/features/admin/layout/components/AdminPagination';
 import { useMediaHistory, useMediaUpload, type SavedMedia } from '@/features/media';
 import { useToast } from '@/core/ui';
 import { formatBytes, formatClockTime } from '@/shared/utils/formatters';
@@ -332,35 +331,15 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({ isOpen, on
                                 </div>
                             )}
 
-                            {totalItems > 0 && (
-                                <div className="question-pagination-bar" style={{ padding: '0.5rem 0 0 0' }}>
-                                    <div className="pagination-counter" style={{ fontSize: '0.75rem' }}>
-                                        Trang <strong>{page + 1}</strong> / <strong>{totalPages}</strong> 
-                                    </div>
-                                    <div className="pagination-btn-group">
-                                        <button
-                                            type="button"
-                                            className="pagination-nav-btn"
-                                            style={{ minWidth: '2rem', height: '2rem' }}
-                                            disabled={page <= 0 || isLoadingHistory}
-                                            onClick={() => setPage(page - 1)}
-                                            title="Trang trước"
-                                        >
-                                            <ChevronLeft size={15} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="pagination-nav-btn"
-                                            style={{ minWidth: '2rem', height: '2rem' }}
-                                            disabled={page + 1 >= totalPages || isLoadingHistory}
-                                            onClick={() => setPage(page + 1)}
-                                            title="Trang sau"
-                                        >
-                                            <ChevronRight size={15} />
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                            <AdminPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                totalItems={totalItems}
+                                pageSize={5}
+                                itemLabel="tệp"
+                                onPageChange={setPage}
+                                isDisabled={isLoadingHistory}
+                            />
                         </div>
                     </div>
                 </div>
