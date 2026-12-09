@@ -167,7 +167,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
             <div className="pf-tab-content">
                 <div className="pf-card">
                     <div className="pf-skills-empty">
-                        <MapIcon size={36} className="pf-empty-icon" />
                         <h4 className="pf-empty-title">Chưa có lịch sử lộ trình học tập</h4>
                         <p className="pf-empty-desc">
                             Hoàn thành bài kiểm tra chẩn đoán đầu vào hoặc chọn mục tiêu TOEIC để hệ thống khởi tạo lộ trình học cá nhân hóa cho bạn.
@@ -226,7 +225,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
                                         </span>
                                         {path.targetTotalScore && (
                                             <span className="pf-history-aim">
-                                                <Target size={13} />
                                                 <span>AIM {path.targetTotalScore}</span>
                                             </span>
                                         )}
@@ -251,9 +249,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
                                     </div>
                                 </div>
 
-                                {path.targetDescription && (
-                                    <p className="pf-history-desc">{path.targetDescription}</p>
-                                )}
 
                                 <div className="pf-history-progress">
                                     <div className="pf-history-progress__labels">

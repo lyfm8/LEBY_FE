@@ -1574,8 +1574,8 @@
 }
 
 .pf-history-card.is-current {
-    border-color: #fdba74;
-    background-color: #fffcf8;
+    border-color: #cfc6c6;
+    background-color: #ffffff;
     box-shadow: 0 2px 8px rgba(234, 88, 12, 0.06);
 }
 
