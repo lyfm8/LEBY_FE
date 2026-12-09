@@ -2,11 +2,12 @@
  * @file Cấu trúc Types cho Quản lý Module & Lesson (Use Case A05).
  */
 
+import type { LessonType, SectionType } from '@/shared/types/commonTypes';
+
 export type ModuleType = 'THEORY' | 'PRACTICE' | 'EXAM';
-export type LessonType = 'VIDEO' | 'PRACTICE';
 export type StatusType = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
-export type SectionType = 'LISTENING' | 'READING';
 export type QuestionStructureFilter = 'ALL' | 'STANDALONE' | 'GROUP';
+export type { LessonType, SectionType };
 
 export interface PracticeQuestionResponse {
   id?: number;

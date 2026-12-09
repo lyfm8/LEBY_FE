@@ -8,41 +8,22 @@ import type {
   ModuleTestSelectionMode,
 } from '../types';
 import { useToast } from '@/core/ui';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 
 /**
  * Giới hạn tối đa câu hỏi trong một bài thi vượt ải (khớp Backend @Size(max = 100)).
  */
 const MAX_TEST_QUESTIONS = 100;
 
-/**
- * Kiểu lỗi trích xuất an toàn từ Axios error response mà không dùng any.
- */
-interface ApiErrorShape {
-  code?: string;
-  message?: string;
-  response?: {
-    data?: {
-      code?: string;
-      message?: string;
-      errorCode?: string;
-    };
-  };
-}
+const DEFAULT_NETWORK_FALLBACK =
+  'Không thể kết nối máy chủ. Dữ liệu bạn nhập vẫn được giữ nguyên, vui lòng thử lại.';
 
-/**
- * Trích xuất mã lỗi và thông điệp lỗi thân thiện từ đối tượng ngoại lệ API.
- */
 const extractApiError = (err: unknown): { code?: string; message: string } => {
-  // Ép kiểu an toàn qua kiểm tra object trước khi đọc thuộc tính
-  const typed = err as ApiErrorShape | null;
-  // Đọc mã lỗi từ tầng response.data hoặc trực tiếp từ object lỗi
-  const code = typed?.response?.data?.code ?? typed?.response?.data?.errorCode ?? typed?.code;
-  // Ưu tiên thông điệp nghiệp vụ trả về từ Backend
-  const message =
-    typed?.response?.data?.message ??
-    typed?.message ??
-    'Không thể kết nối máy chủ. Dữ liệu bạn nhập vẫn được giữ nguyên, vui lòng thử lại.';
-  return { code, message };
+  const parsed = parseApiError(err, DEFAULT_NETWORK_FALLBACK);
+  return {
+    code: parsed.code,
+    message: parsed.isNetworkError ? DEFAULT_NETWORK_FALLBACK : parsed.message,
+  };
 };
 
 /**

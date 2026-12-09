@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
 import type { QuestionFilterParams, QuestionListItem } from '../types';
@@ -43,11 +44,7 @@ export function useQuestionList() {
         }
       }
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Lỗi khi tải danh sách câu hỏi';
-      setErrorMessage(message);
+      setErrorMessage(extractApiErrorMessage(err, 'Lỗi khi tải danh sách câu hỏi'));
     } finally {
       setIsLoading(false);
     }
@@ -83,11 +80,7 @@ export function useQuestionList() {
       setDeleteTarget(null);
       await fetchQuestions();
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Không thể xóa câu hỏi này';
-      setErrorMessage(message);
+      setErrorMessage(extractApiErrorMessage(err, 'Không thể xóa câu hỏi này'));
       setDeleteTarget(null);
     } finally {
       setIsDeleting(false);

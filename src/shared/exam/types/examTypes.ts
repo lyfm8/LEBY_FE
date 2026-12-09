@@ -1,5 +1,6 @@
-export type OptionKey = 'A' | 'B' | 'C' | 'D';
-export type SectionType = 'LISTENING' | 'READING';
+import type { OptionKey, SectionType } from '@/shared/types/commonTypes';
+
+export type { OptionKey, SectionType };
 export type ExamRoomMode = 'EXAM' | 'PRACTICE' | 'REVIEW';
 export type ExamAudioPolicy = 'ONCE' | 'UNLIMITED';
 

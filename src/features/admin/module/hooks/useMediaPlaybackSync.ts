@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { formatClockTime } from '@/shared/utils/formatters';
 
 /**
  * Hook hỗ trợ đồng bộ trạng thái phát media và tua nhanh audio/video theo timestamp của Script.
@@ -30,12 +31,7 @@ export const useMediaPlaybackSync = (mediaUrl?: string | null) => {
    * Định dạng số giây thành chuỗi mm:ss thân thiện.
    */
   const formatSecondsToTime = useCallback((totalSeconds: number): string => {
-    if (isNaN(totalSeconds) || totalSeconds < 0) return '00:00';
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = Math.floor(totalSeconds % 60);
-    const padMin = String(minutes).padStart(2, '0');
-    const padSec = String(seconds).padStart(2, '0');
-    return `${padMin}:${padSec}`;
+    return formatClockTime(totalSeconds);
   }, []);
 
   /**

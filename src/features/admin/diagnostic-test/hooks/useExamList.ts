@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useToast, useConfirm } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminExamService } from '../services/adminExamService';
 import type { ExamListItem, ExamStatus, ExamType } from '../types';
 
@@ -153,11 +154,7 @@ export function useExamList() {
         toast.success('Kích hoạt đề thi thành công');
         await Promise.all([fetchExams(), fetchTabCounts()]);
       } catch (err: unknown) {
-        const errorMsg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          (err as { message?: string })?.message ||
-          'Kích hoạt đề thi thất bại';
-        toast.error(errorMsg);
+        toast.error(extractApiErrorMessage(err, 'Kích hoạt đề thi thất bại'));
       }
     },
     [confirm, toast, fetchExams, fetchTabCounts]
@@ -202,11 +199,7 @@ export function useExamList() {
         toast.success('Xóa đề thi thành công');
         await Promise.all([fetchExams(), fetchTabCounts()]);
       } catch (err: unknown) {
-        const errorMsg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          (err as { message?: string })?.message ||
-          'Không thể xóa đề thi đã có lượt làm bài';
-        toast.error(errorMsg);
+        toast.error(extractApiErrorMessage(err, 'Không thể xóa đề thi đã có lượt làm bài'));
       }
     },
     [confirm, toast, fetchExams, fetchTabCounts]

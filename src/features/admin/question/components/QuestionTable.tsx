@@ -9,6 +9,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { formatDateVi } from '@/shared/utils/formatters';
 import type { QuestionListItem } from '../types';
 import { GroupSubQuestionsList } from './list/GroupSubQuestionsList';
 import { MediaKindIcon } from './media/MediaKindIcon';
@@ -39,19 +40,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
         setExpandedGroupIds(next);
     };
 
-    const formatDate = (isoString?: string): string => {
-        if (!isoString) return '-';
-        try {
-            const d = new Date(isoString);
-            return d.toLocaleDateString('vi-VN', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-            });
-        } catch {
-            return isoString;
-        }
-    };
+    const formatDate = (isoString?: string): string => formatDateVi(isoString);
 
     const renderDifficultyBadge = (difficulty: number) => {
         const labels: Record<number, string> = {

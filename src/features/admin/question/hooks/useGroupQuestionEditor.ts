@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
 import { sanitizeAdminReturnUrl } from '../utils/navigation';
@@ -158,11 +159,7 @@ export function useGroupQuestionEditor(id?: string) {
       })
       .catch((err: unknown) => {
         if (isMounted) {
-          const message =
-            (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-            (err as { message?: string })?.message ||
-            'Không thể tải thông tin chùm câu hỏi';
-          setFormError(message);
+          setFormError(extractApiErrorMessage(err, 'Không thể tải thông tin chùm câu hỏi'));
         }
       })
       .finally(() => {
@@ -351,11 +348,7 @@ export function useGroupQuestionEditor(id?: string) {
           navigate(nextUrl);
         }
       } catch (err: unknown) {
-        const message =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          (err as { message?: string })?.message ||
-          'Lưu chùm câu hỏi thất bại, vui lòng kiểm tra lại';
-        setFormError(message);
+        setFormError(extractApiErrorMessage(err, 'Lưu chùm câu hỏi thất bại, vui lòng kiểm tra lại'));
       } finally {
         setIsSaving(false);
       }

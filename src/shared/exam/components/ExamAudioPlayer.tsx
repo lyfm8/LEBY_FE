@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { Play, Pause, Volume2, VolumeX, Lock, SkipForward, RotateCcw } from 'lucide-react';
+import { formatClockTime } from '@/shared/utils/formatters';
 import type { ExamAudioPolicy } from '../types/examTypes';
 
 const SPEED_OPTIONS = [0.8, 1.0, 1.2] as const;
@@ -213,12 +214,7 @@ export function ExamAudioPlayer({
         }
     }
 
-    const formatTime = (secs: number) => {
-        if (!isFinite(secs) || secs < 0) return '0:00';
-        const m = Math.floor(secs / 60);
-        const s = Math.floor(secs % 60);
-        return `${m}:${String(s).padStart(2, '0')}`;
-    };
+    const formatTime = (secs: number) => formatClockTime(secs, { padMinutes: false });
 
     const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 

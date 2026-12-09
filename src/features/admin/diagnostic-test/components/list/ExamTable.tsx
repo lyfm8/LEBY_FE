@@ -1,5 +1,6 @@
 import React from 'react';
 import { AdminPagination } from '@/features/admin/layout/components/AdminPagination';
+import { formatDateVi } from '@/shared/utils/formatters';
 import type { ExamListItem } from '../../types';
 import { ExamActionMenu } from './ExamActionMenu';
 
@@ -37,11 +38,7 @@ export const ExamTable: React.FC<ExamTableProps> = ({
   onArchive,
   onDelete,
 }) => {
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return '--/--/----';
-    const d = new Date(dateStr);
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  };
+  const formatDate = (dateStr: string) => formatDateVi(dateStr);
 
   return (
     <>

@@ -3,17 +3,15 @@
  * Đồng bộ 100% với DTO Response của Backend (RoadmapResponse & UserModuleDetailResponse).
  */
 
+import type { LessonType, SectionType } from '@/shared/types/commonTypes';
+
 // Trạng thái tiến độ của từng mô-đun trên lộ trình tuần tự
 export type ModuleStatus = 'COMPLETED' | 'IN_PROGRESS' | 'UNLOCKED' | 'LOCKED';
 
 // Trạng thái tổng thể của một phiên bản lộ trình học
 export type LearningPathStatus = 'ACTIVE' | 'ARCHIVED' | 'COMPLETED';
 
-// Kỹ năng chính của phần thi TOEIC (Nghe hiểu hoặc Đọc hiểu)
-export type SectionType = 'LISTENING' | 'READING';
-
-// Phân loại bài học trong một mô-đun (Bài giảng lý thuyết hoặc Bài tập thực hành)
-export type LessonType = 'VIDEO' | 'PRACTICE';
+export type { LessonType, SectionType };
 
 // Phân loại trạng thái lỗi khi truy cập màn hình Chi tiết Module để hiển thị thông báo phù hợp
 export type ModuleDetailErrorType = 'LOCKED' | 'NOT_FOUND' | 'GENERIC';

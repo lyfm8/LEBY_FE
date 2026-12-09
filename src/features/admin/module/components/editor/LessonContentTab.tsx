@@ -3,6 +3,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { LessonFormValues } from '../../utils/schema';
 import type { AbilityResponse } from '@/features/admin/part/types';
 import { useMediaUpload } from '@/features/media/hooks/useMediaUpload';
+import { formatClockTime } from '@/shared/utils/formatters';
 import {
   Upload,
   Video,
@@ -24,20 +25,8 @@ interface LessonContentTabProps {
   abilities: AbilityResponse[];
 }
 
-/**
- * Quy đổi tổng số giây sang định dạng hh:mm:ss (nếu >= 1 giờ) hoặc mm:ss.
- */
-function formatDuration(totalSeconds: number): string {
-  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(safeSeconds / 3600);
-  const minutes = Math.floor((safeSeconds % 3600) / 60);
-  const seconds = safeSeconds % 60;
-
-  if (hours > 0) {
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
+const formatDuration = (totalSeconds: number): string =>
+  formatClockTime(totalSeconds, { includeHours: true });
 
 export const LessonContentTab: React.FC<LessonContentTabProps> = ({
   form,

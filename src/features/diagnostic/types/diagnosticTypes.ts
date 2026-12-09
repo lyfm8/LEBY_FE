@@ -1,7 +1,12 @@
-export type OptionKey = 'A' | 'B' | 'C' | 'D';
-export type SectionType = 'LISTENING' | 'READING';
+import type {
+    AbilityStatus,
+    OptionKey,
+    PartAbilityBreakdown,
+    SectionType,
+} from '@/shared/types/commonTypes';
+
+export type { AbilityStatus, OptionKey, PartAbilityBreakdown, SectionType };
 export type DirectiveType = 'PASS' | 'CONFIRM' | 'ABILITY_DIAGNOSTIC' | 'FULL_PART';
-export type AbilityStatus = 'WEAK' | 'DEVELOPING' | 'STABLE' | 'UNCERTAIN';
 
 /** Phương án lựa chọn trắc nghiệm của một câu hỏi. */
 export interface DiagnosticOption {
@@ -145,18 +150,6 @@ export interface SubmitDiagnosticResponse {
     totalCorrect: number;
     totalQuestions: number;
     learningPathId?: number | null;
-}
-
-/** Thống kê năng lực con thuộc một Part TOEIC (UC07 Luồng 5a). */
-export interface PartAbilityBreakdown {
-    abilityId: number;
-    abilityName: string;
-    partNo: number;
-    partName: string;
-    correctCount: number;
-    totalCount: number;
-    accuracyPercent: number;
-    status: AbilityStatus;
 }
 
 /** Kết quả từng Part trong báo cáo UC07. */

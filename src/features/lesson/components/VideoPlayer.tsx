@@ -10,6 +10,7 @@ import {
     Volume2,
     VolumeX,
 } from 'lucide-react';
+import { formatClockTime as formatSharedClockTime } from '@/shared/utils/formatters';
 
 /** Các mức tốc độ phát video được hỗ trợ cho học viên. */
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
@@ -63,14 +64,7 @@ interface VideoPlayerProps {
  * @returns Chuỗi mm:ss thân thiện
  */
 function formatClockTime(secs: number): string {
-    // Chặn giá trị âm hoặc NaN về 0 trước khi tính toán
-    const safeSecs = Number.isFinite(secs) && secs > 0 ? Math.floor(secs) : 0;
-    // Tính số phút nguyên
-    const minutes = Math.floor(safeSecs / 60);
-    // Tính số giây dư còn lại
-    const seconds = safeSecs % 60;
-    // Ghép thành chuỗi có 2 chữ số cho phần giây
-    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    return formatSharedClockTime(secs, { padMinutes: false });
 }
 
 /**

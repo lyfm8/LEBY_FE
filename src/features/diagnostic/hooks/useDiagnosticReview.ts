@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import axios from 'axios';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { diagnosticService } from '../services/diagnosticService';
 import type {
     DiagnosticExamStep,
@@ -72,21 +72,19 @@ export function useDiagnosticReview(attemptId: string | undefined) {
                 setError(res.message || 'Không thể tải dữ liệu xem lại bài thi.');
             }
         } catch (err: unknown) {
-            // Phân loại lỗi Axios để hiển thị thông điệp thân thiện đúng ngữ cảnh UC07
-            if (axios.isAxiosError(err)) {
-                const data = err.response?.data as { code?: string; message?: string } | undefined;
-                if (data?.code === 'DIAGNOSTIC_NOT_COMPLETED') {
-                    setNotCompletedYet(true);
-                    setError(
-                        data.message ||
-                            'Bạn chưa hoàn thành lượt thi này nên chưa thể xem lại bài làm.'
-                    );
-                    return;
-                }
-                setError(data?.message || 'Không thể tải dữ liệu xem lại bài thi. Vui lòng thử lại.');
-            } else {
-                setError('Đã xảy ra lỗi khi tải dữ liệu xem lại bài thi.');
+            const parsed = parseApiError(
+                err,
+                'Không thể tải dữ liệu xem lại bài thi. Vui lòng thử lại.'
+            );
+            if (parsed.code === 'DIAGNOSTIC_NOT_COMPLETED') {
+                setNotCompletedYet(true);
+                setError(
+                    parsed.message ||
+                        'Bạn chưa hoàn thành lượt thi này nên chưa thể xem lại bài làm.'
+                );
+                return;
             }
+            setError(parsed.message);
         } finally {
             // Tắt trạng thái loading sau khi hoàn tất xử lý
             setIsLoading(false);

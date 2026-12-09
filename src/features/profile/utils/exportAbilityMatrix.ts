@@ -1,3 +1,4 @@
+import { formatLocalIsoDate } from '@/shared/utils/formatters';
 import type { UserSkillStatResponse } from '../types/profileTypes';
 
 export interface AbilityExportOptions {
@@ -37,12 +38,7 @@ export function getAbilityStatusLabel(status: UserSkillStatResponse['status']): 
     }
 }
 
-function formatLocalDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
+const formatLocalDate = formatLocalIsoDate;
 
 /**
  * Sinh chuỗi CSV (có UTF-8 BOM + CRLF chuẩn RFC 4180) cho Ma trận năng lực học viên.

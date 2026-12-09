@@ -12,6 +12,8 @@ import {
 import { useImportQuestions } from '../../hooks/useImportQuestions';
 import { ImportErrorTable } from './ImportErrorTable';
 
+import { formatBytes } from '@/shared/utils/formatters';
+
 interface ImportQuestionsModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -19,12 +21,8 @@ interface ImportQuestionsModalProps {
     onOpenMediaModal: () => void;
 }
 
-function formatFileSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    const kb = bytes / 1024;
-    if (kb < 1024) return `${kb.toFixed(1)} KB`;
-    return `${(kb / 1024).toFixed(2)} MB`;
-}
+const formatFileSize = (bytes: number): string =>
+    formatBytes(bytes, { showBytesUnit: true, mbDecimals: 2, emptyText: '0 B' });
 
 /**
  * Modal Import hàng loạt câu hỏi TOEIC (Câu hỏi đơn & Chùm câu hỏi) từ tệp Excel .xlsx.

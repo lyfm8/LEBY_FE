@@ -1,5 +1,5 @@
-import axios from 'axios';
 import { z } from 'zod';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 
 /**
  * Schema Zod kiểm tra dữ liệu biểu mẫu Tạo / Sửa mốc mục tiêu AIM,
@@ -22,23 +22,4 @@ export const targetProfileSchema = z.object({
 // Kiểu dữ liệu suy diễn từ schema để dùng cho React Hook Form
 export type TargetProfileFormValues = z.infer<typeof targetProfileSchema>;
 
-/**
- * Trích xuất thông điệp lỗi an toàn từ ngoại lệ Axios hoặc trả về câu thông báo dự phòng.
- *
- * @param error Đối tượng lỗi bắt được từ catch
- * @param fallbackMessage Thông báo mặc định khi server không trả message cụ thể
- * @returns Chuỗi thông báo lỗi tiếng Việt an toàn để hiển thị lên UI
- */
-export function extractTargetErrorMessage(error: unknown, fallbackMessage: string): string {
-  // Kiểm tra lỗi có xuất phát từ Axios hay không
-  if (axios.isAxiosError(error)) {
-    // Đọc payload phản hồi từ Backend với kiểu an toàn
-    const responseData = error.response?.data as { message?: string } | undefined;
-    // Ưu tiên hiển thị message chi tiết do Backend trả về nếu không rỗng
-    if (responseData?.message && responseData.message.trim().length > 0) {
-      return responseData.message;
-    }
-  }
-  // Trả về thông báo dự phòng nếu không đọc được chi tiết lỗi
-  return fallbackMessage;
-}
+export const extractTargetErrorMessage = extractApiErrorMessage;

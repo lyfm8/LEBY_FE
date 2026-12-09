@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { adminDashboardService } from '../services/adminDashboardService';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
+import { formatLocalIsoDate } from '@/shared/utils/formatters';
 import type { DashboardSummary, TimeRangeFilter } from '../types';
 import { StatCardGrid } from '../components/StatCardGrid';
 import { ChartSection } from '../components/ChartSection';
@@ -15,23 +17,13 @@ function parseTimeRange(rawValue: string | null): TimeRangeFilter {
   return 'all';
 }
 
-/**
- * Định dạng Date theo múi giờ cục bộ thành yyyy-MM-dd để dùng cho input[type="date"].
- */
-function toLocalIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function getDefaultCustomDates(): { start: string; end: string } {
   const today = new Date();
   const sevenDaysAgo = new Date(today);
   sevenDaysAgo.setDate(today.getDate() - 6);
   return {
-    start: toLocalIsoDate(sevenDaysAgo),
-    end: toLocalIsoDate(today),
+    start: formatLocalIsoDate(sevenDaysAgo),
+    end: formatLocalIsoDate(today),
   };
 }
 
@@ -45,19 +37,7 @@ function validateCustomDates(start: string, end: string): string | null {
   return null;
 }
 
-/**
- * Trích xuất thông điệp lỗi rõ ràng từ phản hồi API khi tải dữ liệu Dashboard thất bại.
- */
-function extractApiError(err: unknown, fallback: string): string {
-  if (typeof err === 'object' && err !== null && 'response' in err) {
-    const axiosErr = err as { response?: { data?: { message?: string } } };
-    const message = axiosErr.response?.data?.message;
-    if (message && message.trim().length > 0) {
-      return message;
-    }
-  }
-  return fallback;
-}
+const extractApiError = extractApiErrorMessage;
 
 /**
  * Container Component (Smart) quản lý toàn bộ luồng dữ liệu và tương tác của Admin Dashboard (A01).

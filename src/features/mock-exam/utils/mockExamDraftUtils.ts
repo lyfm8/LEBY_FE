@@ -1,3 +1,4 @@
+import { formatDurationVi } from '@/shared/utils/formatters';
 import type { OptionKey } from '../../../shared/exam/types/examTypes';
 import type { SubmitMockExamRequest } from '../types/mockExamTypes';
 
@@ -231,22 +232,7 @@ export function clearPendingMockExamSubmit(userId: number): void {
     }
 }
 
-// Định dạng số giây làm bài (ví dụ 5420) thành chuỗi đọc thân thiện "90 phút 20 giây"
+// Định dạng số giây làm bài thành chuỗi thân thiện (ví dụ "120 phút" hoặc "90 phút 20 giây")
 export function formatMockExamDuration(durationSeconds: number | null | undefined): string {
-    // Hiển thị dấu gạch ngang nếu chưa có dữ liệu thời gian
-    if (durationSeconds === null || durationSeconds === undefined || durationSeconds < 0) {
-        // Trả về placeholder chuẩn giao diện
-        return '—';
-    }
-    // Tính số phút nguyên đã sử dụng
-    const mins = Math.floor(durationSeconds / 60);
-    // Tính số giây lẻ còn dư
-    const secs = Math.floor(durationSeconds % 60);
-    // Nếu dưới 1 phút thì chỉ hiển thị giây
-    if (mins === 0) {
-        // Trả về định dạng chỉ có giây
-        return `${secs} giây`;
-    }
-    // Trả về định dạng phút kèm giây hai chữ số
-    return `${mins} phút ${secs} giây`;
+    return formatDurationVi(durationSeconds);
 }

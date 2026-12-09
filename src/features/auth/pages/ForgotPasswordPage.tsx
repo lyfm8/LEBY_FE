@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import axios from 'axios';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
+import { formatClockTime } from '@/shared/utils/formatters';
 import { AuthCard } from '../components/AuthCard';
 import { AuthPasswordInput } from '../components/AuthPasswordInput';
 import { authService } from '../services/authService';
@@ -19,11 +20,7 @@ import '../auth.css';
 const RESEND_COOLDOWN_SECONDS = 60;
 const OTP_EXPIRY_SECONDS = 600; // BR01: Mã OTP có hiệu lực chính xác 10 phút
 
-function formatCountdown(totalSeconds: number): string {
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+const formatCountdown = (totalSeconds: number): string => formatClockTime(totalSeconds);
 
 /**
  * Smart / Container Component: Trang Quên mật khẩu & Khôi phục mật khẩu qua OTP (UC04).
@@ -99,12 +96,7 @@ export const ForgotPasswordPage: React.FC = () => {
         defaultValues: { otp: '', newPassword: '', confirmPassword: '' },
     });
 
-    const extractErrorMessage = (error: unknown, fallback: string): string => {
-        if (axios.isAxiosError(error) && error.response?.data?.message) {
-            return String(error.response.data.message);
-        }
-        return fallback;
-    };
+    const extractErrorMessage = extractApiErrorMessage;
 
     // Bước 1: Gửi mã OTP đặt lại mật khẩu về email
     const handleSendOtp = async (values: ForgotPasswordEmailValues) => {

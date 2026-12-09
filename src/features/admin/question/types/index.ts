@@ -2,10 +2,12 @@
  * @file Định nghĩa kiểu dữ liệu chuẩn cho Ngân hàng câu hỏi (UC A04).
  */
 
+import type { SectionType } from '@/shared/types/commonTypes';
+
 export type QuestionType = 'SINGLE_CHOICE' | 'FILL_IN_BLANK';
-export type SectionType = 'LISTENING' | 'READING';
 export type MediaKind = 'IMAGE' | 'AUDIO' | 'VIDEO';
 export type QuestionStructureType = 'ALL' | 'STANDALONE' | 'GROUP';
+export type { SectionType };
 
 export interface QuestionFilterParams {
     page?: number;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { adminThresholdService } from '../services/adminThresholdService';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminPartService } from '@/features/admin/part/services/adminPartService';
 import { adminTargetService } from '@/features/admin/target/services/adminTargetService';
 import type {
@@ -89,29 +90,8 @@ export const AdminThresholdPage: React.FC = () => {
     }, 4500);
   }, []);
 
-  // Bóc tách lỗi chi tiết từ phản hồi Backend (ưu tiên lỗi từng trường trong errors map)
-  const getErrorMessage = (error: unknown, fallback: string): string => {
-    if (typeof error === 'object' && error !== null && 'response' in error) {
-      const axiosErr = error as {
-        response?: { data?: { message?: string; errors?: Record<string, string> } };
-      };
-      const fieldErrors = axiosErr.response?.data?.errors;
-      if (fieldErrors && typeof fieldErrors === 'object') {
-        const details = Object.values(fieldErrors).filter(
-          (item): item is string => typeof item === 'string' && item.trim().length > 0
-        );
-        if (details.length > 0) {
-          return details.join(' ');
-        }
-      }
-      const message = axiosErr.response?.data?.message;
-      if (message && message !== 'Validation failed') {
-        return message;
-      }
-    }
-    if (error instanceof Error) return error.message;
-    return fallback;
-  };
+  const getErrorMessage = (error: unknown, fallback: string): string =>
+    extractApiErrorMessage(error, fallback, { preferFieldErrors: true });
 
   const [isPartModalOpen, setIsPartModalOpen] = useState(false);
   const [selectedPartRule, setSelectedPartRule] = useState<TargetPartThresholdResponse | null>(null);

@@ -13,6 +13,7 @@ import {
     RotateCcw,
     Target,
 } from 'lucide-react';
+import { formatDateVi } from '@/shared/utils/formatters';
 import { profileService } from '../services/profileService';
 import type {
     ELearningPathStatus,
@@ -24,16 +25,7 @@ interface ProfileRoadmapHistoryTabProps {
     isActive: boolean;
 }
 
-function formatDate(iso: string | null): string {
-    if (!iso) return '--';
-    const parsed = new Date(iso);
-    if (Number.isNaN(parsed.getTime())) return '--';
-    return parsed.toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    });
-}
+const formatDate = (iso: string | null): string => formatDateVi(iso);
 
 function getPathStatusBadge(status: ELearningPathStatus) {
     switch (status) {
