@@ -66,7 +66,6 @@ export function useStandaloneQuestionEditor(id?: string) {
   // UI State
   const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [formError, setFormError] = useState<string | null>(null);
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
@@ -125,7 +124,7 @@ export function useStandaloneQuestionEditor(id?: string) {
       })
       .catch((err: unknown) => {
         if (isMounted) {
-          setFormError(
+          toast.error(
             extractApiErrorMessage(err, 'Không thể tải dữ liệu câu hỏi để chỉnh sửa')
           );
         }
@@ -137,36 +136,35 @@ export function useStandaloneQuestionEditor(id?: string) {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, toast]);
 
   /**
    * Validate dữ liệu form trước khi submit.
    */
   const validateForm = useCallback((): boolean => {
     if (!name.trim()) {
-      setFormError('Vui lòng nhập tên gợi nhớ câu hỏi');
+      toast.error('Vui lòng nhập tên gợi nhớ câu hỏi');
       return false;
     }
     if (!partId) {
-      setFormError('Vui lòng chọn Phần thi (Part)');
+      toast.error('Vui lòng chọn Phần thi (Part)');
       return false;
     }
     if (!abilityIds || abilityIds.length === 0) {
-      setFormError('Vui lòng chọn ít nhất 1 kỹ năng năng lực (Ability)');
+      toast.error('Vui lòng chọn ít nhất 1 kỹ năng năng lực (Ability)');
       return false;
     }
     const emptyOption = options.find((o) => !o.text.trim());
     if (emptyOption) {
-      setFormError(`Phương án (${emptyOption.key}) chưa được nhập nội dung`);
+      toast.error(`Phương án (${emptyOption.key}) chưa được nhập nội dung`);
       return false;
     }
     if (!options.some((o) => o.key.toUpperCase() === correctKey.toUpperCase())) {
-      setFormError('Đáp án đúng được chọn không khớp với bất kỳ phương án nào');
+      toast.error('Đáp án đúng được chọn không khớp với bất kỳ phương án nào');
       return false;
     }
-    setFormError(null);
     return true;
-  }, [name, partId, abilityIds, options, correctKey]);
+  }, [name, partId, abilityIds, options, correctKey, toast]);
 
   /**
    * Xử lý submit form tạo mới hoặc cập nhật câu hỏi đơn.
@@ -193,6 +191,7 @@ export function useStandaloneQuestionEditor(id?: string) {
       try {
         if (isEditMode) {
           await adminQuestionService.updateStandalone(Number(id), payload);
+          toast.success('Cập nhật câu hỏi thành công!');
           navigate(returnUrl);
         } else {
           const res = await adminQuestionService.createStandalone(payload);
@@ -210,11 +209,13 @@ export function useStandaloneQuestionEditor(id?: string) {
           });
           if (Number.isInteger(lessonIdParam) && lessonIdParam > 0) {
             toast.success('Đã tạo câu hỏi và gắn vào bài học!');
+          } else {
+            toast.success('Tạo câu hỏi đơn thành công!');
           }
           navigate(nextUrl);
         }
       } catch (err: unknown) {
-        setFormError(
+        toast.error(
           extractApiErrorMessage(err, 'Lưu câu hỏi thất bại, vui lòng kiểm tra lại dữ liệu')
         );
       } finally {
@@ -285,8 +286,6 @@ export function useStandaloneQuestionEditor(id?: string) {
     setDescriptions,
     isLoadingInitial,
     isSaving,
-    formError,
-    setFormError,
     parts,
     abilities,
     selectedPart,

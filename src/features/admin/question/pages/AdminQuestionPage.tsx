@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, FileSpreadsheet, ImagePlus, Layers, Plus } from 'lucide-react';
+import { FileSpreadsheet, ImagePlus, Layers, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPagination } from '@/features/admin/layout/components/AdminPagination';
 import { useQuestionList } from '../hooks/useQuestionList';
@@ -25,8 +25,6 @@ export const AdminQuestionPage: React.FC = () => {
     totalPages,
     totalItems,
     isLoading,
-    errorMessage,
-    setErrorMessage,
     deleteTarget,
     setDeleteTarget,
     isDeleting,
@@ -84,24 +82,6 @@ export const AdminQuestionPage: React.FC = () => {
           </button>
         </div>
       </div>
-
-      {/* Thông báo lỗi nếu có */}
-      {errorMessage && (
-        <div className="admin-alert-banner error">
-          <div className="admin-alert-content">
-            <AlertCircle size={18} />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            className="admin-alert-close"
-            title="Đóng thông báo"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* Thanh lọc câu hỏi */}
       <QuestionFilterBar

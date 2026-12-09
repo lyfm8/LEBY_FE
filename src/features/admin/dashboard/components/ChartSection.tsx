@@ -74,7 +74,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
   return (
     <div className="chart-section">
       {/* 1. Biểu đồ Tăng trưởng kép (Dual-bar Chart: Học viên mới & Lượt nộp bài) */}
-      <div className="chart-card">
+      <div className="chart-card chart-card--growth">
         <div className="chart-card-header">
           <div>
             <h3 className="chart-title">Tăng trưởng Học viên & Lượt nộp bài</h3>
@@ -101,7 +101,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                   {/* Cột học viên mới */}
                   <div
                     className="bar-col bar-blue"
-                    style={{ height: `${Math.max(6, hUsers)}%` }}
+                    style={{ height: `${hUsers}%` }}
                     title={`Học viên mới: ${item.newUsersCount}`}
                   >
                     <span className="bar-tooltip">{item.newUsersCount}</span>
@@ -109,7 +109,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                   {/* Cột lượt nộp bài test */}
                   <div
                     className="bar-col bar-orange"
-                    style={{ height: `${Math.max(6, hTests)}%` }}
+                    style={{ height: `${hTests}%` }}
                     title={`Lượt nộp bài thi: ${item.testSubmissionsCount}`}
                   >
                     <span className="bar-tooltip">{item.testSubmissionsCount}</span>

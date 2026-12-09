@@ -244,7 +244,7 @@ export const AdminDashboardPage: React.FC = () => {
       timeRange === 'custom' && urlStartDate && urlEndDate
         ? `${urlStartDate}_to_${urlEndDate}`
         : timeRange;
-    link.setAttribute('download', `leby_dashboard_report_${rangeTag}_${toLocalIsoDate(new Date())}.csv`);
+    link.setAttribute('download', `leby_dashboard_report_${rangeTag}_${formatLocalIsoDate(new Date())}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

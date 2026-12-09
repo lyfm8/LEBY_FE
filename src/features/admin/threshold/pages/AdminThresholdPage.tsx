@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useToast } from '@/core/ui';
 import { adminThresholdService } from '../services/adminThresholdService';
 import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminPartService } from '@/features/admin/part/services/adminPartService';
@@ -16,7 +17,7 @@ import type { PartThresholdFormValues, AbilityRuleFormValues } from '../utils/sc
 import { ModuleThresholdMatrixTable } from '../components/ModuleThresholdMatrixTable';
 import { PartThresholdFormModal } from '../components/PartThresholdFormModal';
 import { AbilityRuleFormModal } from '../components/AbilityRuleFormModal';
-import { Edit2, Trash2, Plus, Grid, Sliders, Layers, CheckCircle, AlertCircle, X, Search, Filter, RotateCcw } from 'lucide-react';
+import { Edit2, Trash2, Plus, Grid, Sliders, Layers, Search, Filter, RotateCcw } from 'lucide-react';
 import '../admin-threshold.css';
 
 type ActiveTab = 'matrix' | 'ability' | 'part';
@@ -81,14 +82,18 @@ export const AdminThresholdPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dirtyMatrixCount, setDirtyMatrixCount] = useState(0);
 
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const toast = useToast();
 
-  const showToast = useCallback((type: 'success' | 'error', message: string) => {
-    setToast({ type, message });
-    setTimeout(() => {
-      setToast(prev => (prev?.message === message ? null : prev));
-    }, 4500);
-  }, []);
+  const showToast = useCallback(
+    (type: 'success' | 'error', message: string) => {
+      if (type === 'success') {
+        toast.success(message);
+      } else {
+        toast.error(message);
+      }
+    },
+    [toast]
+  );
 
   const getErrorMessage = (error: unknown, fallback: string): string =>
     extractApiErrorMessage(error, fallback, { preferFieldErrors: true });
@@ -325,17 +330,6 @@ export const AdminThresholdPage: React.FC = () => {
           </p>
         </div>
       </div>
-
-      {/* Toast Notification Banner */}
-      {toast && (
-        <div className={`threshold-toast-banner toast-${toast.type}`}>
-          {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-          <span>{toast.message}</span>
-          <button type="button" onClick={() => setToast(null)} className="toast-close-btn" aria-label="Đóng thông báo">
-            <X size={14} />
-          </button>
-        </div>
-      )}
 
       {/* Tabs Điều Hướng */}
       <div className="threshold-tabs">

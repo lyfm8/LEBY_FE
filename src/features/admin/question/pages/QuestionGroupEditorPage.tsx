@@ -53,7 +53,6 @@ export const QuestionGroupEditorPage: React.FC = () => {
     setExpandedItemIndex,
     isLoadingInitial,
     isSaving,
-    formError,
     parts,
     abilities,
     selectedPart,
@@ -99,12 +98,6 @@ export const QuestionGroupEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {formError && (
-        <div className="admin-alert-banner error">
-          <span style={{ fontSize: '0.8125rem', fontWeight: 500 }}>{formError}</span>
-        </div>
-      )}
 
       {/* Layout 2 cột */}
       <div className="editor-layout-grid">
