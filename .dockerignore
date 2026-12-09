@@ -1,0 +1,18 @@
+# File .dockerignore quy định những thư mục/file KHÔNG được copy vào trong Docker Image lúc build Frontend.
+# Bỏ qua mấy thư mục nặng này giúp gửi context build vào Docker nhanh hơn nhiều và tránh lỗi tương thích giữa Windows với Linux.
+
+# Bỏ node_modules cài sẵn trên máy Windows, vì trong Dockerfile mình sẽ chạy "npm ci" để cài mới chuẩn cho môi trường Linux.
+node_modules/
+
+# Bỏ thư mục dist build cũ ở máy local vì Dockerfile sẽ tự build bản dist mới theo đúng VITE_API_URL của server thật.
+dist/
+
+# Không copy file .env local vào Image (biến môi trường FE trên server thật sẽ được truyền lúc build thông qua ARG VITE_API_URL).
+.env
+.env.*
+
+# Bỏ lịch sử Git, cấu hình GitHub Actions và cấu hình IDE vì trình duyệt/Nginx chạy web tĩnh không cần những file này.
+.git/
+.github/
+.vscode/
+*.md

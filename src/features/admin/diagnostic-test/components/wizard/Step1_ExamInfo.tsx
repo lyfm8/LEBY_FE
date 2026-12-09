@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, FileText, HelpCircle, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { DEFAULT_EXAM_CONFIGS } from '../../utils/matrixConstants';
 import type { ExamTag, ExamType } from '../../types';
 

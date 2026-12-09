@@ -1,4 +1,3 @@
-import { BarChart3 } from 'lucide-react';
 import type { DashboardWeeklyDay } from '../types/dashboardTypes';
 
 // Kiểu props nhận vào của biểu đồ tiến độ học tập 7 ngày gần nhất
@@ -13,20 +12,13 @@ interface WeeklyProgressChartProps {
  */
 export function WeeklyProgressChart({
     days,
-    weeklyActiveDays,
 }: WeeklyProgressChartProps) {
-    // Tổng hợp số bài học hoàn thành và bài thi đã nộp trong 7 ngày gần nhất từ mốc thời gian cố định
-    const weeklyCompletedLessons = days.reduce((sum, day) => sum + day.completedLessons, 0);
-    const weeklyTestsSubmitted = days.reduce((sum, day) => sum + day.testsSubmitted, 0);
-    const weeklyTotalActivities = weeklyCompletedLessons + weeklyTestsSubmitted;
-
     // Tìm số hoạt động cao nhất trong 7 ngày để chuẩn hóa tỷ lệ chiều cao cột (tối thiểu 4 để cột nhỏ vẫn cân đối)
     const maxActivities = days.reduce(
         (highest, day) => Math.max(highest, day.completedLessons + day.testsSubmitted),
         0
     );
     const scaleCeiling = Math.max(4, maxActivities);
-    const hasAnyActivity = weeklyTotalActivities > 0 || weeklyActiveDays > 0;
 
     return (
         <section className="db-card db-weekly-card">

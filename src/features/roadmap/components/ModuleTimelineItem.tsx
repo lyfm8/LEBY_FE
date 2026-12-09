@@ -6,7 +6,6 @@ import {
     Info,
     Lock,
     Play,
-    Sparkles,
 } from 'lucide-react';
 import type { ModuleItem } from '../types/roadmapTypes';
 
