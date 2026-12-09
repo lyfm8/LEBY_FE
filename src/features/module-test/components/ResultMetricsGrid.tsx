@@ -9,9 +9,7 @@ interface ResultMetricsGridProps {
 
 export function ResultMetricsGrid({
     metrics,
-    score,
     passScore,
-    isPassed,
 }: ResultMetricsGridProps) {
     return (
         <section className="report-metrics-section" aria-label="Phân tích năng lực chi tiết">

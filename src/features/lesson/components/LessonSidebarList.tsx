@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Award, Lock } from 'lucide-react';
 import type { LessonContentType, LessonNavItem } from '../types/lessonTypes';
 
 /**
@@ -71,9 +70,6 @@ export function LessonSidebarList({
     moduleProgressPercent,
     completedVideoLessons,
     totalVideoLessons,
-    requiredCompletionRate,
-    moduleTestUnlocked,
-    inRoadmap = true,
 }: LessonSidebarListProps) {
     // Giới hạn giá trị thanh tiến độ luôn nằm trong đoạn an toàn [0, 100]
     const safeProgress = Math.max(0, Math.min(100, moduleProgressPercent));

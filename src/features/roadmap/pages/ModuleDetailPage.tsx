@@ -7,7 +7,6 @@ import {
     AlertCircle,
     RotateCcw,
     ArrowLeft,
-    Sparkles,
 } from 'lucide-react';
 import { RoadmapSkeleton } from '../components/RoadmapSkeleton';
 import { useModuleDetail } from '../hooks/useModuleDetail';
