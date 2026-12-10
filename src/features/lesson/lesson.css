@@ -284,8 +284,9 @@
 }
 
 .video-resume-banner {
-    background: #0f172a;
-    color: #f8fafc;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 12px 16px;
     display: flex;
@@ -293,10 +294,12 @@
     justify-content: space-between;
     gap: 14px;
     flex-wrap: wrap;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .video-resume-banner__text {
     font-size: 14px;
+    color: #334155;
 }
 
 .video-resume-banner__actions {
@@ -330,21 +333,43 @@
 }
 
 .video-resume-btn.is-ghost {
-    background: rgba(255, 255, 255, 0.12);
-    color: #f8fafc;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
 }
 
 .video-resume-btn.is-ghost:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
 }
 
 .video-player-container {
     width: 100%;
-    background-color: #020617;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 16px;
     overflow: hidden;
     position: relative;
-    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.video-player-container:fullscreen {
+    border-radius: 0;
+    border: none;
+    background-color: #ffffff;
+}
+
+.video-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .video-element {
@@ -353,7 +378,12 @@
     object-fit: contain;
     display: block;
     cursor: pointer;
-    background: #020617;
+    background: #0f172a;
+}
+
+.video-player-container:fullscreen .video-element {
+    height: 100%;
+    aspect-ratio: auto;
 }
 
 .video-center-play-btn {
@@ -386,8 +416,8 @@
     transform: translateX(-50%);
     z-index: 25;
     pointer-events: none;
-    background: rgba(15, 23, 42, 0.92);
-    border: 1px solid rgba(251, 146, 60, 0.65);
+    background: #ffffff;
+    border: 1px solid #fdba74;
     border-radius: 10px;
     padding: 10px 16px;
     display: flex;
@@ -396,33 +426,31 @@
     gap: 2px;
     text-align: center;
     max-width: calc(100% - 32px);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
 }
 
 .video-seek-warning-toast__title {
     font-size: 13px;
     font-weight: 700;
-    color: #fdba74;
+    color: #c2410c;
     line-height: 1.3;
 }
 
 .video-seek-warning-toast__desc {
     font-size: 12.5px;
-    color: #f8fafc;
+    color: #334155;
     line-height: 1.4;
 }
 
 .video-controls {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: linear-gradient(to top, rgba(2, 6, 23, 0.92), rgba(2, 6, 23, 0.25), transparent);
-    padding: 18px 18px 14px;
+    position: relative;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding: 12px 16px;
     display: flex;
     align-items: center;
     gap: 12px;
-    color: #ffffff;
+    color: #0f172a;
 }
 
 .video-play-btn {
@@ -436,6 +464,11 @@
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.video-play-btn:hover:not(:disabled) {
+    background-color: #c2410c;
 }
 
 .video-play-btn:disabled {
@@ -445,8 +478,9 @@
 
 .video-time {
     font-size: 12.5px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #e2e8f0;
+    color: #475569;
     min-width: 38px;
 }
 
@@ -455,23 +489,6 @@
     height: 5px;
     accent-color: #ea580c;
     cursor: pointer;
-}
-
-.video-rate-btn {
-    background: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 8px;
-    padding: 4px 8px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    min-width: 44px;
-}
-
-.video-rate-btn:hover {
-    background: rgba(255, 255, 255, 0.26);
 }
 
 .video-volume-group {
@@ -483,22 +500,24 @@
 .video-volume-slider {
     width: 64px;
     height: 4px;
-    accent-color: #ffffff;
+    accent-color: #ea580c;
     cursor: pointer;
 }
 
 .video-icon-btn {
     background: transparent;
     border: none;
-    color: #ffffff;
+    color: #475569;
     cursor: pointer;
     display: inline-flex;
-    padding: 4px;
+    padding: 5px;
     border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .video-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: #f1f5f9;
+    color: #0f172a;
 }
 
 /* ── Real Watched Progress Meter ──────────────────────────── */
@@ -1003,84 +1022,6 @@
     flex: 1;
     min-width: 0;
     height: 38px;
-}
-
-.practice-audio-rate-dropdown {
-    position: relative;
-    flex-shrink: 0;
-}
-
-.practice-audio-rate-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 7px 10px;
-    border-radius: 9px;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #0f172a;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.15s, background-color 0.15s;
-}
-
-.practice-audio-rate-trigger:hover,
-.practice-audio-rate-trigger.is-open {
-    border-color: #ea580c;
-    background: #fff7ed;
-    color: #c2410c;
-}
-
-.practice-audio-rate-chevron {
-    transition: transform 0.15s ease;
-}
-
-.practice-audio-rate-trigger.is-open .practice-audio-rate-chevron {
-    transform: rotate(180deg);
-}
-
-.practice-audio-rate-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 25;
-    min-width: 84px;
-    padding: 4px;
-    border-radius: 10px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.practice-audio-rate-option {
-    width: 100%;
-    padding: 6px 10px;
-    border-radius: 7px;
-    border: none;
-    background: transparent;
-    color: #334155;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-align: center;
-    cursor: pointer;
-    transition: background-color 0.15s, color 0.15s;
-}
-
-.practice-audio-rate-option:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-}
-
-.practice-audio-rate-option.is-active {
-    background: #ea580c;
-    color: #ffffff;
 }
 
 .practice-media-image {

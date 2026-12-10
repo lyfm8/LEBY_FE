@@ -4,6 +4,13 @@ import axios from 'axios';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
+import { parseExamOptionKey } from '@/shared/exam/utils/examOptionUtils';
+import {
+    buildExamSteps,
+    buildQuestionToStepMap,
+    checkAllListeningCompleted,
+    getListeningAudioKeys,
+} from '@/shared/exam/utils/examStepUtils';
 import { diagnosticService } from '../services/diagnosticService';
 import type {
     DiagnosticExamStep,
@@ -13,13 +20,8 @@ import type {
     SubmitDiagnosticRequest,
 } from '../types/diagnosticTypes';
 import {
-    buildExamSteps,
-    buildQuestionToStepMap,
-    checkAllListeningCompleted,
     clearDiagnosticDraft,
     clearPendingSubmit,
-    getListeningAudioKeys,
-    parseDiagnosticOptionKey,
     readDiagnosticDraft,
     readPendingSubmit,
     writeDiagnosticDraft,
@@ -275,7 +277,7 @@ export function useDiagnosticRoom() {
             // Duyệt từng dòng draftAnswers trả về từ API /resume hoặc /exam
             for (const draftItem of roomData.draftAnswers ?? []) {
                 // Giải mã an toàn OptionKey A/B/C/D từ dữ liệu máy chủ
-                const parsedOpt = parseDiagnosticOptionKey(draftItem.selectedOption);
+                const parsedOpt = parseExamOptionKey(draftItem.selectedOption);
                 // Lưu đáp án nếu hợp lệ
                 if (parsedOpt) {
                     serverAnswers[draftItem.orderNo] = parsedOpt;

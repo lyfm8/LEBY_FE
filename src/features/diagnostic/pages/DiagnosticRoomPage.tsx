@@ -7,11 +7,11 @@ import {
     Play,
     WifiOff,
 } from 'lucide-react';
-import { DiagnosticHeader } from '../components/DiagnosticHeader';
+import { ExamHeader } from '@/shared/exam/components/ExamHeader';
 import { ExamAudioPlayer } from '@/shared/exam/components/ExamAudioPlayer';
 import { ExamQuestionCard } from '@/shared/exam/components/ExamQuestionCard';
 import { ExamQuestionPalette } from '@/shared/exam/components/ExamQuestionPalette';
-import { SubmitModal } from '../components/SubmitModal';
+import { ExamSubmitModal } from '@/shared/exam/components/ExamSubmitModal';
 import { DiagnosticBlockedView } from '../components/DiagnosticBlockedView';
 import { ExamExitDraftModal } from '@/shared/exam/components/ExamExitDraftModal';
 import { useDiagnosticRoom } from '../hooks/useDiagnosticRoom';
@@ -144,7 +144,7 @@ export default function DiagnosticRoomPage() {
             )}
 
             {/* Thanh tiêu đề gồm nút Dừng thi và quay về, bộ đếm câu, đồng hồ đếm ngược và nút Tạm dừng */}
-            <DiagnosticHeader
+            <ExamHeader
                 title={test.title}
                 currentQuestion={firstOrderNo}
                 totalQuestions={totalQuestions}
@@ -257,7 +257,7 @@ export default function DiagnosticRoomPage() {
             </main>
 
             {/* Modal xác nhận nộp bài giữ nguyên kiểm tra và cảnh báo số câu chưa làm (UC06 Bước 8 & Ngoại lệ 7a) */}
-            <SubmitModal
+            <ExamSubmitModal
                 isOpen={isSubmitModalOpen}
                 totalQuestions={totalQuestions}
                 answeredCount={answeredCount}

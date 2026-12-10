@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { Play, Pause, Volume2, VolumeX, Lock, SkipForward, RotateCcw } from 'lucide-react';
+import { PlaybackSpeedMenu } from '@/shared/components/PlaybackSpeedMenu';
 import { formatClockTime } from '@/shared/utils/formatters';
 import type { ExamAudioPolicy } from '../types/examTypes';
-
-const SPEED_OPTIONS = [0.8, 1.0, 1.2] as const;
 
 interface ExamAudioPlayerProps {
     stepKey: string;
@@ -314,18 +313,12 @@ export function ExamAudioPlayer({
                 <span className="audio-player__time-total">{formatTime(duration)}</span>
 
                 {allowSpeedControl && isUnlimited && (
-                    <div className="audio-player__speed-group" role="group" aria-label="Tốc độ phát âm thanh">
-                        {SPEED_OPTIONS.map((speed) => (
-                            <button
-                                key={speed}
-                                type="button"
-                                className={`audio-player__speed-btn ${playbackRate === speed ? 'is-active' : ''}`}
-                                onClick={() => handleChangeSpeed(speed)}
-                            >
-                                {speed.toFixed(1)}x
-                            </button>
-                        ))}
-                    </div>
+                    <PlaybackSpeedMenu
+                        value={playbackRate}
+                        onChange={handleChangeSpeed}
+                        placement="down"
+                        ariaLabel="Tốc độ phát âm thanh"
+                    />
                 )}
 
                 <button

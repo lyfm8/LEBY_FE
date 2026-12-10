@@ -6,10 +6,10 @@ import {
     Compass,
     RefreshCw,
 } from 'lucide-react';
+import { formatDurationVi } from '@/shared/utils/formatters';
 import { BeforeAfterRadar } from '../components/BeforeAfterRadar';
 import { MockExamPartCard } from '../components/MockExamPartCard';
 import { useMockExamReport } from '../hooks/useMockExamReport';
-import { formatMockExamDuration } from '../utils/mockExamDraftUtils';
 import '../mock-exam.css';
 
 // Trang Báo cáo kết quả thi thử ETS: tự thích ứng hiển thị Tóm tắt điểm (PRACTICE) hoặc Đối sánh Đầu ra Trước/Sau (OUTPUT - UC18)
@@ -106,7 +106,7 @@ export default function MockExamReportPage() {
                         <strong className="mock-score-box__val">{report.totalToeicScore} / 990</strong>
                         <span className="mock-score-box__sub">
                             Tổng số câu đúng: {report.totalCorrect}/{report.totalQuestions} · Thời gian:{' '}
-                            {formatMockExamDuration(report.durationSeconds)}
+                            {formatDurationVi(report.durationSeconds)}
                         </span>
                         {report.targetScore !== null && (
                             <span

@@ -10,10 +10,8 @@ import {
     Volume2,
     VolumeX,
 } from 'lucide-react';
+import { PlaybackSpeedMenu } from '@/shared/components/PlaybackSpeedMenu';
 import { formatClockTime as formatSharedClockTime } from '@/shared/utils/formatters';
-
-/** Các mức tốc độ phát video được hỗ trợ cho học viên. */
-const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
 
 /** Ngưỡng dung sai nhỏ (giây) để tránh báo nhầm khi thanh trượt bước nhảy 0.5s hoặc lệch khung hình nhẹ. */
 const SEEK_FORWARD_TOLERANCE_SECONDS = 1.5;
@@ -449,13 +447,9 @@ export function VideoPlayer({
     }
 
     /**
-     * Chuyển đổi tốc độ phát tuần tự giữa 0.75x, 1.0x, 1.25x và 1.5x.
+     * Cập nhật tốc độ phát video theo lựa chọn từ menu tốc độ.
      */
-    function cyclePlaybackRate() {
-        const currentIndex = PLAYBACK_RATES.indexOf(
-            playbackRate as (typeof PLAYBACK_RATES)[number]
-        );
-        const nextRate = PLAYBACK_RATES[(currentIndex + 1) % PLAYBACK_RATES.length];
+    function handleSelectPlaybackRate(nextRate: number) {
         setPlaybackRate(nextRate);
         if (videoRef.current) {
             videoRef.current.playbackRate = nextRate;
@@ -548,47 +542,49 @@ export function VideoPlayer({
 
             {/* Khung trình phát video chính 16:9 */}
             <div ref={containerRef} className="video-player-container">
-                <video
-                    ref={videoRef}
-                    src={src}
-                    aria-label={title}
-                    className="video-element"
-                    preload="metadata"
-                    playsInline
-                    onLoadedMetadata={handleLoadedMetadata}
-                    onPlay={handleVideoPlay}
-                    onTimeUpdate={handleTimeUpdate}
-                    onSeeking={handleVideoSeeking}
-                    onSeeked={handleSeeked}
-                    onPause={handleVideoPause}
-                    onEnded={handleVideoEnded}
-                    onError={() => setHasMediaError(true)}
-                    onClick={togglePlay}
-                />
-
-                {/* Thông báo cảnh báo cấm tua hiển thị gọn trong 2 giây, không dùng icon */}
-                {showSeekWarning && !isCompleted && (
-                    <div className="video-seek-warning-toast" role="alert" aria-live="assertive">
-                        <strong className="video-seek-warning-toast__title">Cảnh báo cấm tua</strong>
-                        <span className="video-seek-warning-toast__desc">
-                            Bạn không được phép tua video khi chưa hoàn thành bài học
-                        </span>
-                    </div>
-                )}
-
-                {/* Nút phát lớn ở giữa khung hình khi video đang dừng */}
-                {!isPlaying && !isOffline && !isSessionExpired && (
-                    <button
-                        type="button"
-                        className="video-center-play-btn"
+                <div className="video-stage">
+                    <video
+                        ref={videoRef}
+                        src={src}
+                        aria-label={title}
+                        className="video-element"
+                        preload="metadata"
+                        playsInline
+                        onLoadedMetadata={handleLoadedMetadata}
+                        onPlay={handleVideoPlay}
+                        onTimeUpdate={handleTimeUpdate}
+                        onSeeking={handleVideoSeeking}
+                        onSeeked={handleSeeked}
+                        onPause={handleVideoPause}
+                        onEnded={handleVideoEnded}
+                        onError={() => setHasMediaError(true)}
                         onClick={togglePlay}
-                        aria-label="Phát bài giảng"
-                    >
-                        <Play size={28} fill="#ffffff" />
-                    </button>
-                )}
+                    />
 
-                {/* Thanh điều khiển phía dưới khung video */}
+                    {/* Thông báo cảnh báo cấm tua hiển thị gọn trong 2 giây, không dùng icon */}
+                    {showSeekWarning && !isCompleted && (
+                        <div className="video-seek-warning-toast" role="alert" aria-live="assertive">
+                            <strong className="video-seek-warning-toast__title">Cảnh báo cấm tua</strong>
+                            <span className="video-seek-warning-toast__desc">
+                                Bạn không được phép tua video khi chưa hoàn thành bài học
+                            </span>
+                        </div>
+                    )}
+
+                    {/* Nút phát lớn ở giữa khung hình khi video đang dừng */}
+                    {!isPlaying && !isOffline && !isSessionExpired && (
+                        <button
+                            type="button"
+                            className="video-center-play-btn"
+                            onClick={togglePlay}
+                            aria-label="Phát bài giảng"
+                        >
+                            <Play size={28} fill="#ffffff" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Thanh điều khiển nền sáng phía dưới khung video */}
                 <div className="video-controls">
                     {/* Nút phát / tạm dừng */}
                     <button
@@ -623,15 +619,13 @@ export function VideoPlayer({
                     {/* Tổng thời lượng video */}
                     <span className="video-time">{formatClockTime(duration)}</span>
 
-                    {/* Nút chuyển tốc độ phát */}
-                    <button
-                        type="button"
-                        className="video-rate-btn"
-                        onClick={cyclePlaybackRate}
-                        title="Đổi tốc độ phát"
-                    >
-                        {playbackRate}x
-                    </button>
+                    {/* Menu chọn tốc độ phát dạng thu gọn kiểu YouTube */}
+                    <PlaybackSpeedMenu
+                        value={playbackRate}
+                        onChange={handleSelectPlaybackRate}
+                        placement="up"
+                        ariaLabel="Tốc độ phát video"
+                    />
 
                     {/* Cụm điều chỉnh âm lượng */}
                     <div className="video-volume-group">

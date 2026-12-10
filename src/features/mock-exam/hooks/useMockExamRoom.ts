@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamStep, OptionKey } from '@/shared/exam/types/examTypes';
 import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
+import { parseExamOptionKey, toExamJsonAnswer } from '@/shared/exam/utils/examOptionUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -21,12 +22,10 @@ import type {
 import {
     clearMockExamLocalDraft,
     clearPendingMockExamSubmit,
-    parseMockExamOptionKey,
     readMockExamLocalDraft,
     readPendingMockExamSubmit,
     saveMockExamLocalDraft,
     savePendingMockExamSubmit,
-    toMockExamJsonAnswer,
 } from '../utils/mockExamDraftUtils';
 
 // Trạng thái phòng thi bị chặn hoặc không khả dụng (chưa mở khóa đầu ra, đã nộp bài, không tìm thấy)
@@ -115,7 +114,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
             // Duyệt từng dòng draftAnswers trả về từ API phòng thi
             for (const draftItem of room.draftAnswers ?? []) {
                 // Giải mã an toàn OptionKey A/B/C/D
-                const parsedOpt = parseMockExamOptionKey(draftItem.selectedOption);
+                const parsedOpt = parseExamOptionKey(draftItem.selectedOption);
                 // Lưu đáp án nếu hợp lệ
                 if (parsedOpt) {
                     serverAnswers[draftItem.orderNo] = parsedOpt;
@@ -669,7 +668,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
             // Chuẩn hóa danh sách đáp án gửi lên API nộp bài
             const answerItems: SubmitMockExamAnswerItem[] = roomData.questions.map((q) => ({
                 questionId: q.questionId,
-                userAnswer: toMockExamJsonAnswer(answers[q.orderNo]),
+                userAnswer: toExamJsonAnswer(answers[q.orderNo]),
                 isFlagged: flagged.has(q.orderNo),
             }));
 
