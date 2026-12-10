@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, FileCheck2, Headphones, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Clock, FileCheck2, X } from 'lucide-react';
 import type { MockExamListItem } from '../types/mockExamTypes';
 
 // Props đầu vào cho hộp thoại xác nhận nội quy trước khi vào phòng thi thử ETS 200 câu

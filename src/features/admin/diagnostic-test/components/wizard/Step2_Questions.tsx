@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { MousePointerClick, LayoutGrid } from 'lucide-react';
 import type { ExamMatrixAvailability, ExamQuestionItem, ExamType } from '../../types';
 import { DEFAULT_EXAM_CONFIGS } from '../../utils/matrixConstants';
 import type { ValidationResult } from '../../utils/checklistValidation';

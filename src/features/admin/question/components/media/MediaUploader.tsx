@@ -19,7 +19,6 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
     onChange,
     maxFiles = 3,
     allowedKinds = ['IMAGE', 'AUDIO', 'VIDEO'],
-    label = 'Tệp đa phương tiện (Ảnh / Audio / Video)',
     hint = 'Kéo thả hoặc chọn tệp tin từ máy tính. Hệ thống sẽ tự nhận diện loại tệp.',
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);

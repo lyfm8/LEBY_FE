@@ -56,9 +56,6 @@ export function LessonSidebarList({
     moduleProgressPercent,
     completedVideoLessons,
     totalVideoLessons,
-    requiredCompletionRate,
-    moduleTestUnlocked,
-    inRoadmap = true,
 }: LessonSidebarListProps) {
     // Giới hạn giá trị thanh tiến độ luôn nằm trong đoạn an toàn [0, 100]
     const safeProgress = Math.max(0, Math.min(100, moduleProgressPercent));
