@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { Lock, AlertCircle, Pencil, X, Eye, EyeOff } from 'lucide-react';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileService } from '../services/profileService';
 
@@ -10,36 +10,12 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72;
 const PASSWORD_STRENGTH_REGEX = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
 
-interface BackendErrorBody {
-    message?: string;
-    errors?: Record<string, string>;
-}
-
-/**
- * Trích xuất thông báo lỗi chi tiết từ phản hồi Backend (ưu tiên lỗi validation từng trường).
- *
- * @param err Đối tượng lỗi bắt được từ Axios
- * @returns Chuỗi thông báo lỗi tiếng Việt rõ ràng cho người dùng
- */
 function extractChangePasswordError(err: unknown): string {
-    // Kiểm tra có phải lỗi phản hồi HTTP từ Axios hay không
-    if (axios.isAxiosError<BackendErrorBody>(err)) {
-        const data = err.response?.data;
-        // Ưu tiên lấy chi tiết lỗi validation theo từng field (trường hợp Backend trả "Validation failed")
-        if (data?.errors && typeof data.errors === 'object') {
-            const fieldMessages = Object.values(data.errors).filter(
-                (item): item is string => typeof item === 'string' && item.trim().length > 0
-            );
-            if (fieldMessages.length > 0) {
-                return fieldMessages.join(' ');
-            }
-        }
-        // Fallback sang thông điệp nghiệp vụ trực tiếp từ Backend nếu không phải chuỗi chung chung
-        if (data?.message && data.message !== 'Validation failed') {
-            return data.message;
-        }
-    }
-    return 'Đã xảy ra lỗi khi đổi mật khẩu. Vui lòng thử lại sau.';
+    return extractApiErrorMessage(
+        err,
+        'Đã xảy ra lỗi khi đổi mật khẩu. Vui lòng thử lại sau.',
+        { preferFieldErrors: true }
+    );
 }
 
 /**

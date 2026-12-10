@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminExamService } from '../services/adminExamService';
 import {
   DEFAULT_EXAM_CONFIGS,
@@ -193,11 +194,9 @@ export function useExamWizard() {
         toast.success(`Đã tự động chọn thành công ${res.data.totalSelected} câu hỏi theo đúng ma trận!`);
       }
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Không đủ câu hỏi trong ngân hàng để tự động chọn';
-      toast.error(errorMsg);
+      toast.error(
+        extractApiErrorMessage(err, 'Không đủ câu hỏi trong ngân hàng để tự động chọn')
+      );
     } finally {
       setIsAutoSelecting(false);
     }
@@ -260,11 +259,7 @@ export function useExamWizard() {
       }
       handleNavigateBack();
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Lưu bản nháp thất bại';
-      toast.error(errorMsg);
+      toast.error(extractApiErrorMessage(err, 'Lưu bản nháp thất bại'));
     } finally {
       setIsSaving(false);
     }
@@ -313,11 +308,9 @@ export function useExamWizard() {
       }
       handleNavigateBack();
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        (isEditMode ? 'Không thể cập nhật đề thi' : 'Không thể tạo đề thi');
-      toast.error(errorMsg);
+      toast.error(
+        extractApiErrorMessage(err, isEditMode ? 'Không thể cập nhật đề thi' : 'Không thể tạo đề thi')
+      );
     } finally {
       setIsSaving(false);
     }

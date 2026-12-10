@@ -8,9 +8,9 @@ import {
     Play,
     RefreshCw,
 } from 'lucide-react';
+import { formatDurationVi } from '@/shared/utils/formatters';
 import { MockExamIntroModal } from '../components/MockExamIntroModal';
 import { useMockExamList } from '../hooks/useMockExamList';
-import { formatMockExamDuration } from '../utils/mockExamDraftUtils';
 import '../mock-exam.css';
 
 // Trang sảnh Phòng thi thử TOEIC chuẩn ETS 200 câu (UC17 - Chọn đề Luyện tập hoặc Thi đầu ra)
@@ -294,7 +294,7 @@ export default function MockExamListPage() {
                                                 <td>
                                                     {isInProgress
                                                         ? 'Đang làm dở'
-                                                        : formatMockExamDuration(item.durationSeconds)}
+                                                        : formatDurationVi(item.durationSeconds)}
                                                 </td>
                                                 <td>
                                                     {item.listeningScore !== null

@@ -13,8 +13,9 @@ import {
     WifiOff,
     X,
 } from 'lucide-react';
+import { buildLessonRoutePath } from '@/shared/utils/lessonRouteUtils';
 import { LessonRoomSkeleton } from '../components/LessonRoomSkeleton';
-import { LessonSidebarList, buildLessonRoutePath } from '../components/LessonSidebarList';
+import { LessonSidebarList } from '../components/LessonSidebarList';
 import { PracticeQuestionView } from '../components/PracticeQuestionView';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { useLessonRoom } from '../hooks/useLessonRoom';

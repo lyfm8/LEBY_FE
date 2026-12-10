@@ -1,9 +1,9 @@
 import React from 'react';
 import { AlertCircle, Download, RotateCcw } from 'lucide-react';
+import { AdminPagination } from '@/features/admin/layout/components/AdminPagination';
 import { useAdminUsers } from '../hooks/useAdminUsers';
 import { UserTable } from '../components/UserTable';
 import { UserFilterBar } from '../components/UserFilterBar';
-import { Pagination } from '../components/Pagination';
 import '../admin-user.css';
 
 /**
@@ -75,11 +75,12 @@ export const AdminUserPage: React.FC = () => {
             onResetFilters={handleResetFilters}
           />
 
-          <Pagination
+          <AdminPagination
             currentPage={filters.page}
             totalPages={totalPages}
             totalItems={totalItems}
             pageSize={filters.size}
+            itemLabel="tài khoản"
             onPageChange={(page) => handleFilterChange({ page })}
           />
         </>

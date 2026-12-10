@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
 import { sanitizeAdminReturnUrl } from '../utils/navigation';
@@ -84,7 +85,6 @@ export function useGroupQuestionEditor(id?: string) {
   const [expandedItemIndex, setExpandedItemIndex] = useState<number>(0);
   const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [formError, setFormError] = useState<string | null>(null);
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
@@ -158,11 +158,7 @@ export function useGroupQuestionEditor(id?: string) {
       })
       .catch((err: unknown) => {
         if (isMounted) {
-          const message =
-            (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-            (err as { message?: string })?.message ||
-            'Không thể tải thông tin chùm câu hỏi';
-          setFormError(message);
+          toast.error(extractApiErrorMessage(err, 'Không thể tải thông tin chùm câu hỏi'));
         }
       })
       .finally(() => {
@@ -172,7 +168,7 @@ export function useGroupQuestionEditor(id?: string) {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, toast]);
 
   /**
    * Thêm một câu hỏi con mới vào chùm (tối đa 5 câu).
@@ -205,16 +201,17 @@ export function useGroupQuestionEditor(id?: string) {
   /**
    * Xóa một câu hỏi con khỏi chùm (giữ tối thiểu 2 câu).
    */
-  const handleRemoveItem = useCallback((index: number) => {
-    setItems((prev) => {
-      if (prev.length <= 2) {
-        setFormError('Chùm câu hỏi phải có tối thiểu 2 câu hỏi con');
-        return prev;
+  const handleRemoveItem = useCallback(
+    (index: number) => {
+      if (items.length <= 2) {
+        toast.error('Chùm câu hỏi phải có tối thiểu 2 câu hỏi con');
+        return;
       }
-      return prev.filter((_, idx) => idx !== index);
-    });
-    setExpandedItemIndex((prev) => Math.max(0, prev - 1));
-  }, []);
+      setItems((prev) => prev.filter((_, idx) => idx !== index));
+      setExpandedItemIndex((prev) => Math.max(0, prev - 1));
+    },
+    [items.length, toast]
+  );
 
   /**
    * Di chuyển vị trí câu hỏi con lên hoặc xuống.
@@ -254,15 +251,15 @@ export function useGroupQuestionEditor(id?: string) {
    */
   const validateForm = useCallback((): boolean => {
     if (!name.trim()) {
-      setFormError('Vui lòng nhập tên cho chùm câu hỏi');
+      toast.error('Vui lòng nhập tên cho chùm câu hỏi');
       return false;
     }
     if (!partId) {
-      setFormError('Vui lòng chọn Phần thi (Part)');
+      toast.error('Vui lòng chọn Phần thi (Part)');
       return false;
     }
     if (items.length < 2 || items.length > 5) {
-      setFormError('Chùm câu hỏi phải có từ 2 đến 5 câu hỏi con');
+      toast.error('Chùm câu hỏi phải có từ 2 đến 5 câu hỏi con');
       return false;
     }
 
@@ -270,30 +267,29 @@ export function useGroupQuestionEditor(id?: string) {
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!it.name.trim()) {
-        setFormError(`Câu hỏi con thứ ${i + 1} chưa có tên gợi nhớ`);
+        toast.error(`Câu hỏi con thứ ${i + 1} chưa có tên gợi nhớ`);
         setExpandedItemIndex(i);
         return false;
       }
       if (it.abilityIds.length === 0) {
-        setFormError(`Câu hỏi con thứ ${i + 1} chưa được gán kỹ năng (Ability)`);
+        toast.error(`Câu hỏi con thứ ${i + 1} chưa được gán kỹ năng (Ability)`);
         setExpandedItemIndex(i);
         return false;
       }
       if (it.options.length < 3 || it.options.length > 4) {
-        setFormError(`Câu hỏi con thứ ${i + 1} phải có từ 3 đến 4 phương án trả lời`);
+        toast.error(`Câu hỏi con thứ ${i + 1} phải có từ 3 đến 4 phương án trả lời`);
         setExpandedItemIndex(i);
         return false;
       }
       if (!it.options.some((opt) => opt.key.toUpperCase() === it.correctKey.toUpperCase())) {
-        setFormError(`Câu hỏi con thứ ${i + 1} chưa chọn đáp án đúng hợp lệ`);
+        toast.error(`Câu hỏi con thứ ${i + 1} chưa chọn đáp án đúng hợp lệ`);
         setExpandedItemIndex(i);
         return false;
       }
     }
 
-    setFormError(null);
     return true;
-  }, [name, partId, items]);
+  }, [name, partId, items, toast]);
 
   /**
    * Xử lý submit form tạo mới hoặc cập nhật chùm câu hỏi.
@@ -301,7 +297,6 @@ export function useGroupQuestionEditor(id?: string) {
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      setFormError(null);
       if (!validateForm()) return;
 
       const payload: CreateQuestionGroupPayload = {
@@ -330,6 +325,7 @@ export function useGroupQuestionEditor(id?: string) {
       try {
         if (isEditMode) {
           await adminQuestionService.updateGroup(Number(id), payload);
+          toast.success('Cập nhật chùm câu hỏi thành công!');
           navigate(returnUrl);
         } else {
           const res = await adminQuestionService.createGroup(payload);
@@ -347,15 +343,13 @@ export function useGroupQuestionEditor(id?: string) {
           });
           if (Number.isInteger(lessonIdParam) && lessonIdParam > 0) {
             toast.success('Đã tạo chùm câu hỏi và gắn vào bài học!');
+          } else {
+            toast.success('Tạo chùm câu hỏi thành công!');
           }
           navigate(nextUrl);
         }
       } catch (err: unknown) {
-        const message =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          (err as { message?: string })?.message ||
-          'Lưu chùm câu hỏi thất bại, vui lòng kiểm tra lại';
-        setFormError(message);
+        toast.error(extractApiErrorMessage(err, 'Lưu chùm câu hỏi thất bại, vui lòng kiểm tra lại'));
       } finally {
         setIsSaving(false);
       }
@@ -405,8 +399,6 @@ export function useGroupQuestionEditor(id?: string) {
     setExpandedItemIndex,
     isLoadingInitial,
     isSaving,
-    formError,
-    setFormError,
     parts,
     abilities,
     selectedPart,

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, AlertCircle, Pencil, X } from 'lucide-react';
 import { isPastIsoDate } from '@/features/auth/utils/dateFormat';
+import { formatLocalIsoDate } from '@/shared/utils/formatters';
 import type { ProfileActionResult } from '../hooks/useProfile';
 import type {
     UserInfoResponse,
@@ -22,10 +23,7 @@ const MAX_FULL_NAME_LENGTH = 150;
 function getYesterdayIsoDate(): string {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const year = yesterday.getFullYear();
-    const month = String(yesterday.getMonth() + 1).padStart(2, '0');
-    const day = String(yesterday.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return formatLocalIsoDate(yesterday);
 }
 
 interface ProfileInfoTabProps {

@@ -1,5 +1,6 @@
-export type OptionKey = 'A' | 'B' | 'C' | 'D';
-export type SectionType = 'LISTENING' | 'READING';
+import type { OptionKey, SectionType } from '@/shared/types/commonTypes';
+
+export type { OptionKey, SectionType };
 export type ExamRoomMode = 'EXAM' | 'PRACTICE' | 'REVIEW';
 export type ExamAudioPolicy = 'ONCE' | 'UNLIMITED';
 
@@ -49,6 +50,22 @@ export interface ExamRevealedInfo {
     correctAnswer: OptionKey | null;
     isCorrect: boolean;
     explanation: ExamExplanation | null;
+}
+
+/** Câu hỏi đầy đủ trong chế độ Xem lại bài thi (Diagnostic, Mock Exam, Module Test). */
+export interface BaseExamReviewQuestion extends BaseExamQuestion, ExamRevealedInfo {
+    isFlagged: boolean;
+}
+
+/** Dữ liệu nền chung cho toàn bộ các phiên Xem lại bài thi (BR14). */
+export interface BaseExamReviewData<
+    TQuestion extends BaseExamReviewQuestion = BaseExamReviewQuestion,
+> {
+    attemptId: number;
+    testTitle: string;
+    totalQuestions: number;
+    correctCount: number;
+    questions: TQuestion[];
 }
 
 /** Một màn hình hiển thị trong phòng thi/luyện tập (1 câu đơn hoặc 1 chùm câu cùng parentId). */

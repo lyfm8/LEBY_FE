@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { profileService } from '../services/profileService';
 import type {
     ProfileResponse,
@@ -12,31 +12,8 @@ export interface ProfileActionResult {
     error?: string;
 }
 
-interface BackendErrorBody {
-    message?: string;
-    errors?: Record<string, string>;
-}
-
-/**
- * Trích xuất thông báo lỗi tiếng Việt chi tiết từ phản hồi Axios của Backend.
- * Ưu tiên lỗi validation theo từng trường (errors map) trước thông điệp tổng quát.
- */
 function extractProfileErrorMessage(err: unknown, fallback: string): string {
-    if (axios.isAxiosError<BackendErrorBody>(err)) {
-        const data = err.response?.data;
-        if (data?.errors && typeof data.errors === 'object') {
-            const fieldMessages = Object.values(data.errors).filter(
-                (item): item is string => typeof item === 'string' && item.trim().length > 0
-            );
-            if (fieldMessages.length > 0) {
-                return fieldMessages.join(' ');
-            }
-        }
-        if (data?.message && data.message !== 'Validation failed') {
-            return data.message;
-        }
-    }
-    return fallback;
+    return extractApiErrorMessage(err, fallback, { preferFieldErrors: true });
 }
 
 /**

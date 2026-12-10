@@ -1,11 +1,14 @@
 import type {
+    ExamTag,
+    PartAbilityBreakdown as SharedPartAbilityBreakdown,
+} from '@/shared/types/commonTypes';
+import type {
     BaseExamQuestion,
     ExamExplanation,
     OptionKey,
 } from '../../../shared/exam/types/examTypes';
 
-// Phân loại đề thi thử ETS 200 câu: đề luyện tập mở tự do hoặc đề thi đầu ra mở khóa sau lộ trình
-export type ExamTag = 'PRACTICE' | 'OUTPUT';
+export type { ExamTag };
 
 // Trạng thái lượt làm bài thi thử từ máy chủ
 export type MockExamAttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'COMPLETED' | 'ABANDONED';
@@ -234,24 +237,7 @@ export interface AbilityRadarPoint {
 }
 
 // Chi tiết từng kỹ năng con (Ability) trong bài thi thử đầu ra
-export interface PartAbilityBreakdown {
-    // ID năng lực con
-    abilityId: number;
-    // Tên kỹ năng năng lực
-    abilityName: string;
-    // Số thứ tự Part chứa năng lực này
-    partNo: number;
-    // Tên Part
-    partName: string;
-    // Số câu làm đúng
-    correctCount: number;
-    // Tổng số câu kiểm tra năng lực này
-    totalCount: number;
-    // Tỷ lệ đúng 0-100
-    accuracyPercent: number;
-    // Mức đánh giá (WEAK, DEVELOPING, STABLE, UNCERTAIN)
-    status: string;
-}
+export type PartAbilityBreakdown = SharedPartAbilityBreakdown<string>;
 
 // Dữ liệu đối sánh từng Part trong Báo cáo kết quả thi thử (UC18)
 export interface MockExamPartComparison {

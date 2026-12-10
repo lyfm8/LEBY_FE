@@ -44,7 +44,6 @@ export const QuestionStandaloneEditorPage: React.FC = () => {
     setDescriptions,
     isLoadingInitial,
     isSaving,
-    formError,
     parts,
     abilities,
     selectedPart,
@@ -86,13 +85,6 @@ export const QuestionStandaloneEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Thông báo lỗi validation */}
-      {formError && (
-        <div className="admin-alert-banner error">
-          <span style={{ fontSize: '0.8125rem', fontWeight: 500 }}>{formError}</span>
-        </div>
-      )}
 
       {/* Layout 2 cột: Nội dung chính & Thuộc tính Sidebar */}
       <div className="editor-layout-grid">

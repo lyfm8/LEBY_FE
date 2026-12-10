@@ -13,6 +13,7 @@ import {
     RotateCcw,
     Target,
 } from 'lucide-react';
+import { formatDateVi } from '@/shared/utils/formatters';
 import { profileService } from '../services/profileService';
 import type {
     ELearningPathStatus,
@@ -24,16 +25,7 @@ interface ProfileRoadmapHistoryTabProps {
     isActive: boolean;
 }
 
-function formatDate(iso: string | null): string {
-    if (!iso) return '--';
-    const parsed = new Date(iso);
-    if (Number.isNaN(parsed.getTime())) return '--';
-    return parsed.toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    });
-}
+const formatDate = (iso: string | null): string => formatDateVi(iso);
 
 function getPathStatusBadge(status: ELearningPathStatus) {
     switch (status) {
@@ -167,7 +159,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
             <div className="pf-tab-content">
                 <div className="pf-card">
                     <div className="pf-skills-empty">
-                        <MapIcon size={36} className="pf-empty-icon" />
                         <h4 className="pf-empty-title">Chưa có lịch sử lộ trình học tập</h4>
                         <p className="pf-empty-desc">
                             Hoàn thành bài kiểm tra chẩn đoán đầu vào hoặc chọn mục tiêu TOEIC để hệ thống khởi tạo lộ trình học cá nhân hóa cho bạn.
@@ -226,7 +217,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
                                         </span>
                                         {path.targetTotalScore && (
                                             <span className="pf-history-aim">
-                                                <Target size={13} />
                                                 <span>AIM {path.targetTotalScore}</span>
                                             </span>
                                         )}
@@ -251,9 +241,6 @@ export function ProfileRoadmapHistoryTab({ isActive }: ProfileRoadmapHistoryTabP
                                     </div>
                                 </div>
 
-                                {path.targetDescription && (
-                                    <p className="pf-history-desc">{path.targetDescription}</p>
-                                )}
 
                                 <div className="pf-history-progress">
                                     <div className="pf-history-progress__labels">

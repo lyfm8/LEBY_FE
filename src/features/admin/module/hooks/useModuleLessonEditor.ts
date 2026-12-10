@@ -10,19 +10,10 @@ import type {
   PracticeQuestionItemDto,
 } from '../types';
 import { adminModuleService } from '../services/adminModuleService';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { useToast, useConfirm } from '@/core/ui';
 
-/**
- * Trích xuất message lỗi từ Axios error response (ApiResponse format).
- * Tránh dùng `any` bằng cách kiểm tra cấu trúc an toàn.
- */
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (error && typeof error === 'object' && 'response' in error) {
-    const resp = (error as { response?: { data?: { message?: string } } }).response;
-    if (resp?.data?.message) return resp.data.message;
-  }
-  return fallback;
-};
+const extractErrorMessage = extractApiErrorMessage;
 
 /**
  * Custom hook quản lý toàn bộ luồng điều phối trạng thái của trang AdminModulePage.

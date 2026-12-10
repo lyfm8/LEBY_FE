@@ -1,66 +1,42 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { roadmapService } from '../services/roadmapService';
 import type { ModuleDetailData, ModuleDetailErrorType } from '../types/roadmapTypes';
 
-// Kiểu dữ liệu lỗi chuẩn trả về từ GlobalExceptionHandler của Backend
-interface BackendErrorPayload {
-    code?: string;
-    message?: string;
-}
-
-// Kết quả phân loại lỗi để UI hiển thị đúng biểu tượng và nút điều hướng phù hợp
 interface ParsedModuleError {
     type: ModuleDetailErrorType;
     message: string;
 }
 
+const MODULE_DETAIL_FALLBACK_ERROR =
+    'Mất kết nối khi tải dữ liệu mô-đun. Vui lòng kiểm tra mạng và thử lại.';
+
 /**
  * Phân loại lỗi trả về từ API chi tiết mô-đun thành 3 nhóm: bị khóa tuần tự, không tồn tại, hoặc lỗi mạng chung.
- *
- * @param err Ngoại lệ bắt được từ khối catch
- * @returns Đối tượng gồm loại lỗi và thông điệp thân thiện hiển thị cho người dùng
  */
 function parseModuleDetailError(err: unknown): ParsedModuleError {
-    // Kiểm tra xem lỗi có phải AxiosError có payload từ server hay không
-    if (axios.isAxiosError<BackendErrorPayload>(err)) {
-        // Lấy mã trạng thái HTTP và mã lỗi nghiệp vụ do Backend trả về
-        const status = err.response?.status;
-        const code = err.response?.data?.code;
-        const serverMessage = err.response?.data?.message;
+    const parsed = parseApiError(err, '');
+    const serverMessage = !parsed.isNetworkError && parsed.message ? parsed.message : undefined;
 
-        // Trường hợp 1: Học viên truy cập trực tiếp URL của mô-đun đang bị khóa (HTTP 422 CONTENT_LOCKED)
-        if (code === 'CONTENT_LOCKED' || status === 422) {
-            return {
-                type: 'LOCKED',
-                message:
-                    serverMessage ||
-                    'Mô-đun này đang bị khóa. Bạn cần hoàn thành các mô-đun phía trước để mở khóa.',
-            };
-        }
-
-        // Trường hợp 2: Mô-đun không tồn tại trong hệ thống hoặc không nằm trong lộ trình (HTTP 404)
-        if (code === 'RESOURCE_NOT_FOUND' || status === 404) {
-            return {
-                type: 'NOT_FOUND',
-                message:
-                    serverMessage || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.',
-            };
-        }
-
-        // Trường hợp 3: Các lỗi phản hồi khác có thông điệp từ server
-        if (typeof serverMessage === 'string' && serverMessage.trim().length > 0) {
-            return {
-                type: 'GENERIC',
-                message: serverMessage,
-            };
-        }
+    if (parsed.code === 'CONTENT_LOCKED' || parsed.status === 422) {
+        return {
+            type: 'LOCKED',
+            message:
+                serverMessage ||
+                'Mô-đun này đang bị khóa. Bạn cần hoàn thành các mô-đun phía trước để mở khóa.',
+        };
     }
 
-    // Fallback khi mất kết nối mạng hoặc máy chủ tạm thời không phản hồi
+    if (parsed.code === 'RESOURCE_NOT_FOUND' || parsed.status === 404) {
+        return {
+            type: 'NOT_FOUND',
+            message: serverMessage || 'Nội dung mô-đun không tồn tại hoặc đã được gỡ bỏ.',
+        };
+    }
+
     return {
         type: 'GENERIC',
-        message: 'Mất kết nối khi tải dữ liệu mô-đun. Vui lòng kiểm tra mạng và thử lại.',
+        message: serverMessage || MODULE_DETAIL_FALLBACK_ERROR,
     };
 }
 

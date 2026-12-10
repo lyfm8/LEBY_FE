@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, RefreshCw, Unlock } from 'lucide-react';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { AlertTriangle, Lock, RefreshCw, Unlock } from 'lucide-react';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { ResultHistoryTable } from '../components/ResultHistoryTable';
 import { ResultMetricsGrid } from '../components/ResultMetricsGrid';
 import { ResultScoreCard } from '../components/ResultScoreCard';
@@ -46,7 +46,7 @@ export default function ModuleTestResultPage() {
             const res = await moduleTestService.getPerformanceReport(attId, modId);
             setReport(res.data);
         } catch (err) {
-            const parsed = parseExamApiError(
+            const parsed = parseApiError(
                 err,
                 'Không thể tải báo cáo kết quả bài kiểm tra.'
             );

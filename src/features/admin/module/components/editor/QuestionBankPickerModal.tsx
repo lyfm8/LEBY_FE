@@ -7,6 +7,7 @@ import type {
 } from '../../types';
 import { useQuestionBankPicker } from '../../hooks/useQuestionBankPicker';
 import { adminModuleService } from '../../services/adminModuleService';
+import { mapBankItemToPracticeQuestions } from '../../utils/practiceQuestionMapper';
 import {
   Search,
   X,
@@ -20,11 +21,6 @@ import {
   BookOpenCheck,
 } from 'lucide-react';
 import { useToast } from '@/core/ui';
-
-/**
- * Điểm số mặc định gán cho mỗi câu hỏi khi mới chọn từ Ngân hàng câu hỏi.
- */
-const DEFAULT_PRACTICE_POINTS = 10;
 
 /**
  * Props đầu vào cho Modal chọn câu hỏi từ Ngân hàng câu hỏi.
@@ -155,54 +151,10 @@ export const QuestionBankPickerModal: React.FC<QuestionBankPickerModalProps> = (
 
       // Duyệt tuần tự các mục giáo viên đã tick chọn
       for (const item of selectedMap.values()) {
-        if (item.isGroup) {
-          // Với chùm câu hỏi (Part 3, 4, 6, 7): gọi API lấy chi tiết để bóc tách từng câu con
-          const detailRes = await adminModuleService.getQuestionDetail(item.id);
-          const detail = detailRes.data;
-          const subList = detail?.subQuestions ?? [];
-          // Thêm từng câu con chưa tồn tại vào danh sách kết quả
-          for (const sub of subList) {
-            if (seenIds.has(sub.id)) continue;
-            seenIds.add(sub.id);
-            resolvedQuestions.push({
-              questionId: sub.id,
-              orderNo: 0,
-              points: DEFAULT_PRACTICE_POINTS,
-              questionName: sub.name,
-              questionSummary: sub.text || '',
-              questionType: detail?.type || item.type,
-              partId: detail?.partId ?? item.partId,
-              partName: detail?.partName ?? item.partName,
-              section: detail?.section ?? item.section,
-              difficulty: sub.difficulty ?? item.difficulty,
-              parentId: item.id,
-              parentName: item.name,
-              abilityNames:
-                sub.abilities && sub.abilities.length > 0
-                  ? sub.abilities.map((a) => a.name)
-                  : item.abilityNames,
-            });
-          }
-        } else {
-          // Với câu hỏi đơn lập (Part 1, 2, 5): thêm trực tiếp vào danh sách kết quả
-          if (seenIds.has(item.id)) continue;
-          seenIds.add(item.id);
-          resolvedQuestions.push({
-            questionId: item.id,
-            orderNo: 0,
-            points: DEFAULT_PRACTICE_POINTS,
-            questionName: item.name,
-            questionSummary: item.summary || '',
-            questionType: item.type,
-            partId: item.partId,
-            partName: item.partName,
-            section: item.section,
-            difficulty: item.difficulty,
-            parentId: null,
-            parentName: null,
-            abilityNames: item.abilityNames ?? [],
-          });
-        }
+        const detail = item.isGroup
+          ? (await adminModuleService.getQuestionDetail(item.id)).data ?? null
+          : null;
+        resolvedQuestions.push(...mapBankItemToPracticeQuestions(item, detail, seenIds));
       }
 
       // Báo nếu tất cả câu con trong chùm chọn đều đã gắn trước đó

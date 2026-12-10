@@ -1,4 +1,5 @@
 import { AlertCircle, Download } from 'lucide-react';
+import { getAbilityStatusMeta } from '@/shared/utils/abilityStatusUtils';
 import type { UserSkillStatResponse } from '../types/profileTypes';
 import { exportAbilityMatrixToCsv } from '../utils/exportAbilityMatrix';
 
@@ -11,17 +12,8 @@ interface ProfileAbilityTabProps {
 
 export function ProfileAbilityTab({ skills, fullName, targetScore }: ProfileAbilityTabProps) {
     function getStatusBadge(status: UserSkillStatResponse['status']) {
-        switch (status) {
-            case 'STABLE':
-                return <span className="pf-skill-badge is-stable">VỮNG VÀNG</span>;
-            case 'DEVELOPING':
-                return <span className="pf-skill-badge is-developing">ĐANG PHÁT TRIỂN</span>;
-            case 'WEAK':
-                return <span className="pf-skill-badge is-weak">CẦN CẢI THIỆN</span>;
-            case 'UNCERTAIN':
-            default:
-                return <span className="pf-skill-badge is-uncertain">CHƯA ĐỦ DỮ LIỆU</span>;
-        }
+        const meta = getAbilityStatusMeta(status, { uppercase: true });
+        return <span className={`pf-skill-badge ${meta.className}`}>{meta.label}</span>;
     }
 
     if (!skills || skills.length === 0) {

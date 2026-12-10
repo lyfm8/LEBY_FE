@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { lessonService } from '../services/lessonService';
 import type {
     LessonDetail,
@@ -8,79 +8,46 @@ import type {
 } from '../types/lessonTypes';
 
 /**
- * Cấu trúc phản hồi lỗi chuẩn hóa mà Backend LEBY trả về khi có ngoại lệ nghiệp vụ.
- */
-interface BackendErrorPayload {
-    /** Thông điệp lỗi thân thiện từ Backend. */
-    message?: string;
-    /** Mã lỗi định danh (ví dụ CONTENT_LOCKED, RESOURCE_NOT_FOUND). */
-    errorCode?: string;
-    /** Mã trạng thái HTTP dự phòng nếu có. */
-    code?: number | string;
-}
-
-/**
- * Phân loại lỗi Axios khi gọi API tải phòng học để giao diện hiển thị đúng trạng thái phản hồi.
- *
- * @param err Lỗi phát sinh từ lời gọi HTTP
- * @returns Cặp loại lỗi và thông điệp tiếng Việt thân thiện cho người dùng
+ * Phân loại lỗi API khi tải phòng học bài giảng qua bộ parser dùng chung.
  */
 function parseLessonRoomError(err: unknown): {
     type: LessonRoomErrorType;
     message: string;
 } {
-    // Kiểm tra xem ngoại lệ có phải là lỗi chuẩn của Axios hay không
-    if (axios.isAxiosError<BackendErrorPayload>(err)) {
-        // Lấy mã HTTP status từ phản hồi máy chủ (nếu có)
-        const status = err.response?.status;
-        // Lấy phần thân dữ liệu lỗi do Backend gửi về
-        const payload = err.response?.data;
-        // Lấy mã lỗi nghiệp vụ dạng chuỗi in hoa để so khớp an toàn
-        const rawCode = String(payload?.errorCode ?? payload?.code ?? '').toUpperCase();
-        // Lấy câu thông báo từ máy chủ nếu tồn tại
-        const serverMessage = payload?.message;
+    const parsed = parseApiError(err, '');
+    const rawCode = (parsed.code ?? '').toUpperCase();
+    const serverMessage = !parsed.isNetworkError && parsed.message ? parsed.message : undefined;
 
-        // Trường hợp phiên đăng nhập đã hết hạn hoặc chưa xác thực (HTTP 401)
-        if (status === 401) {
-            return {
-                type: 'UNAUTHORIZED',
-                message: 'Phiên làm việc của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục học.',
-            };
-        }
-
-        // Trường hợp học viên truy cập vào mô-đun đang bị khóa (HTTP 422 CONTENT_LOCKED)
-        if (status === 422 || rawCode === 'CONTENT_LOCKED' || rawCode === 'DIAGNOSTIC_NOT_COMPLETED') {
-            return {
-                type: 'LOCKED',
-                message:
-                    serverMessage ||
-                    'Mô-đun này hiện chưa được mở khóa. Bạn cần hoàn thành các mô-đun phía trước để tiếp tục.',
-            };
-        }
-
-        // Trường hợp bài học không tồn tại, đang ẩn hoặc không thuộc lộ trình hiện tại (HTTP 404)
-        if (status === 404 || rawCode === 'RESOURCE_NOT_FOUND') {
-            return {
-                type: 'NOT_FOUND',
-                message:
-                    serverMessage ||
-                    'Nội dung bài học không tồn tại hoặc hiện chưa sẵn sàng.',
-            };
-        }
-
-        // Các lỗi kết nối mạng hoặc lỗi máy chủ khác
+    if (parsed.status === 401) {
         return {
-            type: 'GENERIC',
-            message:
-                serverMessage ||
-                'Không thể tải nội dung bài học do lỗi kết nối. Vui lòng thử lại.',
+            type: 'UNAUTHORIZED',
+            message: 'Phiên làm việc của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục học.',
         };
     }
 
-    // Trường hợp ngoại lệ không xác định khác ngoài Axios
+    if (parsed.status === 422 || rawCode === 'CONTENT_LOCKED' || rawCode === 'DIAGNOSTIC_NOT_COMPLETED') {
+        return {
+            type: 'LOCKED',
+            message:
+                serverMessage ||
+                'Mô-đun này hiện chưa được mở khóa. Bạn cần hoàn thành các mô-đun phía trước để tiếp tục.',
+        };
+    }
+
+    if (parsed.status === 404 || rawCode === 'RESOURCE_NOT_FOUND') {
+        return {
+            type: 'NOT_FOUND',
+            message: serverMessage || 'Nội dung bài học không tồn tại hoặc hiện chưa sẵn sàng.',
+        };
+    }
+
     return {
         type: 'GENERIC',
-        message: 'Đã xảy ra sự cố ngoài ý muốn khi tải bài giảng. Vui lòng thử lại.',
+        message:
+            serverMessage ||
+            (parsed.isNetworkError
+                ? 'Không thể tải nội dung bài học do lỗi kết nối. Vui lòng thử lại.'
+                : 'Đã xảy ra sự cố ngoài ý muốn khi tải bài giảng. Vui lòng thử lại.'),
     };
 }
 

@@ -7,13 +7,13 @@ import {
     Play,
     WifiOff,
 } from 'lucide-react';
-import { DiagnosticHeader } from '../components/DiagnosticHeader';
-import { AudioPlayer } from '../components/AudioPlayer';
-import { QuestionCard } from '../components/QuestionCard';
-import { QuestionPalette } from '../components/QuestionPalette';
-import { SubmitModal } from '../components/SubmitModal';
+import { ExamHeader } from '@/shared/exam/components/ExamHeader';
+import { ExamAudioPlayer } from '@/shared/exam/components/ExamAudioPlayer';
+import { ExamQuestionCard } from '@/shared/exam/components/ExamQuestionCard';
+import { ExamQuestionPalette } from '@/shared/exam/components/ExamQuestionPalette';
+import { ExamSubmitModal } from '@/shared/exam/components/ExamSubmitModal';
 import { DiagnosticBlockedView } from '../components/DiagnosticBlockedView';
-import { ExamExitDraftModal } from '../../../shared/exam/components/ExamExitDraftModal';
+import { ExamExitDraftModal } from '@/shared/exam/components/ExamExitDraftModal';
 import { useDiagnosticRoom } from '../hooks/useDiagnosticRoom';
 import '../diagnostic.css';
 
@@ -144,7 +144,7 @@ export default function DiagnosticRoomPage() {
             )}
 
             {/* Thanh tiêu đề gồm nút Dừng thi và quay về, bộ đếm câu, đồng hồ đếm ngược và nút Tạm dừng */}
-            <DiagnosticHeader
+            <ExamHeader
                 title={test.title}
                 currentQuestion={firstOrderNo}
                 totalQuestions={totalQuestions}
@@ -171,7 +171,7 @@ export default function DiagnosticRoomPage() {
                 <section className="diag-main-column">
                     {/* Thanh phát audio cho phần Listening, tự động chuyển và phát nối tiếp khi hết đoạn nghe */}
                     {currentStep.section === 'LISTENING' && currentStep.audioUrl && (
-                        <AudioPlayer
+                        <ExamAudioPlayer
                             stepKey={currentStep.audioKey || `step_${currentStep.stepIndex}`}
                             src={currentStep.audioUrl}
                             isLocked={isCurrentAudioLocked}
@@ -183,7 +183,7 @@ export default function DiagnosticRoomPage() {
                     )}
 
                     {/* Khung hiển thị câu hỏi đơn hoặc cả chùm câu hỏi cùng icon Flag ở đầu từng câu */}
-                    <QuestionCard
+                    <ExamQuestionCard
                         step={currentStep}
                         answers={answers}
                         flagged={flagged}
@@ -243,7 +243,7 @@ export default function DiagnosticRoomPage() {
 
                 {/* Cột phải: Bảng Palette chia 2 nhóm Phần Nghe / Phần Đọc */}
                 <section className="diag-sidebar-column">
-                    <QuestionPalette
+                    <ExamQuestionPalette
                         questions={test.questions}
                         activeOrderNos={activeQuestionOrderNos}
                         answers={answers}
@@ -257,7 +257,7 @@ export default function DiagnosticRoomPage() {
             </main>
 
             {/* Modal xác nhận nộp bài giữ nguyên kiểm tra và cảnh báo số câu chưa làm (UC06 Bước 8 & Ngoại lệ 7a) */}
-            <SubmitModal
+            <ExamSubmitModal
                 isOpen={isSubmitModalOpen}
                 totalQuestions={totalQuestions}
                 answeredCount={answeredCount}

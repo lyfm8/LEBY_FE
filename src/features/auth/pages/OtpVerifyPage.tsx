@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { extractApiErrorMessage, parseApiError } from '@/core/api/apiErrorUtils';
+import { formatClockTime } from '@/shared/utils/formatters';
 import { AuthCard } from '../components/AuthCard';
 import { OtpVerifyForm } from '../components/OtpVerifyForm';
 import { authService } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
+import { useOtpCountdown } from '../hooks/useOtpCountdown';
 import type { OtpFormValues } from '../schemas/authSchema';
-import type { RegisterRequest } from '../types/authTypes';
+import type { PendingRegister, RegisterRequest } from '../types/authTypes';
 import '../auth.css';
-
-/** Dữ liệu đăng ký tạm thời được chuyển từ RegisterPage */
-type PendingRegister = Omit<RegisterRequest, 'otp'>;
 
 /**
  * Hàm tiện ích ẩn một phần ký tự email nhằm bảo vệ quyền riêng tư người dùng
@@ -62,34 +61,14 @@ export const OtpVerifyPage: React.FC = () => {
 
     // Trạng thái đếm ngược OTP: cooldown 60s gửi lại + hiệu lực 10 phút (600s theo BR01)
     const [otpSent, setOtpSent] = useState(otpAlreadySent || shouldAutoSendOtp);
-    const [cooldown, setCooldown] = useState(otpAlreadySent || shouldAutoSendOtp ? 60 : 0);
-    const [expirySeconds, setExpirySeconds] = useState(otpAlreadySent || shouldAutoSendOtp ? 600 : 0);
+    const {
+        cooldown,
+        expirySeconds,
+        startTimers: startCooldown,
+        resetCooldown,
+    } = useOtpCountdown({ initialActive: otpAlreadySent || shouldAutoSendOtp });
     // Chặn gọi trùng API sendOtp 2 lần khi React StrictMode mount lại component trong môi trường dev
     const initialSendTriggeredRef = useRef(false);
-
-    const hasCooldown = cooldown > 0;
-    const hasExpiry = expirySeconds > 0;
-
-    useEffect(() => {
-        if (!hasCooldown) return;
-        const id = setInterval(() => {
-            setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
-        return () => clearInterval(id);
-    }, [hasCooldown]);
-
-    useEffect(() => {
-        if (!hasExpiry) return;
-        const id = setInterval(() => {
-            setExpirySeconds((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
-        return () => clearInterval(id);
-    }, [hasExpiry]);
-
-    const startCooldown = useCallback(() => {
-        setCooldown(60);
-        setExpirySeconds(600);
-    }, []);
 
     /**
      * Gọi API gửi / gửi lại mã OTP.
@@ -135,21 +114,13 @@ export const OtpVerifyPage: React.FC = () => {
                 }
             } catch (error: unknown) {
                 setSuccessMessage('');
-                const serverMessage = axios.isAxiosError(error)
-                    ? (error.response?.data as { message?: unknown } | undefined)?.message
-                    : undefined;
-                const resolvedMessage =
-                    typeof serverMessage === 'string' && serverMessage.trim().length > 0
-                        ? serverMessage
-                        : 'Không thể gửi OTP. Vui lòng kiểm tra kết nối.';
+                const parsed = parseApiError(error, 'Không thể gửi OTP. Vui lòng kiểm tra kết nối.');
+                const resolvedMessage = parsed.isNetworkError
+                    ? 'Không thể gửi OTP. Vui lòng kiểm tra kết nối.'
+                    : parsed.message;
 
                 // Nếu BE trả về lỗi nghiệp vụ cụ thể (vd 409 email đã tồn tại) ở lần tự gửi đầu → đưa về /register để sửa email
-                if (
-                    axios.isAxiosError(error) &&
-                    error.response &&
-                    error.response.status >= 400 &&
-                    error.response.status < 500
-                ) {
+                if (parsed.status !== undefined && parsed.status >= 400 && parsed.status < 500) {
                     if (isInitialAutoSend) {
                         navigate('/register', {
                             replace: true,
@@ -162,12 +133,12 @@ export const OtpVerifyPage: React.FC = () => {
                 }
 
                 setGlobalError(resolvedMessage);
-                setCooldown(0);
+                resetCooldown();
             } finally {
                 setIsSendingOtp(false);
             }
         },
-        [pending, location.pathname, navigate, startCooldown]
+        [pending, location.pathname, navigate, startCooldown, resetCooldown]
     );
 
     useEffect(() => {
@@ -206,11 +177,7 @@ export const OtpVerifyPage: React.FC = () => {
                 setGlobalError(res.message ?? 'Xác thực thất bại. Vui lòng thử lại.');
             }
         } catch (error: unknown) {
-            if (axios.isAxiosError(error) && error.response?.data?.message) {
-                setGlobalError(String(error.response.data.message));
-            } else {
-                setGlobalError('Đã xảy ra lỗi. Vui lòng thử lại.');
-            }
+            setGlobalError(extractApiErrorMessage(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
         } finally {
             setIsSubmitting(false);
         }
@@ -218,7 +185,7 @@ export const OtpVerifyPage: React.FC = () => {
 
     if (!pending) return null;
 
-    const formattedExpiry = `${String(Math.floor(expirySeconds / 60)).padStart(2, '0')}:${String(expirySeconds % 60).padStart(2, '0')}`;
+    const formattedExpiry = formatClockTime(expirySeconds);
 
     return (
         <AuthCard

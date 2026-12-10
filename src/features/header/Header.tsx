@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
     LayoutDashboard,
     Compass,
@@ -8,8 +8,8 @@ import {
     LogOut,
     ChevronDown,
 } from 'lucide-react';
-import { useConfirm } from '@/core/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useConfirmLogout } from '@/features/auth/hooks/useConfirmLogout';
 import type { UserRole } from '@/features/auth/types/authTypes';
 import './header.css';
 
@@ -30,16 +30,16 @@ const ROLE_LABELS: Record<UserRole, string> = {
  */
 export function Header() {
     const location = useLocation();
-    const navigate = useNavigate();
-    const confirm = useConfirm();
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
 
     // Trạng thái mở menu thả xuống của tài khoản cá nhân
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     // Trạng thái mở menu thả xuống của mục Phòng thi (Chẩn đoán vs Đề thi thật ETS)
     const [isExamMenuOpen, setIsExamMenuOpen] = useState(false);
-    // Trạng thái khóa nút trong lúc chờ API đăng xuất hoàn tất
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const closeMenuBeforeLogout = useCallback(() => setIsMenuOpen(false), []);
+    const { isLoggingOut, handleLogout } = useConfirmLogout({
+        onBeforeConfirm: closeMenuBeforeLogout,
+    });
     // Ref gắn vào khối dropdown tài khoản để phát hiện click bên ngoài
     const menuRef = useRef<HTMLDivElement | null>(null);
     // Ref gắn vào khối dropdown Phòng thi để tự đóng khi click ra ngoài
@@ -114,32 +114,6 @@ export function Header() {
     // Highlight mục Phòng thi khi học viên truy cập một trong hai nhánh thi
     const isDiagnosticActive = isDiagnosticRoomActive || isMockExamActive;
     const isProfileActive = location.pathname === '/profile';
-
-    /**
-     * Xử lý đăng xuất an toàn (UC03): yêu cầu xác nhận trước khi gọi BE thu hồi tokenVersion,
-     * xóa HTTP-Only Cookie, dọn AuthContext phía FE và chuyển hướng replace về trang /login.
-     */
-    const handleLogout = async () => {
-        if (isLoggingOut) return;
-        // Đóng menu dropdown trước khi hiển thị hộp thoại xác nhận
-        setIsMenuOpen(false);
-        // Yêu cầu người dùng xác nhận để tránh bấm nhầm đăng xuất
-        const isConfirmed = await confirm({
-            title: 'Xác nhận đăng xuất',
-            message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?',
-            confirmText: 'Đăng xuất',
-            cancelText: 'Hủy',
-        });
-        if (!isConfirmed) return;
-
-        setIsLoggingOut(true);
-        try {
-            await logout();
-        } finally {
-            setIsLoggingOut(false);
-            navigate('/login', { replace: true });
-        }
-    };
 
     return (
         <>

@@ -6,10 +6,8 @@ import { useAuth } from '../hooks/useAuth';
 import { getDefaultRouteByRole } from '../utils/authRedirect';
 import { formatIsoToDdMmYy, parseDdMmYyToIso } from '../utils/dateFormat';
 import type { RegisterFormValues } from '../schemas/authSchema';
-import type { RegisterRequest } from '../types/authTypes';
+import type { PendingRegister } from '../types/authTypes';
 import '../auth.css';
-
-type PendingRegister = Omit<RegisterRequest, 'otp'>;
 
 /**
  * Smart / Container Component: Trang Đăng ký tài khoản học viên mới (UC01).

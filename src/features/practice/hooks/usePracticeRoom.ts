@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamRevealedInfo, ExamStep, OptionKey } from '../../../shared/exam/types/examTypes';
-import { parseExamApiError } from '../../../shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -68,7 +68,7 @@ function writePracticeDraft(
 }
 
 function mapPracticeError(error: unknown): PracticeErrorState {
-    const parsed = parseExamApiError(
+    const parsed = parseApiError(
         error,
         'Không thể tải dữ liệu bài luyện tập. Vui lòng thử lại sau.'
     );

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useToast, useConfirm } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import type { ExamDetail } from '../types';
 import { adminExamService } from '../services/adminExamService';
 
@@ -90,11 +91,7 @@ export const useExamDetail = () => {
       toast.success('Kích hoạt đề thi thành công');
       void fetchExamDetail();
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Kích hoạt thất bại';
-      toast.error(errorMsg);
+      toast.error(extractApiErrorMessage(err, 'Kích hoạt thất bại'));
     }
   }, [exam, confirm, toast, fetchExamDetail]);
 
