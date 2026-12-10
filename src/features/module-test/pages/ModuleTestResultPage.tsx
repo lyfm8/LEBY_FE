@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Lock, RefreshCw, Unlock } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Unlock } from 'lucide-react';
 import { parseApiError } from '@/core/api/apiErrorUtils';
 import { ResultHistoryTable } from '../components/ResultHistoryTable';
 import { ResultMetricsGrid } from '../components/ResultMetricsGrid';

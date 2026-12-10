@@ -1,21 +1,18 @@
-# File kịch bản CI/CD tự động của GitHub Actions cho repo LEBY_FE.
-# Đặt đúng thư mục .github/workflows/ để GitHub tự phát hiện và hiển thị trên tab "Actions".
+# File kịch bản CI/CD 4 chặng rõ ràng cho repo LEBY_FE:
+# [1. Build & Lint] -> [2. Unit Tests] -> [3. Docker Build & Push] -> [4. Auto Deploy & Health Check]
 
-# Tên hiển thị của pipeline này trong tab Actions trên GitHub.
 name: LEBY FE CI/CD to EC2
 
-# Quy định các sự kiện kích hoạt pipeline:
 on:
-  # Khi mở Pull Request vào nhánh main -> chỉ chạy phần CI (lint + build kiểm tra lỗi), chưa đụng tới server EC2.
+  # Khi mở Pull Request vào nhánh main -> chạy Chặng 1 (Build & Lint) và Chặng 2 (Unit Tests) để kiểm tra code, chưa deploy.
   pull_request:
     branches: [main]
-  # Khi push hoặc merge chính thức vào nhánh main -> chạy cả CI lẫn CD (build image FE và cập nhật lên EC2).
+  # Khi push hoặc merge chính thức vào nhánh main -> chạy đủ cả 4 chặng lên EC2.
   push:
     branches: [main]
-  # Cho phép bấm nút "Run workflow" chạy tay ngay trên web GitHub khi cần deploy lại thủ công.
+  # Cho phép bấm nút "Run workflow" chạy tay ngay trên giao diện web GitHub bất cứ lúc nào.
   workflow_dispatch:
 
-# Cấp quyền tối thiểu cho GITHUB_TOKEN mặc định của GitHub Actions:
 permissions:
   # Quyền đọc mã nguồn repo.
   contents: read
@@ -24,51 +21,62 @@ permissions:
 
 jobs:
   # =====================================================================
-  # JOB 1 (PHẦN CI): KIỂM TRA LINT VÀ BUILD TYPESCRIPT / VITE
+  # CHẶNG 1: BUILD & LINT (KIỂM TRA OXLINT + TYPESCRIPT + VITE BUILD)
   # =====================================================================
-  ci-fe:
-    # Chạy trên máy ảo Ubuntu miễn phí của GitHub.
+  build:
+    name: 1. Build & Lint (Vite + Oxlint)
     runs-on: ubuntu-latest
     steps:
-      # Bước 1: Tải mã nguồn mới nhất của repo về máy ảo.
+      # Tải mã nguồn mới nhất của repo về máy ảo.
       - uses: actions/checkout@v4
-
-      # Bước 2: Cài Node.js 22 và bật cache npm dựa theo package-lock.json để các lần chạy sau tải thư viện nhanh hơn.
+      # Cài Node.js 22 và bật cache npm dựa theo package-lock.json để chạy nhanh hơn.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: package-lock.json
-
-      # Bước 3: Cài thư viện chuẩn theo lockfile, chạy oxlint kiểm tra chất lượng code và chạy build (tsc -b && vite build).
-      # Nếu code có lỗi TypeScript hoặc lỗi lint, job ci-fe sẽ báo đỏ và CHẶN không cho chạy tiếp sang bước CD.
+      # Cài thư viện chuẩn theo lockfile, chạy oxlint và biên dịch TypeScript + Vite build.
       - name: Lint & Build FE
         run: npm ci && npm run lint && npm run build
 
   # =====================================================================
-  # JOB 2 (PHẦN CD): BUILD DOCKER IMAGE FE, ĐẨY LÊN GHCR VÀ DEPLOY LÊN EC2
+  # CHẶNG 2: TEST (CHẠY TOÀN BỘ UNIT TEST BẰNG VITEST)
   # =====================================================================
-  build-and-deploy:
-    # Đợi job ci-fe chạy xanh thành công rồi mới được chạy bước đóng gói và deploy này.
-    needs: [ci-fe]
-    # Chỉ deploy lên EC2 khi đang ở nhánh main VÀ là thao tác push/merge hoặc bấm chạy tay (không deploy khi chỉ mới mở PR).
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    # Chạy trên máy ảo Ubuntu miễn phí của GitHub.
+  test:
+    name: 2. Unit Tests (Vitest)
+    # Chỉ chạy sau khi Chặng 1 (Build & Lint) thành công.
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
-      # Bước 1: Tải mã nguồn về máy ảo để Docker build.
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # Chạy toàn bộ bộ Unit Test bằng Vitest (kiểm tra chuẩn hóa ngày sinh, schema Zod, logic phòng thi).
+      - name: Run Vitest Unit Tests
+        run: npm ci && npm run test
 
-      # Bước 2: Đăng nhập vào kho chứa Docker Image của GitHub (GHCR) bằng GITHUB_TOKEN có sẵn.
+  # =====================================================================
+  # CHẶNG 3: ĐÓNG GÓI DOCKER IMAGE VÀ ĐẨY LÊN GHCR
+  # =====================================================================
+  docker-build:
+    name: 3. Docker Build & Push
+    # Chỉ đóng gói Docker khi Chặng 2 (Unit Tests) đã xanh VÀ code đang được merge/push vào nhánh main.
+    needs: [test]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Đăng nhập kho chứa Docker Image của GitHub (GHCR) bằng GITHUB_TOKEN có sẵn.
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Bước 3: Build Docker Image Frontend từ LEBY_FE/Dockerfile và đẩy lên ghcr.io/lyfm8/leby-fe:latest.
-      # Truyền build-args VITE_API_URL từ GitHub Secret (https://leby-toeic.duckdns.org) để Vite đóng gói đúng địa chỉ API thật vào file JS.
+      # Dùng LEBY_FE/Dockerfile build Image (nhúng VITE_API_URL từ GitHub Secret) và đẩy lên ghcr.io/lyfm8/leby-fe:latest.
       - name: Build & Push FE Image
         uses: docker/build-push-action@v6
         with:
@@ -78,29 +86,49 @@ jobs:
             VITE_API_URL=${{ secrets.VITE_API_URL }}
           tags: ghcr.io/${{ github.repository_owner }}/leby-fe:latest
 
-      # Bước 4: Tự động SSH vào EC2 để kéo Image FE mới nhất về và khởi động lại container leby-fe (không cần restart Backend).
-      - name: Pull & Restart FE Container on EC2
+  # =====================================================================
+  # CHẶNG 4: TRIỂN KHAI TỰ ĐỘNG LÊN EC2 & HEALTH CHECK SAU TRIỂN KHAI
+  # =====================================================================
+  deploy:
+    name: 4. Auto Deploy & Health Check
+    # Đợi Chặng 3 đẩy Image lên GHCR xong mới triển khai lên EC2.
+    needs: [docker-build]
+    runs-on: ubuntu-latest
+    steps:
+      # SSH vào EC2 kéo Image FE mới nhất về, khởi động lại container và kiểm tra trang chủ trả HTTP 200.
+      - name: Pull, Restart & Verify Health Check on EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            # Đi vào thư mục triển khai trên EC2.
+            set -e
             cd ~/leby
-            # Kiểm tra xem file docker-compose.prod.yml đã được bên LEBY_BE đẩy lên EC2 chưa:
-            # - Nếu đã có rồi: tải image leby-fe mới nhất về và cập nhật container (nếu có cả leby-be thì bật luôn Nginx cho đủ bộ 3).
-            # - Nếu đây là lần đầu tiên mà bên LEBY_BE chưa deploy: thông báo đã đẩy image lên GHCR xong, đợi bên BE chạy là tự bật cả hệ thống.
-            if [ -f docker-compose.prod.yml ]; then
-              docker compose -f docker-compose.prod.yml pull leby-fe
-              if docker compose -f docker-compose.prod.yml pull leby-be 2>/dev/null; then
-                docker compose -f docker-compose.prod.yml up -d --remove-orphans
-              else
-                docker compose -f docker-compose.prod.yml up -d --no-deps leby-fe
-                echo "LEBY_FE da chay. Dang cho lan deploy dau tien cua LEBY_BE de khoi dong Nginx."
-              fi
-              # Dọn các image Frontend cũ không còn dùng để tiết kiệm dung lượng ổ cứng EC2.
-              docker image prune -f
-            else
-              echo "Da day image leby-fe len GHCR. Cho repo LEBY_BE deploy lan dau de tai docker-compose.prod.yml len EC2."
+            if [ ! -f docker-compose.prod.yml ]; then
+              echo "Đã đẩy image leby-fe lên GHCR. Đang chờ repo LEBY_BE tải docker-compose.prod.yml lên EC2."
+              exit 0
             fi
+
+            docker compose -f docker-compose.prod.yml pull leby-fe
+            if docker compose -f docker-compose.prod.yml pull leby-be 2>/dev/null; then
+              docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            else
+              docker compose -f docker-compose.prod.yml up -d --no-deps leby-fe
+            fi
+            docker image prune -f
+
+            # Health Check sau triển khai: kiểm tra trang chủ HTTPS trả về đúng mã HTTP 200.
+            SITE_URL="https://leby-toeic.duckdns.org/"
+            for i in $(seq 1 12); do
+              HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "${SITE_URL}" || echo "000")
+              if [ "${HTTP_CODE}" = "200" ]; then
+                echo "Health Check Frontend thành công (HTTP 200) ở lần thử ${i}!"
+                exit 0
+              fi
+              echo "Đang đợi Frontend sẵn sàng (HTTP ${HTTP_CODE}, lần ${i}/12)..."
+              sleep 3
+            done
+
+            echo "Lỗi: Trang chủ không trả về HTTP 200 sau khi triển khai."
+            exit 1
