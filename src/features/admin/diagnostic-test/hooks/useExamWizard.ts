@@ -11,6 +11,26 @@ import {
 import { validateExamBeforeSave } from '../utils/checklistValidation';
 import type { ExamMatrixAvailability, ExamQuestionItem, ExamStatus, ExamTag, ExamType } from '../types';
 
+function buildExamSnapshot(params: {
+  testType: ExamType;
+  examTag: ExamTag;
+  title: string;
+  description: string;
+  durationMinutes: number;
+  targetTotalQuestions: number;
+  selectedQuestions: ExamQuestionItem[];
+}): string {
+  return JSON.stringify({
+    testType: params.testType,
+    examTag: params.testType === 'FULL_MOCK_TEST' ? params.examTag : 'PRACTICE',
+    title: params.title.trim(),
+    description: params.description.trim(),
+    durationMinutes: params.durationMinutes,
+    targetTotalQuestions: params.targetTotalQuestions,
+    questionIds: params.selectedQuestions.map((q) => q.questionId),
+  });
+}
+
 /**
  * Custom hook quản lý toàn bộ quy trình Tạo mới / Chỉnh sửa đề thi (Wizard 3 bước).
  * Hỗ trợ tự động nạp dữ liệu đề cũ khi mở từ nút "Sửa" (?id=...&edit=true).
@@ -54,6 +74,17 @@ export function useExamWizard() {
   const [availability, setAvailability] = useState<ExamMatrixAvailability | null>(null);
   const [isAutoSelecting, setIsAutoSelecting] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [initialSnapshot, setInitialSnapshot] = useState<string>(() =>
+    buildExamSnapshot({
+      testType: 'FULL_MOCK_TEST',
+      examTag: 'PRACTICE',
+      title: '',
+      description: '',
+      durationMinutes: DEFAULT_EXAM_CONFIGS.FULL_MOCK_TEST.durationMinutes,
+      targetTotalQuestions: DEFAULT_EXAM_CONFIGS.FULL_MOCK_TEST.totalQuestions,
+      selectedQuestions: [],
+    })
+  );
 
   /**
    * Tải dữ liệu khả dụng từ Question Bank.
@@ -104,18 +135,35 @@ export function useExamWizard() {
         }
 
         const resolvedType = data.testType;
-        setTestType(resolvedType);
-        setExamTag(data.examTag ?? 'PRACTICE');
-        setTitle(data.title ?? '');
-        setDescription(data.description ?? '');
-        setDurationMinutes(data.durationMinutes || DEFAULT_EXAM_CONFIGS[resolvedType].durationMinutes);
-        setTargetTotalQuestions(
+        const resolvedTag = data.examTag ?? 'PRACTICE';
+        const resolvedTitle = data.title ?? '';
+        const resolvedDesc = data.description ?? '';
+        const resolvedDuration = data.durationMinutes || DEFAULT_EXAM_CONFIGS[resolvedType].durationMinutes;
+        const resolvedTotal =
           resolvedType === 'FULL_MOCK_TEST'
             ? DEFAULT_EXAM_CONFIGS.FULL_MOCK_TEST.totalQuestions
-            : data.totalQuestions || DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions
-        );
-        setSelectedQuestions(data.questions ?? []);
+            : data.totalQuestions || DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions;
+        const resolvedQuestions = data.questions ?? [];
+
+        setTestType(resolvedType);
+        setExamTag(resolvedTag);
+        setTitle(resolvedTitle);
+        setDescription(resolvedDesc);
+        setDurationMinutes(resolvedDuration);
+        setTargetTotalQuestions(resolvedTotal);
+        setSelectedQuestions(resolvedQuestions);
         setEditingExamStatus(data.examStatus ?? null);
+        setInitialSnapshot(
+          buildExamSnapshot({
+            testType: resolvedType,
+            examTag: resolvedTag,
+            title: resolvedTitle,
+            description: resolvedDesc,
+            durationMinutes: resolvedDuration,
+            targetTotalQuestions: resolvedTotal,
+            selectedQuestions: resolvedQuestions,
+          })
+        );
       } catch {
         if (isCancelled) return;
         setLoadError('Không thể tải thông tin chi tiết đề thi.');
@@ -148,10 +196,21 @@ export function useExamWizard() {
   }, []);
 
   /**
-   * Thêm câu hỏi vào danh sách đã chọn.
+   * Thêm câu hỏi (đơn hoặc nhiều câu con từ chùm) vào danh sách đã chọn, tránh trùng lặp.
    */
   const handleAddQuestion = useCallback((question: ExamQuestionItem) => {
-    setSelectedQuestions((prev) => [...prev, question]);
+    setSelectedQuestions((prev) =>
+      prev.some((item) => item.questionId === question.questionId) ? prev : [...prev, question]
+    );
+  }, []);
+
+  const handleAddQuestions = useCallback((questionsToAdd: ExamQuestionItem[]) => {
+    if (questionsToAdd.length === 0) return;
+    setSelectedQuestions((prev) => {
+      const existing = new Set(prev.map((q) => q.questionId));
+      const uniqueIncoming = questionsToAdd.filter((q) => !existing.has(q.questionId));
+      return uniqueIncoming.length > 0 ? [...prev, ...uniqueIncoming] : prev;
+    });
   }, []);
 
   /**
@@ -159,6 +218,12 @@ export function useExamWizard() {
    */
   const handleRemoveQuestion = useCallback((questionId: number) => {
     setSelectedQuestions((prev) => prev.filter((q) => q.questionId !== questionId));
+  }, []);
+
+  const handleRemoveQuestions = useCallback((questionIds: number[]) => {
+    if (questionIds.length === 0) return;
+    const removeSet = new Set(questionIds);
+    setSelectedQuestions((prev) => prev.filter((q) => !removeSet.has(q.questionId)));
   }, []);
 
   const minDiagnosticQuestions = useMemo(
@@ -328,11 +393,28 @@ export function useExamWizard() {
     handleNavigateBack,
   ]);
 
+  const currentSnapshot = useMemo(
+    () =>
+      buildExamSnapshot({
+        testType,
+        examTag,
+        title,
+        description,
+        durationMinutes,
+        targetTotalQuestions,
+        selectedQuestions,
+      }),
+    [testType, examTag, title, description, durationMinutes, targetTotalQuestions, selectedQuestions]
+  );
+
+  const isDirty = !isLoadingExam && currentSnapshot !== initialSnapshot;
+
   return {
     isEditMode,
     editingExamStatus,
     isLoadingExam,
     loadError,
+    isDirty,
     canSaveDraft,
     currentStep,
     setCurrentStep,
@@ -355,7 +437,9 @@ export function useExamWizard() {
     validationResult,
     handleTypeChange,
     handleAddQuestion,
+    handleAddQuestions,
     handleRemoveQuestion,
+    handleRemoveQuestions,
     handleAutoSelect,
     handleSaveDraft,
     handleSaveOfficial,

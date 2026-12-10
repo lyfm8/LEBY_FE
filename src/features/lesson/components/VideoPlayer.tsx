@@ -94,6 +94,10 @@ export function VideoPlayer({
     const containerRef = useRef<HTMLDivElement | null>(null);
     // Lưu mốc thời gian của lần cập nhật trước để tính khoảng phát thực tế (chống tua)
     const lastTickTimeRef = useRef<number | null>(null);
+    // Lưu mốc thời gian thực (ms) giữa các nhịp timeupdate để không báo tua oan khi chạy 1.5x hoặc chuyển tab
+    const lastWallClockMsRef = useRef<number | null>(null);
+    // Lưu vị trí cần nhảy tới khi video chưa nạp xong metadata (readyState === 0)
+    const pendingInitialSeekRef = useRef<number | null>(null);
     // Cờ đang trong quá trình kéo thanh trượt tua video hợp lệ
     const isSeekingRef = useRef<boolean>(false);
     // Cờ đánh dấu thao tác nhảy vị trí nội bộ (Xem tiếp / Xem lại / tua lùi hợp lệ) để sự kiện seeking không chặn nhầm
@@ -136,6 +140,8 @@ export function VideoPlayer({
         }
         prevSrcRef.current = src;
         lastTickTimeRef.current = null;
+        lastWallClockMsRef.current = null;
+        pendingInitialSeekRef.current = null;
         isSeekingRef.current = false;
         isInternalSeekRef.current = false;
         maxWatchedPositionRef.current = Math.max(0, initialPositionSeconds);
@@ -211,15 +217,21 @@ export function VideoPlayer({
             0,
             duration > 0 ? Math.min(duration - 1, savedResumePosition) : savedResumePosition
         );
-        // Đánh dấu tua nội bộ hợp lệ và bảo toàn mốc xa nhất đã xem
-        isInternalSeekRef.current = true;
+        // Bảo toàn mốc xa nhất đã xem; chỉ bật isInternalSeekRef khi trình duyệt thực sự phát sinh seek
         maxWatchedPositionRef.current = Math.max(maxWatchedPositionRef.current, safeTarget);
         lastValidPositionRef.current = safeTarget;
-        // Nhảy đầu đọc đến đúng vị trí đã lưu
-        videoRef.current.currentTime = safeTarget;
+        if (videoRef.current.readyState >= 1) {
+            if (Math.abs(videoRef.current.currentTime - safeTarget) > 0.05) {
+                isInternalSeekRef.current = true;
+                videoRef.current.currentTime = safeTarget;
+            }
+        } else {
+            pendingInitialSeekRef.current = safeTarget;
+        }
         setCurrentTime(safeTarget);
         // Đặt lại mốc tham chiếu để bước nhảy Resume không bị tính thành thời gian xem
         lastTickTimeRef.current = safeTarget;
+        lastWallClockMsRef.current = performance.now();
         setShowResumePrompt(false);
         // Tự động phát tiếp ngay cho học viên
         videoRef.current.play().catch(() => {
@@ -236,11 +248,14 @@ export function VideoPlayer({
             return;
         }
         // Đưa đầu đọc về giây 0 (giữ nguyên maxWatchedPosition để vẫn xem lại được vùng đã học)
-        isInternalSeekRef.current = true;
+        if (videoRef.current.readyState >= 1 && Math.abs(videoRef.current.currentTime) > 0.05) {
+            isInternalSeekRef.current = true;
+            videoRef.current.currentTime = 0;
+        }
         lastValidPositionRef.current = 0;
-        videoRef.current.currentTime = 0;
         setCurrentTime(0);
         lastTickTimeRef.current = 0;
+        lastWallClockMsRef.current = performance.now();
         setShowResumePrompt(false);
         // Phát lại từ đầu
         videoRef.current.play().catch(() => {
@@ -256,10 +271,24 @@ export function VideoPlayer({
         if (!videoRef.current) {
             return;
         }
+        videoRef.current.playbackRate = playbackRate;
         const resolved = videoRef.current.duration;
         if (Number.isFinite(resolved) && resolved > 0) {
             setDuration(resolved);
             onDurationResolved(resolved);
+        }
+        if (pendingInitialSeekRef.current !== null) {
+            const target = Math.max(
+                0,
+                Number.isFinite(resolved) && resolved > 1
+                    ? Math.min(resolved - 1, pendingInitialSeekRef.current)
+                    : pendingInitialSeekRef.current
+            );
+            pendingInitialSeekRef.current = null;
+            if (Math.abs(videoRef.current.currentTime - target) > 0.05) {
+                isInternalSeekRef.current = true;
+                videoRef.current.currentTime = target;
+            }
         }
     }
 
@@ -270,7 +299,9 @@ export function VideoPlayer({
         setIsPlaying(true);
         setShowResumePrompt(false);
         if (videoRef.current) {
+            videoRef.current.playbackRate = playbackRate;
             lastTickTimeRef.current = videoRef.current.currentTime;
+            lastWallClockMsRef.current = performance.now();
         }
     }
 
@@ -281,13 +312,33 @@ export function VideoPlayer({
         if (!videoRef.current) {
             return;
         }
-        const nowPos = videoRef.current.currentTime;
+        // Tự phục hồi nếu trình duyệt không phát sự kiện seeked (tránh kẹt vĩnh viễn)
+        if (isSeekingRef.current && !videoRef.current.seeking) {
+            isSeekingRef.current = false;
+            isInternalSeekRef.current = false;
+        }
 
-        // Lớp bảo vệ dự phòng nếu trình duyệt nhảy vượt mốc cho phép mà không qua thanh trượt
+        const nowPos = videoRef.current.currentTime;
+        const nowMs = performance.now();
+        const wallElapsedSec =
+            lastWallClockMsRef.current !== null
+                ? Math.max(0, (nowMs - lastWallClockMsRef.current) / 1000)
+                : 0;
+        lastWallClockMsRef.current = nowMs;
+
+        const effectiveRate = videoRef.current.playbackRate || playbackRate || 1;
+        const allowedForwardWindow = videoRef.current.seeking
+            ? SEEK_FORWARD_TOLERANCE_SECONDS
+            : Math.max(
+                  SEEK_FORWARD_TOLERANCE_SECONDS,
+                  wallElapsedSec * effectiveRate * 1.3 + SEEK_FORWARD_TOLERANCE_SECONDS
+              );
+
+        // Lớp bảo vệ dự phòng nếu trình duyệt nhảy vượt mốc cho phép (tính theo tốc độ phát & thời gian thực)
         if (
             !isCompleted &&
             !isInternalSeekRef.current &&
-            nowPos > maxWatchedPositionRef.current + SEEK_FORWARD_TOLERANCE_SECONDS
+            nowPos > maxWatchedPositionRef.current + allowedForwardWindow
         ) {
             const rollbackPos = Math.min(lastValidPositionRef.current, maxWatchedPositionRef.current);
             isInternalSeekRef.current = true;
@@ -346,13 +397,20 @@ export function VideoPlayer({
         }
 
         // Tua hợp lệ (tua lùi để xem lại hoặc bài giảng đã hoàn thành)
-        isSeekingRef.current = true;
-        isInternalSeekRef.current = true;
+        const willTriggerNativeSeek =
+            Boolean(videoRef.current) &&
+            videoRef.current!.readyState >= 1 &&
+            Math.abs(videoRef.current!.currentTime - targetPos) > 0.05;
+        if (willTriggerNativeSeek) {
+            isSeekingRef.current = true;
+            isInternalSeekRef.current = true;
+        }
         setCurrentTime(targetPos);
         if (videoRef.current) {
             videoRef.current.currentTime = targetPos;
         }
         lastTickTimeRef.current = targetPos;
+        lastWallClockMsRef.current = performance.now();
         lastValidPositionRef.current = targetPos;
         setShowResumePrompt(false);
         onSeekAttempt(targetPos, false);

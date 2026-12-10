@@ -592,12 +592,22 @@ export function useMockExamRoom(attemptIdParam?: string) {
         secondsLeftRef.current = secondsLeft;
     }, []);
 
-    // Xử lý khi bản ghi âm Listening kết thúc: khóa phát lại (BR08) và tự chuyển câu kế tiếp
+    // Khóa nút phát lại nếu audioKey của bước hiện tại đã từng phát xong hết 1 lượt
+    const isCurrentAudioLocked = Boolean(
+        currentStep?.audioKey && playedAudios.has(currentStep.audioKey)
+    );
+
+    // Chỉ khóa chuyển câu tiếp khi đang ở bước Listening có audio và audio của chính bước đó chưa phát xong
+    const isListeningTransitionLocked =
+        !isListeningCompleted &&
+        currentStep?.section === 'LISTENING' &&
+        Boolean(currentStep.audioUrl) &&
+        !isCurrentAudioLocked;
+
+    // Xử lý khi bản ghi âm Listening kết thúc: khóa phát lại (BR08) và tự chuyển câu kế tiếp ngay lập tức
     const handleAudioEnded = useCallback(
         (audioKey: string | null) => {
-            // Bỏ qua nếu không có audioKey
             if (!audioKey) return;
-            // Đánh dấu audioKey này đã phát xong 1 lượt duy nhất
             setPlayedAudios((prev) => {
                 if (prev.has(audioKey)) return prev;
                 const next = new Set(prev);
@@ -605,15 +615,9 @@ export function useMockExamRoom(attemptIdParam?: string) {
                 return next;
             });
 
-            // Trong phần Nghe, tự động chuyển sang câu/chùm câu tiếp theo sau 550ms
             if (currentStepIndex < steps.length - 1) {
-                if (audioAdvanceTimerRef.current !== null) {
-                    window.clearTimeout(audioAdvanceTimerRef.current);
-                }
-                audioAdvanceTimerRef.current = window.setTimeout(() => {
-                    setFocusedOrderNo(null);
-                    setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-                }, 550);
+                setFocusedOrderNo(null);
+                setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
             }
         },
         [currentStepIndex, steps.length]
@@ -626,12 +630,12 @@ export function useMockExamRoom(attemptIdParam?: string) {
         setCurrentStepIndex((prev) => Math.max(0, prev - 1));
     }, [isListeningCompleted, currentStepIndex]);
 
-    // Chuyển tiến sang câu tiếp theo (khóa trong khi phần Nghe chưa chạy xong)
+    // Chuyển tiến sang câu tiếp theo (mở khóa khi bước Listening hiện tại đã phát xong hoặc toàn bộ phần Nghe hoàn thành)
     const handleNextStep = useCallback(() => {
-        if (!isListeningCompleted || currentStepIndex >= steps.length - 1) return;
+        if (isListeningTransitionLocked || currentStepIndex >= steps.length - 1) return;
         setFocusedOrderNo(null);
         setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-    }, [isListeningCompleted, currentStepIndex, steps.length]);
+    }, [isListeningTransitionLocked, currentStepIndex, steps.length]);
 
     // Chọn nhanh câu hỏi trên Palette theo Part (chỉ cho phép khi phần Nghe đã xong hết)
     const handleSelectQuestion = useCallback(
@@ -745,11 +749,6 @@ export function useMockExamRoom(attemptIdParam?: string) {
             ? `Câu ${firstOrderNo}–${lastOrderNo} / ${roomData?.totalQuestions ?? 0}`
             : undefined;
 
-    // Khóa nút phát lại nếu audioKey của bước hiện tại đã từng phát xong hết 1 lượt
-    const isCurrentAudioLocked = Boolean(
-        currentStep?.audioKey && playedAudios.has(currentStep.audioKey)
-    );
-
     // Trả về đầy đủ state và hành động điều khiển cho MockExamRoomPage
     return {
         roomData,
@@ -763,6 +762,7 @@ export function useMockExamRoom(attemptIdParam?: string) {
         activeOrderNos,
         answeredCount,
         isListeningCompleted,
+        isListeningTransitionLocked,
         isCurrentAudioLocked,
         hasInteractedAudio,
         isPaletteCollapsed,

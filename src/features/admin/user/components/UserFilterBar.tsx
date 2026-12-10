@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { TargetProfileOption, UserFilterParams, UserRole } from '../types';
@@ -26,23 +26,29 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
 }) => {
   // State cục bộ lưu giá trị ô tìm kiếm để gõ mượt mà trước khi debounce 500ms
   const [localKeyword, setLocalKeyword] = useState<string>(filters.keyword ?? '');
+  // Ghi nhớ từ khóa đã đồng bộ lên URL gần nhất để tránh ghi ngược từ khóa cũ khi bấm Đặt lại
+  const lastCommittedKeywordRef = useRef<string | undefined>(filters.keyword);
   // Trì hoãn cập nhật từ khóa 500ms nhằm tránh gọi API liên tục theo từng phím bấm
   const debouncedKeyword = useDebounce(localKeyword, 500);
 
-  // Đồng bộ lại ô nhập nếu URL keyword bị thay đổi từ bên ngoài (ví dụ nhấn nút Xóa bộ lọc)
+  // Đồng bộ lại ô nhập nếu URL keyword bị thay đổi từ bên ngoài (ví dụ nhấn nút Đặt lại)
   useEffect(() => {
+    lastCommittedKeywordRef.current = filters.keyword;
     setLocalKeyword(filters.keyword ?? '');
   }, [filters.keyword]);
 
-  // Chỉ kích hoạt gọi filter khi giá trị sau debounce thực sự khác từ khóa đang có trên URL
+  // Chỉ kích hoạt gọi filter khi debouncedKeyword khớp với nội dung người dùng vừa gõ và thực sự khác URL
   useEffect(() => {
-    // Chuẩn hóa chuỗi rỗng thành undefined để khớp với kiểu lưu trong URL
+    const normalizedLocal = localKeyword.trim().length > 0 ? localKeyword.trim() : undefined;
     const normalizedDebounced = debouncedKeyword.trim().length > 0 ? debouncedKeyword.trim() : undefined;
-    // Nếu khác biệt so với filter hiện tại thì cập nhật và đưa về trang đầu tiên
-    if (normalizedDebounced !== filters.keyword) {
+    if (normalizedDebounced !== normalizedLocal) {
+      return;
+    }
+    if (normalizedDebounced !== lastCommittedKeywordRef.current) {
+      lastCommittedKeywordRef.current = normalizedDebounced;
       onFilterChange({ keyword: normalizedDebounced, page: 0 });
     }
-  }, [debouncedKeyword, filters.keyword, onFilterChange]);
+  }, [debouncedKeyword, localKeyword, onFilterChange]);
 
   // Xử lý khi người dùng thay đổi lựa chọn Vai trò
   const handleRoleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {

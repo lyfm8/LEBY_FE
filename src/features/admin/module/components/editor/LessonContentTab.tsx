@@ -23,6 +23,7 @@ import {
 interface LessonContentTabProps {
   form: UseFormReturn<LessonFormValues>;
   abilities: AbilityResponse[];
+  onUploadingChange?: (isUploading: boolean) => void;
 }
 
 const formatDuration = (totalSeconds: number): string =>
@@ -31,6 +32,7 @@ const formatDuration = (totalSeconds: number): string =>
 export const LessonContentTab: React.FC<LessonContentTabProps> = ({
   form,
   abilities,
+  onUploadingChange,
 }) => {
   const {
     register,
@@ -46,10 +48,15 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
   // Định dạng hiển thị chỉ đọc của thời lượng video (hỗ trợ cả video dài >= 1 giờ)
   const durationDisplay = formatDuration(durationSeconds);
 
-  // Quản lý tên file hiển thị cục bộ, trạng thái tải lên và lỗi upload video
+  // Quản lý tên file hiển thị cục bộ, preview blob tách riêng khỏi form, trạng thái tải lên và lỗi upload
   const [videoFileName, setVideoFileName] = useState<string>('');
+  const [previewBlobUrl, setPreviewBlobUrl] = useState<string>('');
   const [isUploadingVideo, setIsUploadingVideo] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onUploadingChange?.(isUploadingVideo);
+  }, [isUploadingVideo, onUploadingChange]);
 
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -112,8 +119,8 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
     const blobUrl = URL.createObjectURL(file);
     activeBlobUrlRef.current = blobUrl;
 
-    // Hiển thị xem trước ngay bằng blob local
-    setValue('videoUrl', blobUrl, { shouldDirty: true });
+    // Hiển thị xem trước ngay bằng state local (không ghi blob: vào form videoUrl)
+    setPreviewBlobUrl(blobUrl);
 
     const probeEl = document.createElement('video');
     probeEl.preload = 'metadata';
@@ -137,6 +144,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
       }
 
       revokeActiveBlob();
+      setPreviewBlobUrl('');
       const resolvedDuration =
         typeof saved.duration === 'number' && saved.duration > 0
           ? Math.round(saved.duration)
@@ -158,6 +166,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
 
       // Thu hồi blob tạm và hoàn tác về video ổn định trước đó để tránh lưu URL blob hỏng vào DB
       revokeActiveBlob();
+      setPreviewBlobUrl('');
       setValue('videoUrl', rollbackSnapshot.url, { shouldDirty: false });
       setValue('durationSeconds', rollbackSnapshot.duration, { shouldDirty: false });
       setVideoFileName('');
@@ -196,6 +205,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
   const removeVideo = () => {
     uploadSeqRef.current += 1;
     revokeActiveBlob();
+    setPreviewBlobUrl('');
     setIsUploadingVideo(false);
     setUploadError(null);
     lastStableVideoRef.current = { url: '', duration: 0 };
@@ -376,7 +386,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
             </div>
           )}
 
-          <div className={`media-dropzone-box ${videoUrl ? 'has-media' : ''}`}>
+          <div className={`media-dropzone-box ${previewBlobUrl || videoUrl ? 'has-media' : ''}`}>
             <div className="dropzone-header">
               <div className="icon-tag text-blue">
                 <Video size={16} />
@@ -388,7 +398,7 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
                     <Loader2 size={12} className="spin-icon" /> Đang tải lên...
                   </span>
                 )}
-                {videoUrl && (
+                {(previewBlobUrl || videoUrl) && (
                   <button
                     type="button"
                     className="btn-remove-media"
@@ -401,21 +411,21 @@ export const LessonContentTab: React.FC<LessonContentTabProps> = ({
               </div>
             </div>
 
-            {videoUrl ? (
+            {previewBlobUrl || videoUrl ? (
               <div className="media-file-info">
                 <p className="file-name" title={videoFileName || videoUrl}>
                   {videoFileName || 'Video bài giảng đã tải lên'}
                 </p>
                 <div className="video-preview-wrapper">
                   <video
-                    src={videoUrl}
+                    src={previewBlobUrl || videoUrl}
                     controls
                     className="preview-video-player"
                     onLoadedMetadata={(event) => {
-                      // Tự đồng bộ thời lượng thực tế từ tệp video khi xem trước (tránh trường hợp DB đang bằng 0)
+                      // Tự đồng bộ thời lượng thực tế từ tệp video khi xem trước mà không làm bẩn form nếu đang đọc từ DB
                       const resolved = Math.round(event.currentTarget.duration);
                       if (!Number.isNaN(resolved) && resolved > 0 && resolved !== durationSeconds) {
-                        setValue('durationSeconds', resolved, { shouldDirty: true });
+                        setValue('durationSeconds', resolved, { shouldDirty: Boolean(previewBlobUrl) });
                       }
                     }}
                   />

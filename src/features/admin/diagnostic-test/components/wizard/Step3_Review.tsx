@@ -8,6 +8,7 @@ interface Step3Props {
   isEditMode?: boolean;
   editingExamStatus?: ExamStatus | null;
   showSaveDraft?: boolean;
+  isDirty?: boolean;
   testType: ExamType;
   // Nhãn phân loại PRACTICE/OUTPUT hiển thị trên trang rà soát trước khi lưu
   examTag?: ExamTag;
@@ -31,6 +32,7 @@ export const Step3_Review: React.FC<Step3Props> = ({
   isEditMode = false,
   editingExamStatus = null,
   showSaveDraft = true,
+  isDirty = false,
   testType,
   examTag = 'PRACTICE',
   title,
@@ -58,6 +60,11 @@ export const Step3_Review: React.FC<Step3Props> = ({
       readingCount++;
     }
   }
+
+  const canTriggerOfficialSave =
+    validationResult.canSaveOfficial &&
+    !isSaving &&
+    (isDirty || (isEditMode && editingExamStatus === 'DRAFT'));
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '24px', alignItems: 'start' }}>
@@ -235,7 +242,7 @@ export const Step3_Review: React.FC<Step3Props> = ({
             type="button"
             className="btn-primary-orange"
             style={{ width: '100%', justifyContent: 'center', height: '44px' }}
-            disabled={!validationResult.canSaveOfficial || isSaving}
+            disabled={!canTriggerOfficialSave}
             onClick={onSaveOfficial}
           >
             <CheckCircle2 size={16} />
@@ -260,14 +267,19 @@ export const Step3_Review: React.FC<Step3Props> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {showSaveDraft && (
-            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+            <button
+              type="button"
+              className="btn-outline-gray"
+              onClick={onSaveDraft}
+              disabled={isSaving || !isDirty}
+            >
               Lưu bản nháp
             </button>
           )}
           <button
             type="button"
             className="btn-primary-orange"
-            disabled={!validationResult.canSaveOfficial || isSaving}
+            disabled={!canTriggerOfficialSave}
             onClick={onSaveOfficial}
           >
             <span>{isSaving ? 'Đang xử lý...' : isEditMode ? 'Cập nhật đề thi' : 'Lưu đề thi'}</span>

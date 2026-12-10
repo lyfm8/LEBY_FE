@@ -9,9 +9,8 @@ import {
     ChevronUp,
     Clock,
     Lock,
-    Map as MapIcon,
+    PlayCircle,
     RotateCcw,
-    Target,
 } from 'lucide-react';
 import { formatDateVi } from '@/shared/utils/formatters';
 import { profileService } from '../services/profileService';
@@ -52,6 +51,13 @@ function getItemStatusMeta(item: LearningPathHistoryItem) {
             label: 'Đang học',
             className: 'is-progress',
             icon: <Clock size={14} />,
+        };
+    }
+    if (item.status === 'UNLOCKED') {
+        return {
+            label: 'Sẵn sàng học',
+            className: 'is-progress',
+            icon: <PlayCircle size={14} />,
         };
     }
     return {

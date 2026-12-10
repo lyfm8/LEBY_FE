@@ -745,12 +745,13 @@
   transition: all 0.2s ease;
 }
 
-.btn-primary-orange:hover {
+.btn-primary-orange:hover:not(:disabled) {
   background-color: #DC4C04;
 }
 
 .btn-primary-orange:disabled {
   background-color: #CBD5E1;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
@@ -770,9 +771,14 @@
   transition: all 0.2s ease;
 }
 
-.btn-outline-gray:hover {
+.btn-outline-gray:hover:not(:disabled) {
   background-color: #F8FAFC;
   color: #0F172A;
+}
+
+.btn-outline-gray:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Step 2: Manual Question Picker (Trái: Câu hỏi đã chọn nhỏ gọn, Phải: Ngân hàng câu hỏi rộng hơn) */

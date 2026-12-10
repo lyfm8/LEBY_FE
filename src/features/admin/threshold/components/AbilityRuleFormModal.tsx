@@ -35,7 +35,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
     handleSubmit,
     reset,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<AbilityRuleFormValues>({
     resolver: zodResolver(abilityRuleSchema),
     defaultValues: {
@@ -267,7 +267,7 @@ export const AbilityRuleFormModal: React.FC<AbilityRuleFormModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !isDirty}
               className="btn-primary"
             >
               {isLoading ? 'Đang lưu...' : data ? 'Cập nhật' : 'Tạo mới'}

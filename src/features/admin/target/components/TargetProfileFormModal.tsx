@@ -33,7 +33,7 @@ export const TargetProfileFormModal: React.FC<TargetProfileFormModalProps> = ({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<TargetProfileFormValues>({
     resolver: zodResolver(targetProfileSchema),
     defaultValues: {
@@ -126,7 +126,7 @@ export const TargetProfileFormModal: React.FC<TargetProfileFormModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !isDirty}
               className="btn-primary"
             >
               {isLoading ? 'Đang lưu...' : 'Lưu lại'}

@@ -133,7 +133,12 @@ export const AdminThresholdPage: React.FC = () => {
 
       if (partsRes.success && partsRes.data) {
         setParts(partsRes.data);
-        const allAbilities = partsRes.data.flatMap(p => p.abilities || []);
+        const abilityResponses = await Promise.all(
+          partsRes.data.map(part => adminPartService.getAbilities(part.id).catch(() => null))
+        );
+        const allAbilities = abilityResponses.flatMap(res =>
+          res && res.success && Array.isArray(res.data) ? res.data : []
+        );
         setAbilities(allAbilities);
       }
 

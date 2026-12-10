@@ -62,6 +62,11 @@ export function ExamHeader({
     const isTimerActive = showTimer ?? resolvedMode === 'EXAM';
     const [secondsLeft, setSecondsLeft] = useState(Math.max(0, Math.floor(initialSeconds)));
     const hasTriggeredTimeoutRef = useRef(false);
+    const onTimeOutRef = useRef(onTimeOut);
+
+    useEffect(() => {
+        onTimeOutRef.current = onTimeOut;
+    }, [onTimeOut]);
 
     useEffect(() => {
         if (!isTimerActive) return;
@@ -74,16 +79,9 @@ export function ExamHeader({
         onSecondsChange?.(secondsLeft);
     }, [secondsLeft, onSecondsChange, isTimerActive]);
 
+    // Bộ đếm chỉ phụ thuộc cờ chạy/tạm dừng, không reset khi chọn đáp án hoặc đổi onTimeOut
     useEffect(() => {
         if (!isTimerActive || isLocked || isPaused) {
-            return;
-        }
-
-        if (secondsLeft <= 0) {
-            if (!hasTriggeredTimeoutRef.current) {
-                hasTriggeredTimeoutRef.current = true;
-                onTimeOut?.();
-            }
             return;
         }
 
@@ -92,7 +90,17 @@ export function ExamHeader({
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [secondsLeft, isPaused, isLocked, isTimerActive, onTimeOut]);
+    }, [isPaused, isLocked, isTimerActive]);
+
+    useEffect(() => {
+        if (!isTimerActive || isLocked || isPaused) {
+            return;
+        }
+        if (secondsLeft <= 0 && !hasTriggeredTimeoutRef.current) {
+            hasTriggeredTimeoutRef.current = true;
+            onTimeOutRef.current?.();
+        }
+    }, [secondsLeft, isTimerActive, isLocked, isPaused]);
 
     const minutes = Math.floor(secondsLeft / 60);
     const seconds = secondsLeft % 60;

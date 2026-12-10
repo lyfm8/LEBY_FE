@@ -32,10 +32,11 @@ export const QuestionGroupEditorPage: React.FC = () => {
 
   const {
     isEditMode,
+    isDirty,
     name,
     setName,
     partId,
-    setPartId,
+    handlePartChange,
     instruction,
     setInstruction,
     passage,
@@ -421,7 +422,7 @@ export const QuestionGroupEditorPage: React.FC = () => {
                 <select
                   className="form-select"
                   value={partId || ''}
-                  onChange={(e) => setPartId(e.target.value ? Number(e.target.value) : undefined)}
+                  onChange={(e) => handlePartChange(e.target.value ? Number(e.target.value) : undefined)}
                   disabled={isLoadingParts}
                   required
                 >
@@ -473,7 +474,7 @@ export const QuestionGroupEditorPage: React.FC = () => {
         <button
           type="submit"
           className="btn-primary"
-          disabled={isSaving}
+          disabled={isSaving || !isDirty}
         >
           {isSaving ? (
             <>
