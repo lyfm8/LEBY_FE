@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
     AlertCircle,
     Check,
-    ChevronLeft,
-    ChevronRight,
     Copy,
     Eye,
     EyeOff,
@@ -13,77 +11,16 @@ import {
     UploadCloud,
     X,
 } from 'lucide-react';
+import { AdminPagination } from '@/features/admin/layout/components/AdminPagination';
 import { useMediaHistory, useMediaUpload, type SavedMedia } from '@/features/media';
 import { useToast } from '@/core/ui';
-import type { MediaKind } from '../../types';
+import { formatBytes, formatClockTime } from '@/shared/utils/formatters';
+import { resolveMediaKind, validateMediaBatch } from '../../utils/mediaUtils';
 import { MediaKindIcon } from './MediaKindIcon';
 
 interface MediaLibraryModalProps {
     isOpen: boolean;
     onClose: () => void;
-}
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
-const MAX_AUDIO_SIZE = 20 * 1024 * 1024; // 20 MB
-const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100 MB
-const MAX_FILES_PER_BATCH = 10;
-
-const AUDIO_FORMATS = ['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac'];
-const VIDEO_FORMATS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
-const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-
-function resolveKind(media: SavedMedia): MediaKind {
-    if (media.kind === 'IMAGE' || media.kind === 'AUDIO' || media.kind === 'VIDEO') {
-        return media.kind;
-    }
-    const fmt = media.format?.toLowerCase() || '';
-    if (AUDIO_FORMATS.includes(fmt)) return 'AUDIO';
-    if (VIDEO_FORMATS.includes(fmt)) return 'VIDEO';
-    if (media.resourceType?.toLowerCase() === 'video') return 'VIDEO';
-    return 'IMAGE';
-}
-
-function formatBytes(bytes?: number): string {
-    if (!bytes || bytes <= 0) return '—';
-    const kb = bytes / 1024;
-    if (kb < 1024) return `${kb.toFixed(1)} KB`;
-    return `${(kb / 1024).toFixed(1)} MB`;
-}
-
-function formatDuration(seconds?: number): string {
-    if (!seconds || seconds <= 0) return '';
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
-
-function validateMediaBatch(files: File[]): string | null {
-    if (files.length > MAX_FILES_PER_BATCH) {
-        return `Mỗi lần chỉ được tải lên tối đa ${MAX_FILES_PER_BATCH} tệp media`;
-    }
-    for (const file of files) {
-        const ext = file.name.split('.').pop()?.toLowerCase() || '';
-        const isAudio = AUDIO_FORMATS.includes(ext) || file.type.startsWith('audio/');
-        const isVideo = VIDEO_FORMATS.includes(ext) || file.type.startsWith('video/');
-        const isImage = IMAGE_FORMATS.includes(ext) || file.type.startsWith('image/');
-
-        if (isAudio) {
-            if (file.size > MAX_AUDIO_SIZE) {
-                return `Tệp âm thanh "${file.name}" vượt quá giới hạn 20 MB`;
-            }
-        } else if (isVideo) {
-            if (file.size > MAX_VIDEO_SIZE) {
-                return `Tệp video "${file.name}" vượt quá giới hạn 100 MB`;
-            }
-        } else if (isImage) {
-            if (file.size > MAX_IMAGE_SIZE) {
-                return `Hình ảnh "${file.name}" vượt quá giới hạn 5 MB`;
-            }
-        } else {
-            return `Tệp "${file.name}" không đúng định dạng hỗ trợ (JPG, PNG, WEBP, MP3, WAV, M4A, MP4)`;
-        }
-    }
-    return null;
 }
 
 /**
@@ -171,7 +108,7 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({ isOpen, on
     };
 
     const renderPreviewBlock = (media: SavedMedia) => {
-        const kind = resolveKind(media);
+        const kind = resolveMediaKind(media);
         const displayName = media.originalFilename || media.publicId;
 
         if (kind === 'AUDIO') {
@@ -212,11 +149,11 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({ isOpen, on
     };
 
     const renderMediaRow = (media: SavedMedia, isRecent: boolean) => {
-        const kind = resolveKind(media);
+        const kind = resolveMediaKind(media);
         const displayName = media.originalFilename || media.publicId;
         const isPreviewOpen = previewMediaId === media.id;
         const isCopied = copiedId === media.id;
-        const durationText = formatDuration(media.duration);
+        const durationText = formatClockTime(media.duration, { emptyText: '', treatZeroAsEmpty: true });
 
         return (
             <div
@@ -394,35 +331,15 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({ isOpen, on
                                 </div>
                             )}
 
-                            {totalItems > 0 && (
-                                <div className="question-pagination-bar" style={{ padding: '0.5rem 0 0 0' }}>
-                                    <div className="pagination-counter" style={{ fontSize: '0.75rem' }}>
-                                        Trang <strong>{page + 1}</strong> / <strong>{totalPages}</strong> 
-                                    </div>
-                                    <div className="pagination-btn-group">
-                                        <button
-                                            type="button"
-                                            className="pagination-nav-btn"
-                                            style={{ minWidth: '2rem', height: '2rem' }}
-                                            disabled={page <= 0 || isLoadingHistory}
-                                            onClick={() => setPage(page - 1)}
-                                            title="Trang trước"
-                                        >
-                                            <ChevronLeft size={15} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="pagination-nav-btn"
-                                            style={{ minWidth: '2rem', height: '2rem' }}
-                                            disabled={page + 1 >= totalPages || isLoadingHistory}
-                                            onClick={() => setPage(page + 1)}
-                                            title="Trang sau"
-                                        >
-                                            <ChevronRight size={15} />
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                            <AdminPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                totalItems={totalItems}
+                                pageSize={5}
+                                itemLabel="tệp"
+                                onPageChange={setPage}
+                                isDisabled={isLoadingHistory}
+                            />
                         </div>
                     </div>
                 </div>

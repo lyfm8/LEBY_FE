@@ -2,8 +2,15 @@ import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { parseExamApiError } from '@/shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
+import { parseExamOptionKey } from '@/shared/exam/utils/examOptionUtils';
+import {
+    buildExamSteps,
+    buildQuestionToStepMap,
+    checkAllListeningCompleted,
+    getListeningAudioKeys,
+} from '@/shared/exam/utils/examStepUtils';
 import { diagnosticService } from '../services/diagnosticService';
 import type {
     DiagnosticExamStep,
@@ -13,13 +20,8 @@ import type {
     SubmitDiagnosticRequest,
 } from '../types/diagnosticTypes';
 import {
-    buildExamSteps,
-    buildQuestionToStepMap,
-    checkAllListeningCompleted,
     clearDiagnosticDraft,
     clearPendingSubmit,
-    getListeningAudioKeys,
-    parseDiagnosticOptionKey,
     readDiagnosticDraft,
     readPendingSubmit,
     writeDiagnosticDraft,
@@ -200,7 +202,7 @@ export function useDiagnosticRoom() {
             setIsOffline(false);
         } catch (err: unknown) {
             // Chuẩn hóa lỗi để phân biệt rớt mạng với lỗi nghiệp vụ khác
-            const parsed = parseExamApiError(err, '');
+            const parsed = parseApiError(err, '');
             // Nếu vẫn lỗi mạng thì giữ nguyên cờ dirty và bật banner offline để lần sau thử lại
             if (parsed.isNetworkError) {
                 hasOfflineDirtyDraftRef.current = true;
@@ -275,7 +277,7 @@ export function useDiagnosticRoom() {
             // Duyệt từng dòng draftAnswers trả về từ API /resume hoặc /exam
             for (const draftItem of roomData.draftAnswers ?? []) {
                 // Giải mã an toàn OptionKey A/B/C/D từ dữ liệu máy chủ
-                const parsedOpt = parseDiagnosticOptionKey(draftItem.selectedOption);
+                const parsedOpt = parseExamOptionKey(draftItem.selectedOption);
                 // Lưu đáp án nếu hợp lệ
                 if (parsedOpt) {
                     serverAnswers[draftItem.orderNo] = parsedOpt;
@@ -591,7 +593,7 @@ export function useDiagnosticRoom() {
                 }
             } catch (err: unknown) {
                 // Phân loại lỗi từ Axios/Backend để phát hiện mất kết nối tới máy chủ
-                const parsed = parseExamApiError(err, '');
+                const parsed = parseApiError(err, '');
                 // Nếu là lỗi mạng thì bật cảnh báo ngoại tuyến trên giao diện
                 if (parsed.isNetworkError) {
                     setIsOffline(true);
@@ -690,7 +692,7 @@ export function useDiagnosticRoom() {
                 })
                 .catch((err: unknown) => {
                     // Kiểm tra xem lỗi phát sinh có phải do mất kết nối mạng không
-                    const parsed = parseExamApiError(err, '');
+                    const parsed = parseApiError(err, '');
                     // Nếu lỗi mạng thì đánh dấu dirty và bật banner offline để sync bù sau
                     if (parsed.isNetworkError) {
                         hasOfflineDirtyDraftRef.current = true;

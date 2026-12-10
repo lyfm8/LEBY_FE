@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { AbilityResponse, PartResponse } from '@/features/admin/part/types';
-import type { PracticeQuestionResponse } from '@/features/admin/module/types';
 import { QuestionBankPickerModal } from '@/features/admin/module/components/editor/QuestionBankPickerModal';
+import { mapQuestionDetailToPracticeQuestions } from '@/features/admin/module/utils/practiceQuestionMapper';
 import {
   QuestionTypeChoiceModal,
   adminQuestionService,
@@ -128,46 +128,7 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
       .getById(rootQuestionId)
       .then((res) => {
         if (!res.success || !res.data) return;
-        const q = res.data;
-        const subItems = (q.items ?? []).filter(
-          (sub): sub is typeof sub & { id: number } => typeof sub.id === 'number' && sub.id > 0
-        );
-        const itemsToAppend: PracticeQuestionResponse[] =
-          subItems.length > 0
-            ? subItems.map((sub) => ({
-                questionId: sub.id,
-                orderNo: 0,
-                points: 10,
-                questionName: sub.name,
-                questionSummary: sub.text || '',
-                questionType: q.type || 'SINGLE_CHOICE',
-                partId: q.partId,
-                partName: q.partName ?? null,
-                section: q.section ?? null,
-                difficulty: sub.difficulty ?? 2,
-                parentId: q.id,
-                parentName: q.name,
-                abilityNames:
-                  sub.abilities?.map((a) => a.abilityName).filter(Boolean) ?? [],
-              }))
-            : [
-                {
-                  questionId: q.id,
-                  orderNo: 0,
-                  points: 10,
-                  questionName: q.name,
-                  questionSummary: q.text || '',
-                  questionType: q.type || 'SINGLE_CHOICE',
-                  partId: q.partId,
-                  partName: q.partName ?? null,
-                  section: q.section ?? null,
-                  difficulty: q.difficulty ?? 2,
-                  parentId: null,
-                  parentName: null,
-                  abilityNames:
-                    q.abilities?.map((a) => a.abilityName).filter(Boolean) ?? [],
-                },
-              ];
+        const itemsToAppend = mapQuestionDetailToPracticeQuestions(res.data);
 
         if (selectionMode === 'MANUAL' && itemsToAppend.length > 0) {
           handleAppendFromPicker(itemsToAppend);

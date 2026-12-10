@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { AuthCard } from '../components/AuthCard';
 import { LoginForm } from '../components/LoginForm';
 import { authService } from '../services/authService';
@@ -86,11 +86,7 @@ export const LoginPage: React.FC = () => {
             }
         } catch (error: unknown) {
             // Bước 3: Bắt và hiển thị đúng thông điệp lỗi từ Backend (sai mật khẩu, tài khoản bị khóa...)
-            if (axios.isAxiosError(error) && error.response?.data?.message) {
-                setServerError(String(error.response.data.message));
-            } else {
-                setServerError('Email hoặc mật khẩu không đúng.');
-            }
+            setServerError(extractApiErrorMessage(error, 'Email hoặc mật khẩu không đúng.'));
         } finally {
             setIsLoading(false);
         }

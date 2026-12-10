@@ -3,8 +3,9 @@
  * Khớp 100% với hợp đồng DTO trả về từ AdminUserController bên Backend.
  */
 
-// Vai trò người dùng được hệ thống hỗ trợ (khớp Enum ERole bên Backend)
-export type UserRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
+import type { UserRole } from '@/shared/types/commonTypes';
+
+export type { UserRole };
 
 // Trạng thái hoạt động của tài khoản (đang hoạt động hoặc bị tạm khóa)
 export type UserAccountStatus = 'ACTIVE' | 'INACTIVE';

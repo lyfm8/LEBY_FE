@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, Trash2, UploadCloud, X } from 'lucide-react';
+import { formatBytes, formatClockTime } from '@/shared/utils/formatters';
 import type { QuestionMediaItem } from '../../types';
 import { MediaKindIcon } from './MediaKindIcon';
 
@@ -18,20 +19,6 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
 }) => {
     const [showImageLightbox, setShowImageLightbox] = useState<boolean>(false);
 
-    const formatBytes = (bytes?: number): string => {
-        if (!bytes || bytes <= 0) return '';
-        const kb = bytes / 1024;
-        if (kb < 1024) return `${kb.toFixed(1)} KB`;
-        return `${(kb / 1024).toFixed(1)} MB`;
-    };
-
-    const formatDuration = (seconds?: number): string => {
-        if (!seconds || seconds <= 0) return '';
-        const mins = Math.floor(seconds / 60);
-        const secs = Math.floor(seconds % 60);
-        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    };
-
     const fileName =
         media.originalFilename ||
         media.url.split('/').pop()?.split('?')[0] ||
@@ -48,10 +35,14 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
                     </span>
                     <span className="media-preview-badge">{media.format || media.kind}</span>
                     {media.bytes && media.bytes > 0 && (
-                        <span className="media-preview-subtext">{formatBytes(media.bytes)}</span>
+                        <span className="media-preview-subtext">
+                            {formatBytes(media.bytes, { emptyText: '' })}
+                        </span>
                     )}
                     {media.duration && media.duration > 0 && (
-                        <span className="media-preview-subtext">· {formatDuration(media.duration)}</span>
+                        <span className="media-preview-subtext">
+                            · {formatClockTime(media.duration, { emptyText: '', treatZeroAsEmpty: true })}
+                        </span>
                     )}
                 </div>
 

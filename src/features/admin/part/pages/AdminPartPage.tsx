@@ -8,37 +8,14 @@ import { PartFormModal } from '../components/PartFormModal';
 import { AbilityFormModal } from '../components/AbilityFormModal';
 import { PartAbilityTreeView } from '../components/PartAbilityTreeView';
 import { useToast, useConfirm } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { LayoutGrid, GitBranchPlus } from 'lucide-react';
 import '../admin-part.css';
 
 type ViewMode = 'table' | 'tree';
 
-/**
- * Trích xuất message lỗi an toàn từ error kiểu unknown (không dùng any).
- * Ưu tiên lấy chi tiết lỗi validation theo từng field trong response.data.errors,
- * sau đó fallback về response.data.message và message mặc định.
- */
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (typeof error === 'object' && error !== null && 'response' in error) {
-    const axiosErr = error as {
-      response?: { data?: { message?: string; errors?: Record<string, string> } };
-    };
-    const fieldErrors = axiosErr.response?.data?.errors;
-    if (fieldErrors && typeof fieldErrors === 'object') {
-      const details = Object.values(fieldErrors).filter(
-        (item): item is string => typeof item === 'string' && item.trim().length > 0
-      );
-      if (details.length > 0) {
-        return details.join(' ');
-      }
-    }
-    const message = axiosErr.response?.data?.message;
-    if (message && message !== 'Validation failed') {
-      return message;
-    }
-  }
-  return fallback;
-}
+const getErrorMessage = (error: unknown, fallback: string): string =>
+  extractApiErrorMessage(error, fallback, { preferFieldErrors: true });
 
 export const AdminPartPage: React.FC = () => {
   const [parts, setParts] = useState<PartResponse[]>([]);

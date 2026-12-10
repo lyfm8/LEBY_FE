@@ -1,34 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { roadmapService } from '../services/roadmapService';
 import type { RoadmapData } from '../types/roadmapTypes';
 
-// Kiểu cấu trúc phản hồi lỗi chuẩn từ GlobalExceptionHandler phía Backend
-interface BackendErrorPayload {
-    code?: string;
-    message?: string;
-}
-
-/**
- * Trích xuất thông điệp lỗi thân thiện từ đối tượng lỗi Axios mà không dùng kiểu any.
- *
- * @param err Ngoại lệ bắt được từ khối catch
- * @param fallback Thông điệp mặc định nếu không đọc được lỗi từ server
- * @returns Chuỗi thông báo lỗi hiển thị cho người dùng
- */
-function extractErrorMessage(err: unknown, fallback: string): string {
-    // Kiểm tra đúng đối tượng AxiosError trước khi đọc response.data
-    if (axios.isAxiosError<BackendErrorPayload>(err)) {
-        // Ưu tiên lấy message rõ ràng từ Backend trả về nếu có
-        const serverMessage = err.response?.data?.message;
-        // Chỉ sử dụng chuỗi không rỗng
-        if (typeof serverMessage === 'string' && serverMessage.trim().length > 0) {
-            return serverMessage;
-        }
-    }
-    // Trả về câu thông báo dự phòng khi mất kết nối mạng hoặc lỗi không xác định
-    return fallback;
-}
+const extractErrorMessage = extractApiErrorMessage;
 
 /**
  * Custom Hook quản lý dữ liệu và 4 trạng thái (Loading, Error, Empty, Success) cho trang Lộ trình học.

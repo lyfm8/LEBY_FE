@@ -4,34 +4,12 @@ import {
     Play,
     ShieldCheck,
 } from 'lucide-react';
-import type { DashboardCurrentModule, DashboardLessonItem } from '../types/dashboardTypes';
+import { buildLessonRoutePath } from '@/shared/utils/lessonRouteUtils';
+import type { DashboardCurrentModule } from '../types/dashboardTypes';
 
 // Kiểu props nhận vào của khối làm nổi bật mô-đun đang học tiếp theo
 interface CurrentModuleFocusCardProps {
     module: DashboardCurrentModule;
-}
-
-/**
- * Tạo đường dẫn phòng học chuẩn theo loại bài học:
- * - Bài luyện tập đi vào phòng Practice (/modules/:moduleId/lessons/:lessonId/practice)
- * - Bài giảng lý thuyết đi vào phòng Video (/modules/:moduleId/lessons/:lessonId)
- *
- * @param moduleId ID mô-đun hiện tại
- * @param lessonId ID bài học cần mở
- * @param lessonType Loại bài học (VIDEO hoặc PRACTICE)
- * @returns Đường dẫn điều hướng nội bộ
- */
-function buildLessonPath(
-    moduleId: number,
-    lessonId: number,
-    lessonType: DashboardLessonItem['type']
-): string {
-    // Nếu là bài thực hành -> dẫn sang màn hình luyện tập tức thì
-    if (lessonType === 'PRACTICE') {
-        return `/modules/${moduleId}/lessons/${lessonId}/practice`;
-    }
-    // Ngược lại dẫn sang phòng xem bài giảng Video
-    return `/modules/${moduleId}/lessons/${lessonId}`;
 }
 
 /**
@@ -51,7 +29,7 @@ export function CurrentModuleFocusCard({ module }: CurrentModuleFocusCardProps) 
             ? isAllLessonsCompleted && module.isModuleTestUnlocked
                 ? `/modules/${module.moduleId}/test`
                 : module.continueLessonId !== null && module.continueLessonType !== null
-                  ? buildLessonPath(module.moduleId, module.continueLessonId, module.continueLessonType)
+                  ? buildLessonRoutePath(module.moduleId, module.continueLessonId, module.continueLessonType)
                   : `/modules/${module.moduleId}`
             : null;
     // Xác định nhãn tự nhiên cho nút hành động chính
@@ -122,7 +100,7 @@ export function CurrentModuleFocusCard({ module }: CurrentModuleFocusCardProps) 
                                     // Tính đường dẫn nhảy thẳng vào đúng phòng học của bài đó
                                     const lessonUrl =
                                         module.moduleId !== null
-                                            ? buildLessonPath(module.moduleId, lesson.id, lesson.type)
+                                            ? buildLessonRoutePath(module.moduleId, lesson.id, lesson.type)
                                             : '/learning-path';
 
                                     return (

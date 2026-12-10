@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import axios from 'axios';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
+import { formatClockTime } from '@/shared/utils/formatters';
 import { AuthCard } from '../components/AuthCard';
 import { AuthPasswordInput } from '../components/AuthPasswordInput';
 import { authService } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
+import { useOtpCountdown } from '../hooks/useOtpCountdown';
 import { getDefaultRouteByRole } from '../utils/authRedirect';
 import {
     forgotPasswordEmailSchema,
@@ -15,15 +17,6 @@ import {
     type ResetPasswordFormValues,
 } from '../schemas/authSchema';
 import '../auth.css';
-
-const RESEND_COOLDOWN_SECONDS = 60;
-const OTP_EXPIRY_SECONDS = 600; // BR01: Mã OTP có hiệu lực chính xác 10 phút
-
-function formatCountdown(totalSeconds: number): string {
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
 
 /**
  * Smart / Container Component: Trang Quên mật khẩu & Khôi phục mật khẩu qua OTP (UC04).
@@ -49,45 +42,7 @@ export const ForgotPasswordPage: React.FC = () => {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Bộ đếm cooldown gửi lại OTP (60s) và thời hạn hiệu lực OTP (10 phút theo BR01)
-    const [cooldown, setCooldown] = useState(0);
-    const [expirySeconds, setExpirySeconds] = useState(0);
-    const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
-    const expiryRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-    useEffect(() => {
-        return () => {
-            if (cooldownRef.current) clearInterval(cooldownRef.current);
-            if (expiryRef.current) clearInterval(expiryRef.current);
-        };
-    }, []);
-
-    const startTimers = () => {
-        if (cooldownRef.current) clearInterval(cooldownRef.current);
-        if (expiryRef.current) clearInterval(expiryRef.current);
-
-        setCooldown(RESEND_COOLDOWN_SECONDS);
-        setExpirySeconds(OTP_EXPIRY_SECONDS);
-
-        cooldownRef.current = setInterval(() => {
-            setCooldown((prev) => {
-                if (prev <= 1) {
-                    if (cooldownRef.current) clearInterval(cooldownRef.current);
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        expiryRef.current = setInterval(() => {
-            setExpirySeconds((prev) => {
-                if (prev <= 1) {
-                    if (expiryRef.current) clearInterval(expiryRef.current);
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-    };
+    const { cooldown, expirySeconds, startTimers } = useOtpCountdown();
 
     const emailForm = useForm<ForgotPasswordEmailValues>({
         resolver: zodResolver(forgotPasswordEmailSchema),
@@ -99,12 +54,7 @@ export const ForgotPasswordPage: React.FC = () => {
         defaultValues: { otp: '', newPassword: '', confirmPassword: '' },
     });
 
-    const extractErrorMessage = (error: unknown, fallback: string): string => {
-        if (axios.isAxiosError(error) && error.response?.data?.message) {
-            return String(error.response.data.message);
-        }
-        return fallback;
-    };
+    const extractErrorMessage = extractApiErrorMessage;
 
     // Bước 1: Gửi mã OTP đặt lại mật khẩu về email
     const handleSendOtp = async (values: ForgotPasswordEmailValues) => {
@@ -252,7 +202,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     <div className="auth-form__group">
                         <div className="auth-form__label-row">
                             <label className="auth-form__label" htmlFor="reset-otp">
-                                Mã OTP {expirySeconds > 0 ? `(hiệu lực ${formatCountdown(expirySeconds)})` : '(đã hết hạn)'}
+                                Mã OTP {expirySeconds > 0 ? `(hiệu lực ${formatClockTime(expirySeconds)})` : '(đã hết hạn)'}
                             </label>
                             <button
                                 type="button"

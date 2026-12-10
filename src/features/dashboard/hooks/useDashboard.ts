@@ -1,49 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { dashboardService } from '../services/dashboardService';
 import type { DashboardErrorType, DashboardSummary } from '../types/dashboardTypes';
 
-// Kiểu dữ liệu phản hồi lỗi chuẩn từ GlobalExceptionHandler phía Backend
-interface BackendErrorPayload {
-    code?: string;
-    message?: string;
-}
+const DASHBOARD_FALLBACK_ERROR =
+    'Không thể kết nối đến máy chủ để tải dữ liệu học tập. Vui lòng kiểm tra mạng và thử lại.';
 
 /**
- * Trích xuất thông điệp lỗi thân thiện và phân loại mã lỗi HTTP từ đối tượng ngoại lệ Axios.
- *
- * @param err Ngoại lệ bắt được trong khối catch
- * @returns Cặp thông điệp lỗi và loại lỗi (UNAUTHORIZED hoặc GENERIC)
+ * Phân loại lỗi API cho Dashboard (UNAUTHORIZED hoặc GENERIC) qua bộ parser dùng chung.
  */
 function parseDashboardError(err: unknown): { message: string; errorType: DashboardErrorType } {
-    // Kiểm tra đúng kiểu AxiosError trước khi truy cập response để đảm bảo type safety
-    if (axios.isAxiosError<BackendErrorPayload>(err)) {
-        // Lấy mã trạng thái HTTP nếu có phản hồi từ máy chủ
-        const status = err.response?.status;
-        // Lấy chuỗi thông báo nghiệp vụ do Backend trả về
-        const serverMessage = err.response?.data?.message;
-
-        // Nếu phiên đăng nhập hết hạn (401) -> phân loại UNAUTHORIZED để mời đăng nhập lại
-        if (status === 401) {
-            return {
-                errorType: 'UNAUTHORIZED',
-                message: 'Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục học tập.',
-            };
-        }
-
-        // Nếu Backend có thông điệp rõ ràng -> hiển thị nguyên văn cho học viên
-        if (typeof serverMessage === 'string' && serverMessage.trim().length > 0) {
-            return {
-                errorType: 'GENERIC',
-                message: serverMessage,
-            };
-        }
+    const parsed = parseApiError(err, DASHBOARD_FALLBACK_ERROR);
+    if (parsed.status === 401) {
+        return {
+            errorType: 'UNAUTHORIZED',
+            message: 'Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục học tập.',
+        };
     }
-
-    // Thông báo dự phòng khi mất kết nối mạng hoặc máy chủ tạm thời không phản hồi
     return {
         errorType: 'GENERIC',
-        message: 'Không thể kết nối đến máy chủ để tải dữ liệu học tập. Vui lòng kiểm tra mạng và thử lại.',
+        message: parsed.isNetworkError ? DASHBOARD_FALLBACK_ERROR : parsed.message,
     };
 }
 

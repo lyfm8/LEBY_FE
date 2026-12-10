@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AlertCircle, Loader2, UploadCloud } from 'lucide-react';
 import { useMediaUpload } from '@/features/media';
 import type { MediaKind, QuestionMediaItem } from '../../types';
+import { resolveMediaKind, validateMediaFile } from '../../utils/mediaUtils';
 import { MediaPreview } from './MediaPreview';
 
 interface MediaUploaderProps {
@@ -12,13 +13,6 @@ interface MediaUploaderProps {
     label?: string;
     hint?: string;
 }
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
-const MAX_AUDIO_SIZE = 20 * 1024 * 1024; // 20 MB
-const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100 MB
-
-const AUDIO_FORMATS = ['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac'];
-const VIDEO_FORMATS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
 
 export const MediaUploader: React.FC<MediaUploaderProps> = ({
     medias,
@@ -32,53 +26,12 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
     const [validationError, setValidationError] = useState<string | null>(null);
     const { uploadSingle, isUploading } = useMediaUpload();
 
-    const resolveMediaKind = (format?: string, resourceType?: string): MediaKind => {
-        const fmt = format?.toLowerCase() || '';
-        if (AUDIO_FORMATS.includes(fmt)) return 'AUDIO';
-        if (VIDEO_FORMATS.includes(fmt)) return 'VIDEO';
-        if (resourceType === 'video') return 'VIDEO';
-        return 'IMAGE';
-    };
-
-    const validateFile = (file: File): string | null => {
-        const ext = file.name.split('.').pop()?.toLowerCase() || '';
-        const isAudio = AUDIO_FORMATS.includes(ext) || file.type.startsWith('audio');
-        const isVideo = VIDEO_FORMATS.includes(ext) || file.type.startsWith('video');
-        const isImage = file.type.startsWith('image');
-
-        if (isAudio) {
-            if (!allowedKinds.includes('AUDIO')) {
-                return 'Phần thi này không cho phép đính kèm tệp âm thanh (Audio)';
-            }
-            if (file.size > MAX_AUDIO_SIZE) {
-                return 'Dung lượng tệp âm thanh không được vượt quá 20 MB';
-            }
-        } else if (isVideo) {
-            if (!allowedKinds.includes('VIDEO')) {
-                return 'Loại câu hỏi này không hỗ trợ đính kèm Video';
-            }
-            if (file.size > MAX_VIDEO_SIZE) {
-                return 'Dung lượng video không được vượt quá 100 MB';
-            }
-        } else if (isImage) {
-            if (!allowedKinds.includes('IMAGE')) {
-                return 'Loại câu hỏi này không hỗ trợ đính kèm hình ảnh';
-            }
-            if (file.size > MAX_IMAGE_SIZE) {
-                return 'Dung lượng hình ảnh không được vượt quá 5 MB';
-            }
-        } else {
-            return 'Định dạng tệp tin không được hỗ trợ (chỉ nhận JPG, PNG, WEBP, MP3, WAV, MP4)';
-        }
-        return null;
-    };
-
     const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
         setValidationError(null);
-        const error = validateFile(file);
+        const error = validateMediaFile(file, { allowedKinds });
         if (error) {
             setValidationError(error);
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -87,7 +40,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
         try {
             const savedMedia = await uploadSingle(file);
-            const kind = resolveMediaKind(savedMedia.format, savedMedia.resourceType);
+            const kind = resolveMediaKind(savedMedia);
 
             const newItem: QuestionMediaItem = {
                 mediaId: savedMedia.id,

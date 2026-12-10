@@ -1,52 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { BookOpen, CheckCircle2, XCircle } from 'lucide-react';
+import { PlaybackSpeedMenu } from '@/shared/components/PlaybackSpeedMenu';
 import type { LessonReviewQuestion } from '../types/lessonTypes';
 
-/** Các mức tốc độ phát âm thanh cho câu hỏi ôn tập (hỗ trợ nghe chậm, chuẩn và nhanh). */
-const AUDIO_PLAYBACK_RATES = [0.8, 1.0, 1.2] as const;
-
 /**
- * Trình phát âm thanh câu hỏi ôn tập kèm menu ẩn chọn tốc độ phát (0.8x, 1.0x, 1.2x).
+ * Trình phát âm thanh câu hỏi ôn tập kèm menu thu gọn chọn tốc độ phát dùng chung.
  */
 function ReviewAudioPlayer({ src }: { src: string }) {
     // Tham chiếu trực tiếp đến thẻ DOM <audio> để cập nhật thuộc tính playbackRate
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    // Tham chiếu khung menu tốc độ để phát hiện click ra ngoài và tự đóng menu
-    const rateMenuRef = useRef<HTMLDivElement | null>(null);
-    // Lưu tốc độ phát âm thanh hiện tại (mặc định 1.0x)
-    const [playbackRate, setPlaybackRate] = useState<number>(1.0);
-    // Cờ đóng/mở menu chọn tốc độ phát đang ẩn
-    const [isRateMenuOpen, setIsRateMenuOpen] = useState<boolean>(false);
+    // Lưu tốc độ phát âm thanh hiện tại (mặc định 1x)
+    const [playbackRate, setPlaybackRate] = useState<number>(1);
 
-    // Tự động đóng menu chọn tốc độ khi người dùng nhấn ra bên ngoài khung menu
-    useEffect(() => {
-        if (!isRateMenuOpen) {
-            return;
-        }
-        // Kiểm tra điểm nhấn chuột có nằm ngoài vùng rateMenuRef hay không
-        const handleOutsideClick = (event: MouseEvent) => {
-            if (rateMenuRef.current && !rateMenuRef.current.contains(event.target as Node)) {
-                setIsRateMenuOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleOutsideClick);
-        return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, [isRateMenuOpen]);
-
-    /**
-     * Thay đổi tốc độ phát âm thanh ngay lập tức và đóng menu chọn tốc độ.
-     *
-     * @param nextRate Tốc độ mới (0.8, 1.0 hoặc 1.2)
-     */
     function handleChangeRate(nextRate: number) {
-        // Cập nhật trạng thái tốc độ đang chọn
         setPlaybackRate(nextRate);
-        // Áp dụng trực tiếp tốc độ mới lên trình phát âm thanh nếu đã gắn DOM
         if (audioRef.current) {
             audioRef.current.playbackRate = nextRate;
         }
-        // Đóng gọn thanh chọn tốc độ sau khi đã chọn xong
-        setIsRateMenuOpen(false);
     }
 
     /**
@@ -69,49 +39,12 @@ function ReviewAudioPlayer({ src }: { src: string }) {
                 onLoadedMetadata={handleApplySavedRate}
                 onPlay={handleApplySavedRate}
             />
-            {/* Nút gọn hiển thị tốc độ hiện tại; bấm vào sẽ mở thanh chọn tốc độ ẩn */}
-            <div ref={rateMenuRef} className="practice-audio-rate-dropdown">
-                <button
-                    type="button"
-                    className={`practice-audio-rate-trigger ${isRateMenuOpen ? 'is-open' : ''}`}
-                    onClick={() => setIsRateMenuOpen((prev) => !prev)}
-                    aria-expanded={isRateMenuOpen}
-                    aria-haspopup="listbox"
-                    title="Chọn tốc độ phát âm thanh"
-                >
-                    <span>{playbackRate.toFixed(1)}x</span>
-                    <ChevronDown size={13} className="practice-audio-rate-chevron" />
-                </button>
-
-                {/* Danh sách tốc độ ẩn chỉ hiển thị khi người dùng bấm mở */}
-                {isRateMenuOpen && (
-                    <div
-                        className="practice-audio-rate-menu"
-                        role="listbox"
-                        aria-label="Tốc độ phát âm thanh"
-                    >
-                        {AUDIO_PLAYBACK_RATES.map((rate) => {
-                            // Xác định mức tốc độ này có đang được kích hoạt hay không
-                            const isActive = playbackRate === rate;
-                            // Định dạng nhãn hiển thị chuẩn 1 chữ số thập phân (0.8x, 1.0x, 1.2x)
-                            const label = `${rate.toFixed(1)}x`;
-
-                            return (
-                                <button
-                                    key={rate}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={isActive}
-                                    className={`practice-audio-rate-option ${isActive ? 'is-active' : ''}`}
-                                    onClick={() => handleChangeRate(rate)}
-                                >
-                                    {label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+            <PlaybackSpeedMenu
+                value={playbackRate}
+                onChange={handleChangeRate}
+                placement="down"
+                ariaLabel="Tốc độ phát âm thanh"
+            />
         </div>
     );
 }

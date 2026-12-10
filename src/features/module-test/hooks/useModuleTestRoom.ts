@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ExamStep } from '../../../shared/exam/types/examTypes';
-import { parseExamApiError } from '../../../shared/exam/utils/examErrorUtils';
+import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '../../../shared/exam/utils/examDraftSyncUtils';
 import {
     buildExamSteps,
@@ -29,7 +29,7 @@ import {
 } from '../utils/moduleTestDraftUtils';
 
 function mapBlockedError(error: unknown): ModuleTestBlockedState {
-    const parsed = parseExamApiError(
+    const parsed = parseApiError(
         error,
         'Không thể tải phòng thi vượt ải mô-đun. Vui lòng thử lại sau.'
     );
@@ -212,7 +212,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
                     });
                     return;
                 } catch (pendingErr) {
-                    const parsedPending = parseExamApiError(pendingErr, '');
+                    const parsedPending = parseApiError(pendingErr, '');
                     if (parsedPending.status === 401) {
                         navigate('/login', { replace: true });
                         return;
@@ -234,7 +234,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
             );
             hydrateRoomState(examRes.data, userId);
         } catch (err) {
-            const parsed = parseExamApiError(err, '');
+            const parsed = parseApiError(err, '');
             if (parsed.status === 401) {
                 navigate('/login', { replace: true });
                 return;
@@ -315,7 +315,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
                 );
                 setIsOffline(false);
             } catch (err) {
-                const parsed = parseExamApiError(err, '');
+                const parsed = parseApiError(err, '');
                 if (parsed.isNetworkError) {
                     setIsOffline(true);
                 }
@@ -387,7 +387,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
                     setIsOffline(false);
                 })
                 .catch((err) => {
-                    const parsed = parseExamApiError(err, '');
+                    const parsed = parseApiError(err, '');
                     if (parsed.isNetworkError) {
                         setIsOffline(true);
                     }
@@ -589,7 +589,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
                     replace: true,
                 });
             } catch (err) {
-                const parsed = parseExamApiError(
+                const parsed = parseApiError(
                     err,
                     'Không thể nộp bài lúc này. Vui lòng thử lại.'
                 );

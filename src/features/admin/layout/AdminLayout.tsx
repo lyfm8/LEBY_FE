@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import React, { useMemo } from 'react';
+import { Outlet, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, BookOpen, HelpCircle,
   FileText, FileCheck2, Target, Settings, LogOut, ExternalLink
 } from 'lucide-react';
-import { useConfirm } from '@/core/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useConfirmLogout } from '@/features/auth/hooks/useConfirmLogout';
 import type { UserRole } from '@/features/auth/types/authTypes';
 import './admin-layout.css';
 
@@ -30,10 +30,8 @@ const navItems: AdminNavItem[] = [
 ];
 
 export const AdminLayout: React.FC = () => {
-  const navigate = useNavigate();
-  const confirm = useConfirm();
-  const { user, logout } = useAuth();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { user } = useAuth();
+  const { isLoggingOut, handleLogout } = useConfirmLogout();
 
   const isTeacher = user?.role === 'TEACHER';
 
@@ -46,31 +44,6 @@ export const AdminLayout: React.FC = () => {
   const displayName = user?.fullName || (isTeacher ? 'Giảng viên' : 'Quản trị viên');
   const displayEmail = user?.email || '';
   const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'A';
-
-  /**
-   * Xử lý đăng xuất chuẩn UC03 cho tài khoản ADMIN và TEACHER:
-   * Hiển thị hộp thoại xác nhận, sau đó gọi API /api/auth/logout tăng tokenVersion + xóa HTTP-Only Cookie
-   * và điều hướng replace về /login.
-   */
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    // Yêu cầu xác nhận trước khi đăng xuất khỏi phiên làm việc quản trị
-    const isConfirmed = await confirm({
-      title: 'Xác nhận đăng xuất',
-      message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?',
-      confirmText: 'Đăng xuất',
-      cancelText: 'Hủy',
-    });
-    if (!isConfirmed) return;
-
-    setIsLoggingOut(true);
-    try {
-      await logout();
-    } finally {
-      setIsLoggingOut(false);
-      navigate('/login', { replace: true });
-    }
-  };
 
   return (
     <div className="admin-layout-container">

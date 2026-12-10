@@ -2,11 +2,12 @@
  * @file Cấu trúc Types cho Quản lý Module & Lesson (Use Case A05).
  */
 
+import type { LessonType, SectionType } from '@/shared/types/commonTypes';
+
 export type ModuleType = 'THEORY' | 'PRACTICE' | 'EXAM';
-export type LessonType = 'VIDEO' | 'PRACTICE';
 export type StatusType = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
-export type SectionType = 'LISTENING' | 'READING';
 export type QuestionStructureFilter = 'ALL' | 'STANDALONE' | 'GROUP';
+export type { LessonType, SectionType };
 
 export interface PracticeQuestionResponse {
   id?: number;
@@ -62,13 +63,20 @@ export interface QuestionBankFilterParams {
   structureType?: QuestionStructureFilter;
 }
 
+export interface QuestionDetailAbilityDto {
+  id?: number;
+  name?: string;
+  abilityId?: number;
+  abilityName?: string;
+}
+
 export interface QuestionDetailSubItem {
   id: number;
   name: string;
   orderNo: number | null;
-  text: string;
+  text?: string | null;
   difficulty: number | null;
-  abilities?: Array<{ id: number; name: string }>;
+  abilities?: QuestionDetailAbilityDto[];
 }
 
 export interface QuestionDetailDto {
@@ -81,7 +89,8 @@ export interface QuestionDetailDto {
   difficulty: number | null;
   text?: string | null;
   isGroup?: boolean;
-  abilities?: Array<{ id: number; name: string }>;
+  abilities?: QuestionDetailAbilityDto[];
+  items?: QuestionDetailSubItem[];
   subQuestions?: QuestionDetailSubItem[];
 }
 

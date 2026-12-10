@@ -1,4 +1,5 @@
 import type { ELearnerType } from '@/features/profile/types/profileTypes';
+import type { UserRole } from '@/shared/types/commonTypes';
 
 // ─── Request types (khớp với BE DTO) ─────────────────────────────────────────
 
@@ -32,6 +33,9 @@ export interface RegisterRequest {
     otp: string;
 }
 
+/** Dữ liệu đăng ký tạm thời (chưa có OTP) được truyền giữa RegisterPage và OtpVerifyPage. */
+export type PendingRegister = Omit<RegisterRequest, 'otp'>;
+
 /**
  * Request đăng nhập tài khoản.
  */
@@ -58,10 +62,7 @@ export interface ResetPasswordRequest {
 
 // ─── Response types (khớp với AuthResponse.java) ─────────────────────────────
 
-/**
- * Phân quyền tài khoản trong hệ thống LEBY (khớp với ERole bên Backend).
- */
-export type UserRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
+export type { UserRole };
 
 /**
  * Thông tin học viên / người dùng đã xác thực thành công.

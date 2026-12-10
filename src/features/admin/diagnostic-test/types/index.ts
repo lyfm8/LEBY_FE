@@ -2,10 +2,11 @@
  * Các kiểu dữ liệu cốt lõi cho module Quản lý Đề thi (Diagnostic Test & Mock Test).
  */
 
+import type { ExamTag } from '@/shared/types/commonTypes';
+
 export type ExamType = 'DIAGNOSTIC' | 'FULL_MOCK_TEST';
 export type ExamStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVE';
-// Nhãn phân loại riêng cho bộ đề thi thử ETS: luyện tập hay thi đầu ra mở khóa cuối lộ trình
-export type ExamTag = 'PRACTICE' | 'OUTPUT';
+export type { ExamTag };
 
 /**
  * Dữ liệu từng dòng trong bảng Danh sách đề thi.

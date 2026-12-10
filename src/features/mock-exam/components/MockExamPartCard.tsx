@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, TrendingDown, TrendingUp } from 'lucide-react';
+import { getAbilityStatusMeta } from '@/shared/utils/abilityStatusUtils';
 import type { MockExamPartComparison } from '../types/mockExamTypes';
 
 // Props đầu vào cho thẻ phân tích chi tiết từng Part trong Báo cáo thi thử (UC18)
@@ -10,24 +11,6 @@ interface MockExamPartCardProps {
     isOutputExam: boolean;
     // Thẻ hiện có đang được chọn nổi bật từ Radar không
     isHighlighted?: boolean;
-}
-
-// Chuyển mã trạng thái năng lực sang nhãn tiếng Việt dễ đọc
-function getAbilityStatusLabel(status: string): { label: string; className: string } {
-    // Kiểm tra mức độ STABLE (Vững)
-    if (status === 'STABLE') {
-        return { label: 'Vững', className: 'is-stable' };
-    }
-    // Kiểm tra mức độ DEVELOPING (Đang phát triển)
-    if (status === 'DEVELOPING') {
-        return { label: 'Cần củng cố', className: 'is-developing' };
-    }
-    // Kiểm tra mức độ WEAK (Còn yếu)
-    if (status === 'WEAK') {
-        return { label: 'Còn yếu', className: 'is-weak' };
-    }
-    // Trường hợp ít câu hỏi chưa đủ kết luận chắc chắn
-    return { label: 'Chưa đủ dữ liệu', className: 'is-uncertain' };
 }
 
 // Thẻ hiển thị kết quả từng Part kèm đối sánh Trước/Sau và kỹ năng con Ability mở rộng được
@@ -111,7 +94,7 @@ export function MockExamPartCard({
                     {isExpanded && (
                         <ul className="mock-ability-list">
                             {part.abilities.map((ability) => {
-                                const badge = getAbilityStatusLabel(ability.status);
+                                const badge = getAbilityStatusMeta(ability.status);
                                 return (
                                     <li key={ability.abilityId} className="mock-ability-item">
                                         <div className="mock-ability-item__info">

@@ -71,8 +71,8 @@ export function DiagnosticBlockedView({
                     </div>
                 )}
 
-                {/* Các nút hành động tương ứng với từng trạng thái */}
-                <div className="diag-state-card__actions">
+                {/* Các nút hành động xếp thành 1 hàng dọc gọn gàng */}
+                <div className="diag-state-card__actions is-vertical">
                     {blockState.type === 'ALREADY_COMPLETED' && (
                         <>
                             {/* Nút xem lại báo cáo chẩn đoán gần nhất */}

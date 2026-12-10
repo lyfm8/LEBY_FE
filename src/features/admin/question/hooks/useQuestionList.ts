@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useToast } from '@/core/ui';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { adminQuestionService } from '../services/adminQuestionService';
 import { usePartAbilityOptions } from './usePartAbilityOptions';
 import type { QuestionFilterParams, QuestionListItem } from '../types';
@@ -8,6 +10,7 @@ import type { QuestionFilterParams, QuestionListItem } from '../types';
  * Xử lý: nạp câu hỏi, bộ lọc đa tiêu chí, phân trang và hộp thoại xác nhận xóa.
  */
 export function useQuestionList() {
+  const toast = useToast();
   const [filters, setFilters] = useState<QuestionFilterParams>({
     page: 0,
     size: 10,
@@ -18,7 +21,6 @@ export function useQuestionList() {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Dialog xác nhận xóa
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string; isGroup: boolean } | null>(null);
@@ -32,7 +34,6 @@ export function useQuestionList() {
    */
   const fetchQuestions = useCallback(async () => {
     setIsLoading(true);
-    setErrorMessage(null);
     try {
       const res = await adminQuestionService.getQuestions(filters);
       if (res.success && res.data) {
@@ -43,15 +44,11 @@ export function useQuestionList() {
         }
       }
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Lỗi khi tải danh sách câu hỏi';
-      setErrorMessage(message);
+      toast.error(extractApiErrorMessage(err, 'Lỗi khi tải danh sách câu hỏi'));
     } finally {
       setIsLoading(false);
     }
-  }, [filters]);
+  }, [filters, toast]);
 
   useEffect(() => {
     fetchQuestions();
@@ -77,22 +74,20 @@ export function useQuestionList() {
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
     setIsDeleting(true);
-    setErrorMessage(null);
     try {
       await adminQuestionService.delete(deleteTarget.id);
+      toast.success(
+        deleteTarget.isGroup ? 'Đã xóa chùm câu hỏi thành công!' : 'Đã xóa câu hỏi thành công!'
+      );
       setDeleteTarget(null);
       await fetchQuestions();
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Không thể xóa câu hỏi này';
-      setErrorMessage(message);
+      toast.error(extractApiErrorMessage(err, 'Không thể xóa câu hỏi này'));
       setDeleteTarget(null);
     } finally {
       setIsDeleting(false);
     }
-  }, [deleteTarget, fetchQuestions]);
+  }, [deleteTarget, fetchQuestions, toast]);
 
   return {
     filters,
@@ -100,8 +95,6 @@ export function useQuestionList() {
     totalPages,
     totalItems,
     isLoading,
-    errorMessage,
-    setErrorMessage,
     deleteTarget,
     setDeleteTarget,
     isDeleting,

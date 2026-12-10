@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
 import { mediaService } from '../services/mediaService';
 import type { SavedMedia } from '../types';
 
@@ -40,11 +41,7 @@ export function useMediaHistory(enabled: boolean, pageSize: number = DEFAULT_PAG
                 }
             }
         } catch (err: unknown) {
-            const message =
-                (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-                (err as { message?: string })?.message ||
-                'Không thể tải lịch sử tệp media';
-            setErrorMessage(message);
+            setErrorMessage(extractApiErrorMessage(err, 'Không thể tải lịch sử tệp media'));
         } finally {
             setIsLoading(false);
         }
