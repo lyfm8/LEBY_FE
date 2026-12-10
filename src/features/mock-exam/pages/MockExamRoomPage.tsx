@@ -35,6 +35,7 @@ export default function MockExamRoomPage() {
         activeOrderNos,
         answeredCount,
         isListeningCompleted,
+        isListeningTransitionLocked,
         isCurrentAudioLocked,
         hasInteractedAudio,
         isPaletteCollapsed,
@@ -256,10 +257,10 @@ export default function MockExamRoomPage() {
                                 type="button"
                                 className="diag-action-btn is-outline"
                                 onClick={handleNextStep}
-                                disabled={!isListeningCompleted || isLastStep || isInteractionLocked}
+                                disabled={isListeningTransitionLocked || isLastStep || isInteractionLocked}
                                 title={
-                                    !isListeningCompleted
-                                        ? 'Vui lòng nghe hết bản ghi âm để tự động chuyển câu'
+                                    isListeningTransitionLocked
+                                        ? 'Vui lòng nghe hết bản ghi âm để chuyển câu tiếp theo'
                                         : 'Chuyển sang câu tiếp theo'
                                 }
                             >
@@ -272,10 +273,10 @@ export default function MockExamRoomPage() {
                             <button
                                 type="button"
                                 className="diag-action-btn is-submit"
-                                onClick={openSubmitModal}
-                                disabled={isSubmitting || isAutoSubmitting || isTimedOut || isExitModalOpen || isSavingDraftOnExit}
+                                onClick={isTimedOut ? () => void submitExam(true) : openSubmitModal}
+                                disabled={isSubmitting || isAutoSubmitting || isExitModalOpen || isSavingDraftOnExit}
                             >
-                                Nộp bài thi
+                                {isTimedOut ? 'Thử nộp bài lại' : 'Nộp bài thi'}
                             </button>
                         </div>
                     </footer>

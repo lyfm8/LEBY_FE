@@ -20,7 +20,7 @@ export const PartFormModal: React.FC<PartFormModalProps> = ({
   part,
   isLoading
 }) => {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<PartFormValues>({
+  const { register, handleSubmit, reset, formState: { errors, isDirty } } = useForm<PartFormValues>({
     resolver: zodResolver(partFormSchema),
     defaultValues: {
       name: '',
@@ -101,7 +101,7 @@ export const PartFormModal: React.FC<PartFormModalProps> = ({
             <button type="button" onClick={onClose} className="btn-secondary" disabled={isLoading}>
               Hủy
             </button>
-            <button type="submit" className="btn-primary" disabled={isLoading}>
+            <button type="submit" className="btn-primary" disabled={isLoading || !isDirty}>
               {isLoading ? 'Đang lưu...' : (part ? 'Cập nhật' : 'Thêm mới')}
             </button>
           </div>

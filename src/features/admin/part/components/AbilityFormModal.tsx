@@ -22,7 +22,7 @@ export const AbilityFormModal: React.FC<AbilityFormModalProps> = ({
   isLoading,
   partName
 }) => {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<AbilityFormValues>({
+  const { register, handleSubmit, reset, formState: { errors, isDirty } } = useForm<AbilityFormValues>({
     resolver: zodResolver(abilityFormSchema),
     defaultValues: {
       name: '',
@@ -88,7 +88,7 @@ export const AbilityFormModal: React.FC<AbilityFormModalProps> = ({
             <button type="button" onClick={onClose} className="btn-secondary" disabled={isLoading}>
               Hủy
             </button>
-            <button type="submit" className="btn-primary" disabled={isLoading}>
+            <button type="submit" className="btn-primary" disabled={isLoading || !isDirty}>
               {isLoading ? 'Đang lưu...' : (ability ? 'Cập nhật' : 'Thêm mới')}
             </button>
           </div>

@@ -23,10 +23,13 @@ interface LessonEditorViewProps {
   modulePartId?: number | null;
   moduleAbilityIds?: number[];
   existingLesson?: LessonResponse | null;
+  isLoadingLesson?: boolean;
+  lessonLoadError?: string | null;
   parts: PartResponse[];
   abilities: AbilityResponse[];
   onSaveLesson: (data: CreateLessonRequest, isEdit: boolean, id?: number) => Promise<void>;
   onSavePracticeQuestions: (lessonId: number, items: PracticeQuestionItemDto[]) => Promise<void>;
+  onDirtyChange?: (isDirty: boolean) => void;
   onCancel: () => void;
   onDeleteLesson?: (id: number) => void;
   isSubmitting: boolean;
@@ -41,15 +44,19 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
   modulePartId,
   moduleAbilityIds = [],
   existingLesson,
+  isLoadingLesson = false,
+  lessonLoadError = null,
   parts,
   abilities,
   onSaveLesson,
   onSavePracticeQuestions,
+  onDirtyChange,
   onCancel,
   onDeleteLesson,
   isSubmitting,
 }) => {
-  const isEdit = !!lessonId && !!existingLesson;
+  const isEdit = Boolean(lessonId);
+  const isLessonReady = !lessonId || (!isLoadingLesson && !lessonLoadError && existingLesson?.id === lessonId);
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabType>(() =>
     lessonId && searchParams.get('tab') === 'QUESTIONS' ? 'QUESTIONS' : 'CONTENT'
@@ -79,8 +86,9 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
       { replace: true }
     );
   };
-  // Cờ trạng thái đang lưu bộ câu hỏi luyện tập
+  // Cờ trạng thái đang lưu bộ câu hỏi luyện tập và đang tải video lên
   const [isSavingQuestions, setIsSavingQuestions] = useState<boolean>(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState<boolean>(false);
   const toast = useToast();
 
   const form = useForm<LessonFormValues>({
@@ -109,9 +117,13 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
     formState: { isDirty: isLessonFormDirty },
   } = form;
 
-  // Nạp dữ liệu khi edit hoặc reset khi tạo mới
   useEffect(() => {
-    if (isEdit && existingLesson) {
+    onDirtyChange?.(isLessonFormDirty);
+  }, [isLessonFormDirty, onDirtyChange]);
+
+  // Nạp dữ liệu khi edit (chỉ khi đúng lessonId) hoặc reset khi tạo mới
+  useEffect(() => {
+    if (isEdit && existingLesson && existingLesson.id === lessonId) {
       reset({
         title: existingLesson.title,
         orderNo: existingLesson.orderNo,
@@ -143,6 +155,14 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
   }, [isEdit, existingLesson, reset]);
 
   const handleFormSubmit = async (values: LessonFormValues) => {
+    if (!isLessonReady) {
+      toast.error('Dữ liệu bài học chưa sẵn sàng, vui lòng chờ tải xong.');
+      return;
+    }
+    if (isUploadingVideo || values.videoUrl?.startsWith('blob:')) {
+      toast.warning('Video đang được tải lên máy chủ, vui lòng chờ hoàn tất trước khi lưu.');
+      return;
+    }
     const payload: CreateLessonRequest = {
       title: values.title.trim(),
       orderNo: values.orderNo,
@@ -234,7 +254,7 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
             </button>
           </div>
 
-          {isEdit && onDeleteLesson && (
+          {lessonId !== undefined && onDeleteLesson && (
             <button
               type="button"
               className="btn-danger-outline"
@@ -255,10 +275,10 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
             type="button"
             className="btn-primary"
             onClick={handleSubmit(handleFormSubmit)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploadingVideo || !isLessonReady || !isLessonFormDirty}
           >
             <Save size={15} />
-            <span>{isSubmitting ? 'Đang lưu...' : 'Lưu bài học'}</span>
+            <span>{isSubmitting ? 'Đang lưu...' : isUploadingVideo ? 'Đang tải video...' : 'Lưu bài học'}</span>
           </button>
         </div>
       </div>
@@ -289,24 +309,44 @@ export const LessonEditorView: React.FC<LessonEditorViewProps> = ({
 
       {/* 3. Tab Contents */}
       <div className="editor-pane-body">
-        {activeTab === 'CONTENT' && (
-          <LessonContentTab form={form} abilities={scopedAbilities} />
-        )}
+        {lessonId && isLoadingLesson ? (
+          <div className="tab-content-wrapper">
+            <div className="tab-card" style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+              Đang tải dữ liệu chi tiết bài học...
+            </div>
+          </div>
+        ) : lessonId && lessonLoadError ? (
+          <div className="tab-content-wrapper">
+            <div className="tab-card" style={{ textAlign: 'center', padding: '40px', color: '#dc2626' }}>
+              {lessonLoadError}
+            </div>
+          </div>
+        ) : (
+          <>
+            {activeTab === 'CONTENT' && (
+              <LessonContentTab
+                form={form}
+                abilities={scopedAbilities}
+                onUploadingChange={setIsUploadingVideo}
+              />
+            )}
 
-        {activeTab === 'QUESTIONS' && (
-          <LessonReviewQuestionsTab
-            lessonId={lessonId}
-            moduleId={moduleId}
-            partId={resolvedPartId}
-            partName={existingLesson?.partName ?? resolvedPart?.name ?? null}
-            defaultAbilityId={watch('abilityId') ?? null}
-            parts={parts}
-            abilities={abilities}
-            initialQuestions={practiceQuestionsList}
-            onSavePracticeQuestions={handleSavePracticeQuestionsLocal}
-            isSaving={isSavingQuestions}
-            isLessonFormDirty={isLessonFormDirty}
-          />
+            {activeTab === 'QUESTIONS' && (
+              <LessonReviewQuestionsTab
+                lessonId={lessonId}
+                moduleId={moduleId}
+                partId={resolvedPartId}
+                partName={existingLesson?.partName ?? resolvedPart?.name ?? null}
+                defaultAbilityId={watch('abilityId') ?? null}
+                parts={parts}
+                abilities={abilities}
+                initialQuestions={practiceQuestionsList}
+                onSavePracticeQuestions={handleSavePracticeQuestionsLocal}
+                isSaving={isSavingQuestions}
+                isLessonFormDirty={isLessonFormDirty}
+              />
+            )}
+          </>
         )}
       </div>
     </div>

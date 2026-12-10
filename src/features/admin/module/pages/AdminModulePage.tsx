@@ -24,6 +24,9 @@ export const AdminModulePage: React.FC = () => {
     isSubmitting,
     activeView,
     currentLessonDetail,
+    isLoadingLesson,
+    lessonLoadError,
+    setIsFormDirty,
     fetchModules,
     navigateView,
     handleSaveModule,
@@ -177,10 +180,13 @@ export const AdminModulePage: React.FC = () => {
               modulePartId={activeModule?.partId ?? null}
               moduleAbilityIds={activeModule?.abilityIds ?? []}
               existingLesson={activeView.type === 'LESSON_EDIT' ? currentLessonDetail : null}
+              isLoadingLesson={activeView.type === 'LESSON_EDIT' ? isLoadingLesson : false}
+              lessonLoadError={activeView.type === 'LESSON_EDIT' ? lessonLoadError : null}
               parts={parts}
               abilities={abilities}
               onSaveLesson={handleSaveLesson}
               onSavePracticeQuestions={handleSavePracticeQuestions}
+              onDirtyChange={setIsFormDirty}
               onCancel={() =>
                 navigateView({ type: 'MODULE_EDIT', moduleId: activeView.moduleId })
               }

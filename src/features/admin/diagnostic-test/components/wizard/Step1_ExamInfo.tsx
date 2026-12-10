@@ -13,6 +13,8 @@ interface Step1Props {
   totalQuestions: number;
   minDiagnosticQuestions?: number;
   showSaveDraft?: boolean;
+  isDirty?: boolean;
+  isSaving?: boolean;
   onTypeChange: (type: ExamType) => void;
   // Callback cập nhật nhãn phân loại PRACTICE/OUTPUT khi admin chọn FULL_MOCK_TEST
   onExamTagChange: (tag: ExamTag) => void;
@@ -37,6 +39,8 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
   totalQuestions,
   minDiagnosticQuestions = DEFAULT_EXAM_CONFIGS.DIAGNOSTIC.totalQuestions,
   showSaveDraft = true,
+  isDirty = false,
+  isSaving = false,
   onTypeChange,
   onExamTagChange,
   onTitleChange,
@@ -272,7 +276,12 @@ export const Step1_ExamInfo: React.FC<Step1Props> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {showSaveDraft && (
-            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+            <button
+              type="button"
+              className="btn-outline-gray"
+              onClick={onSaveDraft}
+              disabled={isSaving || !isDirty}
+            >
               Lưu bản nháp
             </button>
           )}

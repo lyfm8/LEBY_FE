@@ -68,7 +68,7 @@ export interface ChangePasswordRequest {
 
 export type ELearningPathStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 
-export type ELearningPathItemStatus = 'LOCKED' | 'IN_PROGRESS' | 'COMPLETED';
+export type ELearningPathItemStatus = 'LOCKED' | 'UNLOCKED' | 'IN_PROGRESS' | 'COMPLETED';
 
 export interface LearningPathHistoryItem {
     moduleId: number | null;

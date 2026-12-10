@@ -1,15 +1,37 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, GripVertical, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { useToast } from '@/core/ui';
 import { adminQuestionService } from '@/features/admin/question/services/adminQuestionService';
-import type { QuestionListItem } from '@/features/admin/question/types';
+import type { QuestionDetail, QuestionListItem } from '@/features/admin/question/types';
 import type { ExamQuestionItem } from '../../types';
 
 interface ManualPickerSectionProps {
   selectedQuestions: ExamQuestionItem[];
   targetTotal: number;
   onAddQuestion: (question: ExamQuestionItem) => void;
+  onAddQuestions?: (questions: ExamQuestionItem[]) => void;
   onRemoveQuestion: (questionId: number) => void;
+  onRemoveQuestions?: (questionIds: number[]) => void;
   onReorderQuestions?: (newQuestions: ExamQuestionItem[]) => void;
+}
+
+function mapGroupDetailToExamItems(detail: QuestionDetail, startOrder: number): ExamQuestionItem[] {
+  const partNo = detail.partId || 1;
+  return (detail.items || [])
+    .filter((it): it is typeof it & { id: number } => typeof it.id === 'number' && it.id > 0)
+    .map((it, idx) => ({
+      questionId: it.id,
+      orderNo: startOrder + idx,
+      points: 5,
+      questionCode: formatQuestionCode(partNo, it.id),
+      questionName: it.name || `${detail.name} - Câu ${idx + 1}`,
+      partId: detail.partId,
+      partNumber: partNo,
+      partName: detail.partName || `Part ${partNo}`,
+      section: detail.section || 'LISTENING',
+      difficulty: it.difficulty ?? detail.difficulty,
+      abilityNames: [],
+    }));
 }
 
 function formatQuestionCode(partId: number | undefined, questionId: number): string {
@@ -25,12 +47,17 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
   selectedQuestions,
   targetTotal,
   onAddQuestion,
+  onAddQuestions,
   onRemoveQuestion,
+  onRemoveQuestions,
 }) => {
+  const toast = useToast();
   // State ngân hàng câu hỏi
   const [bankQuestions, setBankQuestions] = useState<QuestionListItem[]>([]);
   const [totalBankItems, setTotalBankItems] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [groupChildrenCache, setGroupChildrenCache] = useState<Record<number, ExamQuestionItem[]>>({});
+  const [loadingGroupId, setLoadingGroupId] = useState<number | null>(null);
 
   // Bộ lọc ngân hàng
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -67,25 +94,70 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
 
   const selectedIds = new Set(selectedQuestions.map((q) => q.questionId));
 
-  const handleToggleQuestion = (q: QuestionListItem) => {
-    if (selectedIds.has(q.id)) {
-      onRemoveQuestion(q.id);
+  const handleToggleQuestion = async (q: QuestionListItem) => {
+    if (!q.isGroup) {
+      if (selectedIds.has(q.id)) {
+        onRemoveQuestion(q.id);
+      } else {
+        const partNo = q.partId || 1;
+        const newItem: ExamQuestionItem = {
+          questionId: q.id,
+          orderNo: selectedQuestions.length + 1,
+          points: 5,
+          questionCode: formatQuestionCode(partNo, q.id),
+          questionName: q.name,
+          partId: q.partId,
+          partNumber: partNo,
+          partName: q.partName || `Part ${partNo}`,
+          section: q.section || 'LISTENING',
+          difficulty: q.difficulty,
+          abilityNames: q.abilityNames || [],
+        };
+        onAddQuestion(newItem);
+      }
+      return;
+    }
+
+    if (loadingGroupId === q.id) return;
+
+    let childItems = groupChildrenCache[q.id];
+    if (!childItems) {
+      setLoadingGroupId(q.id);
+      try {
+        const res = await adminQuestionService.getById(q.id);
+        if (!res.data) {
+          toast.error('Không tải được danh sách câu hỏi con của chùm.');
+          return;
+        }
+        childItems = mapGroupDetailToExamItems(res.data, selectedQuestions.length + 1);
+        if (childItems.length === 0) {
+          toast.warning('Chùm câu hỏi này chưa có câu hỏi con hợp lệ.');
+          return;
+        }
+        setGroupChildrenCache((prev) => ({ ...prev, [q.id]: childItems! }));
+      } catch {
+        toast.error('Không thể tải chi tiết chùm câu hỏi.');
+        return;
+      } finally {
+        setLoadingGroupId(null);
+      }
+    }
+
+    const childIds = childItems.map((it) => it.questionId);
+    const allSelected = childIds.every((id) => selectedIds.has(id));
+    if (allSelected) {
+      if (onRemoveQuestions) {
+        onRemoveQuestions(childIds);
+      } else {
+        childIds.forEach((id) => onRemoveQuestion(id));
+      }
     } else {
-      const partNo = q.partId || 1;
-      const newItem: ExamQuestionItem = {
-        questionId: q.id,
-        orderNo: selectedQuestions.length + 1,
-        points: 5,
-        questionCode: formatQuestionCode(partNo, q.id),
-        questionName: q.name,
-        partId: q.partId,
-        partNumber: partNo,
-        partName: q.partName || `Part ${partNo}`,
-        section: q.section || 'LISTENING',
-        difficulty: q.difficulty,
-        abilityNames: q.abilityNames || [],
-      };
-      onAddQuestion(newItem);
+      const missing = childItems.filter((it) => !selectedIds.has(it.questionId));
+      if (onAddQuestions) {
+        onAddQuestions(missing);
+      } else {
+        missing.forEach((item) => onAddQuestion(item));
+      }
     }
   };
 
@@ -202,14 +274,17 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
             </div>
           ) : (
             bankQuestions.map((q) => {
-              const isChecked = selectedIds.has(q.id);
+              const cachedChildren = q.isGroup ? groupChildrenCache[q.id] : undefined;
+              const isChecked = q.isGroup
+                ? Boolean(cachedChildren && cachedChildren.length > 0 && cachedChildren.every((c) => selectedIds.has(c.questionId)))
+                : selectedIds.has(q.id);
               const partNo = q.partId || 1;
               const code = formatQuestionCode(partNo, q.id);
 
               return (
                 <div
                   key={q.id}
-                  onClick={() => handleToggleQuestion(q)}
+                  onClick={() => void handleToggleQuestion(q)}
                   className={`manual-bank-card ${isChecked ? 'is-selected' : ''}`}
                 >
                   <input
@@ -221,7 +296,7 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
 
                   <div className="manual-bank-card__body">
                     <div style={{ fontSize: '12px', fontWeight: 700, color: '#F45B0B', marginBottom: '2px' }}>
-                      {code}
+                      {code} {loadingGroupId === q.id ? '· Đang nạp câu con...' : ''}
                     </div>
                     <div className="manual-bank-card__name">
                       {q.name}
@@ -230,6 +305,11 @@ export const ManualPickerSection: React.FC<ManualPickerSectionProps> = ({
                       <span style={{ fontSize: '11px', padding: '1px 6px', backgroundColor: '#F1F5F9', borderRadius: '4px', color: '#475569' }}>
                         {q.partName || `Part ${partNo}`}
                       </span>
+                      {q.isGroup && (
+                        <span style={{ fontSize: '11px', padding: '1px 6px', backgroundColor: '#FFF7ED', borderRadius: '4px', color: '#EA580C', fontWeight: 600 }}>
+                          Chùm {q.itemCount} câu
+                        </span>
+                      )}
                       {q.abilityNames && q.abilityNames.slice(0, 2).map((abName, i) => (
                         <span key={i} style={{ fontSize: '11px', padding: '1px 6px', backgroundColor: '#EFF6FF', borderRadius: '4px', color: '#2563EB', overflowWrap: 'anywhere' }}>
                           {abName}

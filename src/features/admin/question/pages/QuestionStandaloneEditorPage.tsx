@@ -22,6 +22,7 @@ export const QuestionStandaloneEditorPage: React.FC = () => {
 
   const {
     isEditMode,
+    isDirty,
     name,
     setName,
     partId,
@@ -314,7 +315,7 @@ export const QuestionStandaloneEditorPage: React.FC = () => {
         <button
           type="submit"
           className="btn-primary"
-          disabled={isSaving}
+          disabled={isSaving || !isDirty}
         >
           {isSaving ? (
             <>

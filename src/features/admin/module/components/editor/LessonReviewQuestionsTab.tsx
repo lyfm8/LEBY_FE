@@ -76,8 +76,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
 
   // State lưu danh sách câu hỏi luyện tập đang biên soạn cục bộ trên Tab 3
   const [questions, setQuestions] = useState<PracticeQuestionResponse[]>(initialQuestions);
-  // Cờ đánh dấu danh sách có thay đổi chưa được bấm Lưu lên Backend
-  const [isDirty, setIsDirty] = useState<boolean>(false);
   // Cờ mở/đóng Modal chọn câu hỏi từ Ngân hàng câu hỏi
   const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
   // Cờ mở/đóng Modal chọn loại câu hỏi (Đơn / Chùm) trước khi sang Ngân hàng câu hỏi
@@ -85,11 +83,22 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
 
   // Đồng bộ lại state cục bộ mỗi khi bài học được tải mới hoặc vừa lưu xong từ Backend
   useEffect(() => {
-    // Nạp danh sách câu hỏi từ props initialQuestions
     setQuestions(initialQuestions);
-    // Reset cờ dirty vì dữ liệu đã khớp với Backend
-    setIsDirty(false);
   }, [initialQuestions, lessonId]);
+
+  // Đối chiếu với danh sách gốc từ Backend để nút Lưu tự mờ lại nếu người dùng hoàn tác về đúng ban đầu
+  const isDirty = useMemo(() => {
+    if (questions.length !== initialQuestions.length) return true;
+    return questions.some((q, idx) => {
+      const orig = initialQuestions[idx];
+      return (
+        !orig ||
+        q.questionId !== orig.questionId ||
+        q.orderNo !== orig.orderNo ||
+        q.points !== orig.points
+      );
+    });
+  }, [questions, initialQuestions]);
 
   // Tập ID các câu hỏi hiện đang có trong danh sách (dùng để chống chọn trùng trong Modal)
   const existingQuestionIds = useMemo(() => {
@@ -166,8 +175,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
       // Đánh lại số thứ tự orderNo liên tục từ 1..N
       return merged.map((item, idx) => ({ ...item, orderNo: idx + 1 }));
     });
-    // Đánh dấu danh sách đã thay đổi cần bấm Lưu
-    setIsDirty(true);
   };
 
   /**
@@ -188,8 +195,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
       // Cập nhật lại số thứ tự orderNo chuẩn 1..N
       return next.map((item, idx) => ({ ...item, orderNo: idx + 1 }));
     });
-    // Đánh dấu danh sách có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
   /**
@@ -206,8 +211,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
         item.questionId === questionId ? { ...item, points: safePoints } : item
       )
     );
-    // Đánh dấu danh sách có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
   /**
@@ -219,8 +222,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
         .filter((item) => item.questionId !== questionId)
         .map((item, idx) => ({ ...item, orderNo: idx + 1 }))
     );
-    // Đánh dấu danh sách có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
   /**
@@ -235,8 +236,6 @@ export const LessonReviewQuestionsTab: React.FC<LessonReviewQuestionsTabProps> =
     }));
     // Gửi yêu cầu lưu lên component cha (LessonEditorView -> useModuleLessonEditor)
     await onSavePracticeQuestions(payload);
-    // Tắt cờ dirty sau khi lưu thành công
-    setIsDirty(false);
   };
 
   return (

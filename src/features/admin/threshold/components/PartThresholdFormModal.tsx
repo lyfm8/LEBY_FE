@@ -36,7 +36,7 @@ export const PartThresholdFormModal: React.FC<PartThresholdFormModalProps> = ({
     handleSubmit,
     reset,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<PartThresholdFormValues>({
     resolver: zodResolver(partThresholdSchema),
     defaultValues: {
@@ -320,7 +320,7 @@ export const PartThresholdFormModal: React.FC<PartThresholdFormModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !isDirty}
               className="btn-primary"
             >
               {isLoading ? 'Đang lưu...' : data ? 'Cập nhật' : 'Tạo mới'}

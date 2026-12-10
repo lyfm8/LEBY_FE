@@ -59,8 +59,27 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
     questions?: string;
   }>({});
 
-  // Cờ đánh dấu người dùng đã chỉnh sửa form nhưng chưa bấm Lưu
-  const [isDirty, setIsDirty] = useState<boolean>(false);
+  // Đối chiếu trực tiếp với config gốc từ server để nút Lưu tự mờ lại nếu hoàn tác về ban đầu
+  const isDirty = useMemo(() => {
+    if (!config) return false;
+    const origDuration = config.durationMinutes ?? 25;
+    const origQuestionCount = config.questionCount ?? 25;
+    const origShuffle = config.shuffleQuestions ?? true;
+    const origMode = config.selectionMode ?? 'MANUAL';
+    const origQuestions = config.questions ?? [];
+
+    if (
+      durationMinutes !== origDuration ||
+      questionCount !== origQuestionCount ||
+      shuffleQuestions !== origShuffle ||
+      selectionMode !== origMode ||
+      questions.length !== origQuestions.length
+    ) {
+      return true;
+    }
+    return questions.some((q, idx) => q.questionId !== origQuestions[idx]?.questionId);
+  }, [config, durationMinutes, questionCount, shuffleQuestions, selectionMode, questions]);
+
   // Cờ đang gửi yêu cầu lưu cấu hình lên Backend
   const [isSaving, setIsSaving] = useState<boolean>(false);
   // Cờ đang gọi API tự động bốc câu hỏi ngẫu nhiên
@@ -84,9 +103,8 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
     setSelectionMode(detail.selectionMode ?? 'MANUAL');
     // Nạp danh sách câu hỏi hiện tại trong đề
     setQuestions(detail.questions ?? []);
-    // Xóa các lỗi validation cũ và đánh dấu form sạch
+    // Xóa các lỗi validation cũ
     setFieldErrors({});
-    setIsDirty(false);
   }, []);
 
   /**
@@ -139,46 +157,22 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
    * Cập nhật thời gian làm bài và đánh dấu form đã thay đổi.
    */
   const handleDurationChange = (value: number) => {
-    // Lưu giá trị thời gian mới
     setDurationMinutes(value);
-    // Xóa lỗi cũ của trường thời gian nếu người dùng đang sửa lại
     setFieldErrors((prev) => ({ ...prev, durationMinutes: undefined }));
-    // Đánh dấu form có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
-  /**
-   * Cập nhật số lượng câu hỏi mục tiêu và đánh dấu form đã thay đổi.
-   */
   const handleQuestionCountChange = (value: number) => {
-    // Lưu giá trị số lượng câu hỏi mới
     setQuestionCount(value);
-    // Xóa lỗi cũ của trường số lượng câu hỏi
     setFieldErrors((prev) => ({ ...prev, questionCount: undefined }));
-    // Đánh dấu form có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
-  /**
-   * Bật/tắt chế độ tự động xáo trộn câu hỏi và đáp án mỗi lần thi.
-   */
   const handleShuffleChange = (checked: boolean) => {
-    // Cập nhật cờ xáo trộn
     setShuffleQuestions(checked);
-    // Đánh dấu form có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
-  /**
-   * Chuyển đổi giữa chế độ Chọn thủ công và Sinh ngẫu nhiên từ kho năng lực.
-   */
   const handleSelectionModeChange = (mode: ModuleTestSelectionMode) => {
-    // Cập nhật phương thức sinh đề
     setSelectionMode(mode);
-    // Xóa lỗi danh sách câu hỏi nếu chuyển sang chế độ ngẫu nhiên
     setFieldErrors((prev) => ({ ...prev, questions: undefined }));
-    // Đánh dấu form có thay đổi chưa lưu
-    setIsDirty(true);
   };
 
   /**
@@ -222,8 +216,6 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
     });
     // Xóa lỗi thiếu câu hỏi nếu trước đó đang báo lỗi
     setFieldErrors((prev) => ({ ...prev, questions: undefined }));
-    // Đánh dấu form đã thay đổi
-    setIsDirty(true);
   };
 
   /**
@@ -241,8 +233,6 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
       // Cập nhật lại số thứ tự orderNo liên tục
       return next.map((item, idx) => ({ ...item, orderNo: idx + 1 }));
     });
-    // Đánh dấu form đã thay đổi
-    setIsDirty(true);
   };
 
   /**
@@ -261,8 +251,6 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
       const remaining = prev.filter((item) => item.questionId !== questionId);
       return remaining.map((item, idx) => ({ ...item, orderNo: idx + 1 }));
     });
-    // Đánh dấu form đã thay đổi
-    setIsDirty(true);
   };
 
   /**
@@ -298,7 +286,6 @@ export const useModuleTestConfig = (moduleId: number, onSaved?: () => void) => {
       // Cập nhật lại danh sách câu hỏi và đánh thứ tự liên tục
       setQuestions(combined.map((item, idx) => ({ ...item, orderNo: idx + 1 })));
       setFieldErrors((prev) => ({ ...prev, questions: undefined }));
-      setIsDirty(true);
       toast.success(`Đã tự động chọn ${combined.length} câu hỏi đúng năng lực mô-đun.`);
     } catch (err) {
       // Hiển thị chính xác thông báo từ Backend khi kho câu hỏi không đủ số lượng

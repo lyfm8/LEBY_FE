@@ -13,6 +13,32 @@ import type {
   QuestionOption,
 } from '../types';
 
+function buildStandaloneSnapshot(params: {
+  name: string;
+  partId: number | undefined;
+  abilityIds: number[];
+  difficulty: number;
+  text: string;
+  options: QuestionOption[];
+  correctKey: string;
+  explanation: QuestionExplanation;
+  medias: QuestionMediaItem[];
+  descriptions: string;
+}): string {
+  return JSON.stringify({
+    name: params.name.trim(),
+    partId: params.partId ?? null,
+    abilityIds: [...params.abilityIds].sort((a, b) => a - b),
+    difficulty: params.difficulty,
+    text: params.text.trim(),
+    options: params.options.map((o) => ({ key: o.key, text: o.text })),
+    correctKey: params.correctKey.toUpperCase(),
+    explanation: params.explanation,
+    mediaIds: params.medias.map((m) => m.mediaId),
+    descriptions: params.descriptions.trim(),
+  });
+}
+
 /**
  * Custom hook quản lý toàn bộ Form State và nghiệp vụ biên soạn Câu hỏi đơn (Standalone Question).
  * Phục vụ QuestionStandaloneEditorPage (Part 1, Part 2, Part 5).
@@ -66,6 +92,31 @@ export function useStandaloneQuestionEditor(id?: string) {
   // UI State
   const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [initialSnapshot, setInitialSnapshot] = useState<string>(() =>
+    buildStandaloneSnapshot({
+      name: '',
+      partId: hasValidInitialPart ? initialPartIdParam : undefined,
+      abilityIds: hasValidInitialAbility ? [initialAbilityIdParam] : [],
+      difficulty: 3,
+      text: '',
+      options: [
+        { key: 'A', text: '' },
+        { key: 'B', text: '' },
+        { key: 'C', text: '' },
+        { key: 'D', text: '' },
+      ],
+      correctKey: 'A',
+      explanation: {
+        transcript: '',
+        translation: '',
+        clue: '',
+        analysis: '',
+        vocabulary: [],
+      },
+      medias: [],
+      descriptions: '',
+    })
+  );
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
@@ -82,10 +133,26 @@ export function useStandaloneQuestionEditor(id?: string) {
     }
     hasSyncedInitialPart2Ref.current = true;
     if (selectedPart.name.toLowerCase().includes('part 2')) {
-      setOptions((prev) => (prev.length > 3 ? prev.slice(0, 3) : prev));
-      setCorrectKey((prev) => (prev.toUpperCase() === 'D' ? 'A' : prev));
+      const trimmedOptions = options.length > 3 ? options.slice(0, 3) : options;
+      const nextCorrectKey = correctKey.toUpperCase() === 'D' ? 'A' : correctKey;
+      setOptions(trimmedOptions);
+      setCorrectKey(nextCorrectKey);
+      setInitialSnapshot(
+        buildStandaloneSnapshot({
+          name,
+          partId,
+          abilityIds,
+          difficulty,
+          text,
+          options: trimmedOptions,
+          correctKey: nextCorrectKey,
+          explanation,
+          medias,
+          descriptions,
+        })
+      );
     }
-  }, [hasValidInitialPart, selectedPart]);
+  }, [hasValidInitialPart, selectedPart, options, correctKey, name, partId, abilityIds, difficulty, text, explanation, medias, descriptions]);
 
   // Load data khi ở chế độ Edit
   useEffect(() => {
@@ -98,28 +165,55 @@ export function useStandaloneQuestionEditor(id?: string) {
       .then((res) => {
         if (isMounted && res.success && res.data) {
           const q = res.data;
-          setName(q.name || '');
-          setPartId(q.partId);
-          setDifficulty(q.difficulty || 3);
-          setText(q.text || '');
-          if (q.options && q.options.length > 0) {
-            setOptions(q.options);
-          }
-          if (q.correctKey) {
-            setCorrectKey(q.correctKey);
-          }
-          if (q.explanation) {
-            setExplanation(q.explanation);
-          }
-          if (q.medias) {
-            setMedias(q.medias);
-          }
-          if (q.descriptions) {
-            setDescriptions(q.descriptions);
-          }
-          if (q.abilities) {
-            setAbilityIds(q.abilities.map((a) => a.abilityId));
-          }
+          const loadedName = q.name || '';
+          const loadedPartId = q.partId;
+          const loadedDifficulty = q.difficulty || 3;
+          const loadedText = q.text || '';
+          const loadedOptions =
+            q.options && q.options.length > 0
+              ? q.options
+              : [
+                  { key: 'A', text: '' },
+                  { key: 'B', text: '' },
+                  { key: 'C', text: '' },
+                  { key: 'D', text: '' },
+                ];
+          const loadedCorrectKey = q.correctKey || 'A';
+          const loadedExplanation = q.explanation || {
+            transcript: '',
+            translation: '',
+            clue: '',
+            analysis: '',
+            vocabulary: [],
+          };
+          const loadedMedias = q.medias || [];
+          const loadedDescriptions = q.descriptions || '';
+          const loadedAbilityIds = q.abilities ? q.abilities.map((a) => a.abilityId) : [];
+
+          setName(loadedName);
+          setPartId(loadedPartId);
+          setDifficulty(loadedDifficulty);
+          setText(loadedText);
+          setOptions(loadedOptions);
+          setCorrectKey(loadedCorrectKey);
+          setExplanation(loadedExplanation);
+          setMedias(loadedMedias);
+          setDescriptions(loadedDescriptions);
+          setAbilityIds(loadedAbilityIds);
+          setInitialSnapshot(
+            buildStandaloneSnapshot({
+              name: loadedName,
+              partId: loadedPartId,
+              abilityIds: loadedAbilityIds,
+              difficulty: loadedDifficulty,
+              text: loadedText,
+              options: loadedOptions,
+              correctKey: loadedCorrectKey,
+              explanation: loadedExplanation,
+              medias: loadedMedias,
+              descriptions: loadedDescriptions,
+            })
+          );
         }
       })
       .catch((err: unknown) => {
@@ -261,8 +355,28 @@ export function useStandaloneQuestionEditor(id?: string) {
     [hasValidName, partId, abilityIds.length, hasValidOptions]
   );
 
+  const currentSnapshot = useMemo(
+    () =>
+      buildStandaloneSnapshot({
+        name,
+        partId,
+        abilityIds,
+        difficulty,
+        text,
+        options,
+        correctKey,
+        explanation,
+        medias,
+        descriptions,
+      }),
+    [name, partId, abilityIds, difficulty, text, options, correctKey, explanation, medias, descriptions]
+  );
+
+  const isDirty = !isLoadingInitial && currentSnapshot !== initialSnapshot;
+
   return {
     isEditMode,
+    isDirty,
     name,
     setName,
     partId,

@@ -501,6 +501,17 @@ export function useModuleTestRoom(moduleIdParam?: string) {
         secondsLeftRef.current = secondsLeft;
     }, []);
 
+    const isCurrentAudioLocked = Boolean(
+        currentStep?.audioKey && playedAudios.has(currentStep.audioKey)
+    );
+
+    // Chỉ khóa chuyển câu tiếp khi đang ở bước Listening có audio và audio của chính bước đó chưa phát xong
+    const isListeningTransitionLocked =
+        !isListeningCompleted &&
+        currentStep?.section === 'LISTENING' &&
+        Boolean(currentStep.audioUrl) &&
+        !isCurrentAudioLocked;
+
     const handleAudioEnded = useCallback(
         (audioKey: string | null) => {
             if (!audioKey) return;
@@ -512,13 +523,8 @@ export function useModuleTestRoom(moduleIdParam?: string) {
             });
 
             if (currentStepIndex < steps.length - 1) {
-                if (audioAdvanceTimerRef.current !== null) {
-                    window.clearTimeout(audioAdvanceTimerRef.current);
-                }
-                audioAdvanceTimerRef.current = window.setTimeout(() => {
-                    setFocusedOrderNo(null);
-                    setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-                }, 550);
+                setFocusedOrderNo(null);
+                setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
             }
         },
         [currentStepIndex, steps.length]
@@ -531,10 +537,10 @@ export function useModuleTestRoom(moduleIdParam?: string) {
     }, [isListeningCompleted, currentStepIndex]);
 
     const handleNextStep = useCallback(() => {
-        if (!isListeningCompleted || currentStepIndex >= steps.length - 1) return;
+        if (isListeningTransitionLocked || currentStepIndex >= steps.length - 1) return;
         setFocusedOrderNo(null);
         setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-    }, [isListeningCompleted, currentStepIndex, steps.length]);
+    }, [isListeningTransitionLocked, currentStepIndex, steps.length]);
 
     const handleSelectQuestion = useCallback(
         (orderNo: number) => {
@@ -628,10 +634,6 @@ export function useModuleTestRoom(moduleIdParam?: string) {
             ? `Câu ${firstOrderNo}–${lastOrderNo} / ${roomData?.totalQuestions ?? 0}`
             : undefined;
 
-    const isCurrentAudioLocked = Boolean(
-        currentStep?.audioKey && playedAudios.has(currentStep.audioKey)
-    );
-
     return {
         roomData,
         steps,
@@ -644,6 +646,7 @@ export function useModuleTestRoom(moduleIdParam?: string) {
         activeOrderNos,
         answeredCount,
         isListeningCompleted,
+        isListeningTransitionLocked,
         isCurrentAudioLocked,
         hasInteractedAudio,
         isPaletteCollapsed,
