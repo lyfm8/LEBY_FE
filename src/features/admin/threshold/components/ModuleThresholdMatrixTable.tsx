@@ -56,18 +56,36 @@ export const ModuleThresholdMatrixTable: React.FC<ModuleThresholdMatrixTableProp
     );
   }, [data?.rows, searchQuery]);
 
-  // Xử lý khi Admin nhập điểm mới vào ô
+  // Xử lý khi Admin nhập điểm mới vào ô (tự xóa khỏi dirtyCells nếu nhập lại đúng giá trị gốc)
   const handleCellChange = (moduleId: number, profileId: number, valStr: string) => {
     const key = `${moduleId}_${profileId}`;
+    const row = data?.rows.find(r => r.moduleId === moduleId);
+    const profKey = profileId.toString();
+    const originalScore = row ? (row.thresholds[profKey] ?? row.defaultPassScore) : undefined;
+    const wasCustom = row ? (row.isCustom[profKey] ?? false) : false;
+
     if (valStr === '') {
-      // Cho phép xóa giá trị để fallback về điểm mặc định
-      setDirtyCells(prev => ({ ...prev, [key]: -1 }));
+      setDirtyCells(prev => {
+        if (!wasCustom) {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        }
+        return { ...prev, [key]: -1 };
+      });
       return;
     }
 
     const val = parseInt(valStr, 10);
     if (!isNaN(val) && val >= 0 && val <= 100) {
-      setDirtyCells(prev => ({ ...prev, [key]: val }));
+      setDirtyCells(prev => {
+        if (originalScore !== undefined && val === originalScore) {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        }
+        return { ...prev, [key]: val };
+      });
     }
   };
 
@@ -169,30 +187,34 @@ export const ModuleThresholdMatrixTable: React.FC<ModuleThresholdMatrixTableProp
           </button>
         </div>
 
-        {dirtyCount > 0 && (
-          <div className="dirty-actions-bar">
-            <div className="dirty-notice">
-              <AlertCircle size={16} className="text-amber-500" />
-              <span>
-                <strong>{dirtyCount}</strong> ô đã thay đổi
-              </span>
-            </div>
-            <button
-              onClick={handleDiscardChanges}
-              disabled={isSaving}
-              className="btn-secondary btn-sm"
-            >
-              <RotateCcw size={14} /> Hoàn tác
-            </button>
-            <button
-              onClick={handleSaveAll}
-              disabled={isSaving}
-              className="btn-primary btn-sm"
-            >
-              <Save size={14} /> {isSaving ? 'Đang lưu...' : 'Lưu tất cả'}
-            </button>
-          </div>
-        )}
+        <div className="dirty-actions-bar">
+          {dirtyCount > 0 && (
+            <>
+              <div className="dirty-notice">
+                <AlertCircle size={16} className="text-amber-500" />
+                <span>
+                  <strong>{dirtyCount}</strong> ô đã thay đổi
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleDiscardChanges}
+                disabled={isSaving}
+                className="btn-secondary btn-sm"
+              >
+                <RotateCcw size={14} /> Hoàn tác
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveAll}
+            disabled={isSaving || dirtyCount === 0}
+            className="btn-primary btn-sm"
+          >
+            <Save size={14} /> {isSaving ? 'Đang lưu...' : 'Lưu tất cả'}
+          </button>
+        </div>
       </div>
 
       {/* Bảng Ma trận */}

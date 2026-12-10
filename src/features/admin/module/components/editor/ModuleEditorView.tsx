@@ -294,7 +294,7 @@ export const ModuleEditorView: React.FC<ModuleEditorViewProps> = ({
     onCancel();
   };
 
-  const isSaveDisabled = isSubmitting || (isEdit && !isDirty);
+  const isSaveDisabled = isSubmitting || !isDirty;
   const isSecondaryDisabled = isSubmitting || (isEdit && !isDirty);
 
   const toggleAbility = (id: number) => {

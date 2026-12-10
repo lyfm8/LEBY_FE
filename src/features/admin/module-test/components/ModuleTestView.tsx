@@ -214,7 +214,7 @@ export const ModuleTestView: React.FC<ModuleTestViewProps> = ({
             type="button"
             className="btn-primary"
             onClick={handleSave}
-            disabled={isLoading || isSaving || !!loadError}
+            disabled={isLoading || isSaving || !!loadError || !isDirty}
           >
             {isSaving ? (
               <>

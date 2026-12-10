@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
 import { extractApiErrorMessage } from '@/core/api/apiErrorUtils';
@@ -11,6 +11,39 @@ import type {
   QuestionGroupItem,
   QuestionMediaItem,
 } from '../types';
+
+function buildGroupSnapshot(params: {
+  name: string;
+  partId: number | undefined;
+  instruction: string;
+  passage: string;
+  transcript: string;
+  translation: string;
+  groupMedias: QuestionMediaItem[];
+  descriptions: string;
+  items: QuestionGroupItem[];
+}): string {
+  return JSON.stringify({
+    name: params.name.trim(),
+    partId: params.partId ?? null,
+    instruction: params.instruction.trim(),
+    passage: params.passage.trim(),
+    transcript: params.transcript.trim(),
+    translation: params.translation.trim(),
+    groupMediaIds: params.groupMedias.map((m) => m.mediaId),
+    descriptions: params.descriptions.trim(),
+    items: params.items.map((it) => ({
+      id: it.id ?? null,
+      name: it.name.trim(),
+      text: (it.text || '').trim(),
+      options: it.options.map((o) => ({ key: o.key, text: o.text })),
+      correctKey: it.correctKey.toUpperCase(),
+      abilityIds: [...it.abilityIds].sort((a, b) => a - b),
+      difficulty: it.difficulty,
+      explanation: it.explanation || {},
+    })),
+  });
+}
 
 /**
  * Custom hook quản lý toàn bộ Form State và nghiệp vụ biên soạn Chùm câu hỏi (Question Group).
@@ -85,6 +118,48 @@ export function useGroupQuestionEditor(id?: string) {
   const [expandedItemIndex, setExpandedItemIndex] = useState<number>(0);
   const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [initialSnapshot, setInitialSnapshot] = useState<string>(() =>
+    buildGroupSnapshot({
+      name: '',
+      partId: hasValidInitialPart ? initialPartIdParam : undefined,
+      instruction: '',
+      passage: '',
+      transcript: '',
+      translation: '',
+      groupMedias: [],
+      descriptions: '',
+      items: [
+        {
+          name: 'Câu hỏi 1',
+          text: '',
+          options: [
+            { key: 'A', text: '' },
+            { key: 'B', text: '' },
+            { key: 'C', text: '' },
+            { key: 'D', text: '' },
+          ],
+          correctKey: 'A',
+          abilityIds: defaultInitialAbilities,
+          difficulty: 3,
+          explanation: {},
+        },
+        {
+          name: 'Câu hỏi 2',
+          text: '',
+          options: [
+            { key: 'A', text: '' },
+            { key: 'B', text: '' },
+            { key: 'C', text: '' },
+            { key: 'D', text: '' },
+          ],
+          correctKey: 'A',
+          abilityIds: defaultInitialAbilities,
+          difficulty: 3,
+          explanation: {},
+        },
+      ],
+    })
+  );
   // Options Part & Ability
   const { parts, abilities, selectedPart, isLoadingParts, isLoadingAbilities } =
     usePartAbilityOptions(partId);
@@ -104,10 +179,24 @@ export function useGroupQuestionEditor(id?: string) {
     const isGroupPart =
       matched && [3, 4, 6, 7].some((no) => matched.name.includes(`Part ${no}`));
     if (!isGroupPart) {
+      const clearedItems = items.map((it) => ({ ...it, abilityIds: [] }));
       setPartId(undefined);
-      setItems((prev) => prev.map((it) => ({ ...it, abilityIds: [] })));
+      setItems(clearedItems);
+      setInitialSnapshot(
+        buildGroupSnapshot({
+          name,
+          partId: undefined,
+          instruction,
+          passage,
+          transcript,
+          translation,
+          groupMedias,
+          descriptions,
+          items: clearedItems,
+        })
+      );
     }
-  }, [hasValidInitialPart, initialPartIdParam, parts]);
+  }, [hasValidInitialPart, initialPartIdParam, parts, items, name, instruction, passage, transcript, translation, groupMedias, descriptions]);
 
   // Load data khi ở chế độ Edit
   useEffect(() => {
@@ -120,40 +209,60 @@ export function useGroupQuestionEditor(id?: string) {
       .then((res) => {
         if (isMounted && res.success && res.data) {
           const q = res.data;
-          setName(q.name || '');
-          setPartId(q.partId);
-          setInstruction(q.instruction || '');
-          setPassage(q.passage || '');
-          setDescriptions(q.descriptions || '');
-          if (q.explanation) {
-            setTranscript(q.explanation.transcript || '');
-            setTranslation(q.explanation.translation || '');
+          const loadedName = q.name || '';
+          const loadedPartId = q.partId;
+          const loadedInstruction = q.instruction || '';
+          const loadedPassage = q.passage || '';
+          const loadedDescriptions = q.descriptions || '';
+          const loadedTranscript = q.explanation?.transcript || '';
+          const loadedTranslation = q.explanation?.translation || '';
+          const loadedGroupMedias = q.medias || [];
+          const loadedItems: QuestionGroupItem[] =
+            q.items && q.items.length > 0
+              ? q.items.map((it) => ({
+                  id: it.id,
+                  name: it.name || '',
+                  text: it.text || '',
+                  options:
+                    it.options && it.options.length > 0
+                      ? it.options
+                      : [
+                          { key: 'A', text: '' },
+                          { key: 'B', text: '' },
+                          { key: 'C', text: '' },
+                          { key: 'D', text: '' },
+                        ],
+                  correctKey: it.correctKey || 'A',
+                  abilityIds: it.abilities?.map((a) => a.abilityId) || [],
+                  difficulty: it.difficulty || 3,
+                  explanation: it.explanation || {},
+                }))
+              : [];
+
+          setName(loadedName);
+          setPartId(loadedPartId);
+          setInstruction(loadedInstruction);
+          setPassage(loadedPassage);
+          setDescriptions(loadedDescriptions);
+          setTranscript(loadedTranscript);
+          setTranslation(loadedTranslation);
+          setGroupMedias(loadedGroupMedias);
+          if (loadedItems.length > 0) {
+            setItems(loadedItems);
           }
-          if (q.medias) {
-            setGroupMedias(q.medias);
-          }
-          if (q.items && q.items.length > 0) {
-            setItems(
-              q.items.map((it) => ({
-                id: it.id,
-                name: it.name || '',
-                text: it.text || '',
-                options:
-                  it.options && it.options.length > 0
-                    ? it.options
-                    : [
-                        { key: 'A', text: '' },
-                        { key: 'B', text: '' },
-                        { key: 'C', text: '' },
-                        { key: 'D', text: '' },
-                      ],
-                correctKey: it.correctKey || 'A',
-                abilityIds: it.abilities?.map((a) => a.abilityId) || [],
-                difficulty: it.difficulty || 3,
-                explanation: it.explanation || {},
-              }))
-            );
-          }
+          setInitialSnapshot(
+            buildGroupSnapshot({
+              name: loadedName,
+              partId: loadedPartId,
+              instruction: loadedInstruction,
+              passage: loadedPassage,
+              transcript: loadedTranscript,
+              translation: loadedTranslation,
+              groupMedias: loadedGroupMedias,
+              descriptions: loadedDescriptions,
+              items: loadedItems,
+            })
+          );
         }
       })
       .catch((err: unknown) => {
@@ -169,6 +278,30 @@ export function useGroupQuestionEditor(id?: string) {
       isMounted = false;
     };
   }, [id, toast]);
+
+  /**
+   * Đổi Part của chùm câu hỏi: reset abilityIds của các câu con và dọn dữ liệu lệch Section (Listening <-> Reading).
+   */
+  const handlePartChange = useCallback(
+    (nextPartId: number | undefined) => {
+      const prevSection = parts.find((p) => p.id === partId)?.sections;
+      const nextSection = parts.find((p) => p.id === nextPartId)?.sections;
+
+      setPartId(nextPartId);
+      setItems((prev) => prev.map((item) => ({ ...item, abilityIds: [] })));
+
+      if (prevSection && nextSection && prevSection !== nextSection) {
+        if (nextSection === 'READING') {
+          setGroupMedias((prev) => prev.filter((m) => m.kind !== 'AUDIO'));
+          setTranscript('');
+          setTranslation('');
+        } else if (nextSection === 'LISTENING') {
+          setPassage('');
+        }
+      }
+    },
+    [partId, parts]
+  );
 
   /**
    * Thêm một câu hỏi con mới vào chùm (tối đa 5 câu).
@@ -375,12 +508,32 @@ export function useGroupQuestionEditor(id?: string) {
     ]
   );
 
+  const currentSnapshot = useMemo(
+    () =>
+      buildGroupSnapshot({
+        name,
+        partId,
+        instruction,
+        passage,
+        transcript,
+        translation,
+        groupMedias,
+        descriptions,
+        items,
+      }),
+    [name, partId, instruction, passage, transcript, translation, groupMedias, descriptions, items]
+  );
+
+  const isDirty = !isLoadingInitial && currentSnapshot !== initialSnapshot;
+
   return {
     isEditMode,
+    isDirty,
     name,
     setName,
     partId,
     setPartId,
+    handlePartChange,
     instruction,
     setInstruction,
     passage,

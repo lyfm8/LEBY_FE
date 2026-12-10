@@ -283,7 +283,7 @@ export default function ModuleDetailPage() {
                         {/* Thanh tiến độ bài học trong mô-đun */}
                         <div className="module-hero-card__progress-wrap">
                             <span className="module-hero-card__progress-label">
-                                Tiến độ mô-đun:  (
+                                Tiến độ mô-đun: {data.completedLessons}/{data.totalLessons} bài học (
                                 {data.progressPercent}%)
                             </span>
                             <div className="module-hero-card__progress-track">

@@ -255,7 +255,56 @@ function AppRoutes() {
                 </Route>
 
                 {/* ── FALLBACK ────────────────────────────────────────────────── */}
-                <Route path="/unauthorized" element={<div id="unauthorized-page">403 Unauthorized</div>} />
+                <Route
+                    path="/unauthorized"
+                    element={
+                        <div
+                            id="unauthorized-page"
+                            style={{
+                                minHeight: '100vh',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: '#f8fafc',
+                                padding: '24px',
+                            }}
+                        >
+                            <div
+                                style={{
+                                    maxWidth: '420px',
+                                    width: '100%',
+                                    background: '#ffffff',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '16px',
+                                    padding: '32px',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a', margin: '0 0 8px' }}>
+                                    Không có quyền truy cập
+                                </h1>
+                                <p style={{ fontSize: '14px', color: '#64748b', margin: '0 0 20px', lineHeight: 1.5 }}>
+                                    Tài khoản hiện tại không có quyền thực hiện thao tác hoặc truy cập trang này.
+                                </p>
+                                <a
+                                    href="/"
+                                    style={{
+                                        display: 'inline-block',
+                                        padding: '10px 20px',
+                                        borderRadius: '10px',
+                                        background: '#ea580c',
+                                        color: '#ffffff',
+                                        fontSize: '14px',
+                                        fontWeight: 600,
+                                        textDecoration: 'none',
+                                    }}
+                                >
+                                    Quay lại trang chủ
+                                </a>
+                            </div>
+                        </div>
+                    }
+                />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>

@@ -95,6 +95,8 @@ export const useModuleLessonEditor = () => {
   const [currentLessonDetail, setCurrentLessonDetail] = useState<LessonResponse | null>(
     null
   );
+  const [isLoadingLesson, setIsLoadingLesson] = useState<boolean>(false);
+  const [lessonLoadError, setLessonLoadError] = useState<string | null>(null);
 
   /**
    * Tải toàn bộ danh sách Module kèm Lesson con từ Backend.
@@ -119,21 +121,45 @@ export const useModuleLessonEditor = () => {
   }, [fetchModules]);
 
   /**
-   * Tải chi tiết Lesson kèm scripts khi activeView chuyển sang LESSON_EDIT.
+   * Tải chi tiết Lesson kèm scripts khi activeView chuyển sang LESSON_EDIT (chống race condition khi chuyển bài nhanh).
    */
   useEffect(() => {
-    if (activeView.type === 'LESSON_EDIT') {
-      adminModuleService
-        .getLessonById(activeView.lessonId)
-        .then((res) => {
-          if (res.success && res.data) {
-            setCurrentLessonDetail(res.data);
-          }
-        })
-        .catch((err) => console.error('Lỗi tải chi tiết bài học:', err));
-    } else {
+    if (activeView.type !== 'LESSON_EDIT') {
       setCurrentLessonDetail(null);
+      setIsLoadingLesson(false);
+      setLessonLoadError(null);
+      return;
     }
+
+    let isCancelled = false;
+    setCurrentLessonDetail(null);
+    setLessonLoadError(null);
+    setIsLoadingLesson(true);
+
+    adminModuleService
+      .getLessonById(activeView.lessonId)
+      .then((res) => {
+        if (isCancelled) return;
+        if (res.success && res.data) {
+          setCurrentLessonDetail(res.data);
+        } else {
+          setLessonLoadError('Không tìm thấy thông tin chi tiết bài học.');
+        }
+      })
+      .catch((err) => {
+        if (isCancelled) return;
+        console.error('Lỗi tải chi tiết bài học:', err);
+        setLessonLoadError('Không thể tải chi tiết bài học từ máy chủ.');
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingLesson(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [activeView]);
 
   /**
@@ -365,6 +391,8 @@ export const useModuleLessonEditor = () => {
     isSubmitting,
     activeView,
     currentLessonDetail,
+    isLoadingLesson,
+    lessonLoadError,
     isFormDirty,
     setIsFormDirty,
     fetchModules,

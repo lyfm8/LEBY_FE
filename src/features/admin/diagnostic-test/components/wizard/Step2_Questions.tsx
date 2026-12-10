@@ -13,8 +13,12 @@ interface Step2Props {
   availability: ExamMatrixAvailability | null;
   validationResult: ValidationResult;
   showSaveDraft?: boolean;
+  isDirty?: boolean;
+  isSaving?: boolean;
   onAddQuestion: (q: ExamQuestionItem) => void;
+  onAddQuestions?: (qs: ExamQuestionItem[]) => void;
   onRemoveQuestion: (id: number) => void;
+  onRemoveQuestions?: (ids: number[]) => void;
   onAutoSelect: () => void;
   isAutoSelecting: boolean;
   onBack: () => void;
@@ -32,8 +36,12 @@ export const Step2_Questions: React.FC<Step2Props> = ({
   availability,
   validationResult,
   showSaveDraft = true,
+  isDirty = false,
+  isSaving = false,
   onAddQuestion,
+  onAddQuestions,
   onRemoveQuestion,
+  onRemoveQuestions,
   onAutoSelect,
   isAutoSelecting,
   onBack,
@@ -87,7 +95,9 @@ export const Step2_Questions: React.FC<Step2Props> = ({
             selectedQuestions={selectedQuestions}
             targetTotal={targetTotal}
             onAddQuestion={onAddQuestion}
+            onAddQuestions={onAddQuestions}
             onRemoveQuestion={onRemoveQuestion}
+            onRemoveQuestions={onRemoveQuestions}
           />
         ) : (
           <MatrixConfigSection
@@ -114,7 +124,12 @@ export const Step2_Questions: React.FC<Step2Props> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {showSaveDraft && (
-            <button type="button" className="btn-outline-gray" onClick={onSaveDraft}>
+            <button
+              type="button"
+              className="btn-outline-gray"
+              onClick={onSaveDraft}
+              disabled={isSaving || !isDirty}
+            >
               Lưu bản nháp
             </button>
           )}

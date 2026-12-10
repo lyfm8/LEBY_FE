@@ -9,6 +9,7 @@ import {
     ChevronUp,
     Clock,
     Lock,
+    PlayCircle,
     RotateCcw,
 } from 'lucide-react';
 import { formatDateVi } from '@/shared/utils/formatters';
@@ -50,6 +51,13 @@ function getItemStatusMeta(item: LearningPathHistoryItem) {
             label: 'Đang học',
             className: 'is-progress',
             icon: <Clock size={14} />,
+        };
+    }
+    if (item.status === 'UNLOCKED') {
+        return {
+            label: 'Sẵn sàng học',
+            className: 'is-progress',
+            icon: <PlayCircle size={14} />,
         };
     }
     return {

@@ -17,6 +17,7 @@ export const AdminExamCreatePage: React.FC = () => {
     editingExamStatus,
     isLoadingExam,
     loadError,
+    isDirty,
     canSaveDraft,
     currentStep,
     setCurrentStep,
@@ -41,7 +42,9 @@ export const AdminExamCreatePage: React.FC = () => {
     validationResult,
     handleTypeChange,
     handleAddQuestion,
+    handleAddQuestions,
     handleRemoveQuestion,
+    handleRemoveQuestions,
     handleAutoSelect,
     handleSaveDraft,
     handleSaveOfficial,
@@ -119,6 +122,8 @@ export const AdminExamCreatePage: React.FC = () => {
           totalQuestions={targetTotalQuestions}
           minDiagnosticQuestions={minDiagnosticQuestions}
           showSaveDraft={canSaveDraft}
+          isDirty={isDirty}
+          isSaving={isSaving}
           onTypeChange={handleTypeChange}
           // Truyền callback đổi nhãn PRACTICE/OUTPUT khi admin cấu hình FULL_MOCK_TEST
           onExamTagChange={setExamTag}
@@ -140,8 +145,12 @@ export const AdminExamCreatePage: React.FC = () => {
           availability={availability}
           validationResult={validationResult}
           showSaveDraft={canSaveDraft}
+          isDirty={isDirty}
+          isSaving={isSaving}
           onAddQuestion={handleAddQuestion}
+          onAddQuestions={handleAddQuestions}
           onRemoveQuestion={handleRemoveQuestion}
+          onRemoveQuestions={handleRemoveQuestions}
           onAutoSelect={handleAutoSelect}
           isAutoSelecting={isAutoSelecting}
           onBack={() => setCurrentStep(1)}
@@ -155,6 +164,7 @@ export const AdminExamCreatePage: React.FC = () => {
           isEditMode={isEditMode}
           editingExamStatus={editingExamStatus}
           showSaveDraft={canSaveDraft}
+          isDirty={isDirty}
           testType={testType}
           // Hiển thị nhãn phân loại PRACTICE/OUTPUT trong bước rà soát trước khi lưu
           examTag={examTag}
