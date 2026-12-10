@@ -9,9 +9,7 @@ import {
     ChevronUp,
     Clock,
     Lock,
-    Map as MapIcon,
     RotateCcw,
-    Target,
 } from 'lucide-react';
 import { formatDateVi } from '@/shared/utils/formatters';
 import { profileService } from '../services/profileService';
