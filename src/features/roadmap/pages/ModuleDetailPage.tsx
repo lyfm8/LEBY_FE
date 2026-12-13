@@ -280,19 +280,6 @@ export default function ModuleDetailPage() {
                             </div>
                         )}
 
-                        {/* Thanh tiến độ bài học trong mô-đun */}
-                        <div className="module-hero-card__progress-wrap">
-                            <span className="module-hero-card__progress-label">
-                                Tiến độ mô-đun: {data.completedLessons}/{data.totalLessons} bài học (
-                                {data.progressPercent}%)
-                            </span>
-                            <div className="module-hero-card__progress-track">
-                                <div
-                                    className="module-hero-card__progress-fill"
-                                    style={{ width: `${data.progressPercent}%` }}
-                                />
-                            </div>
-                        </div>
                     </section>
 
                     {/* Khu vực danh mục nội dung học liệu chia 2 phần rõ rệt */}
