@@ -19,6 +19,7 @@ import { ModuleThresholdMatrixTable } from '../components/ModuleThresholdMatrixT
 import { PartThresholdFormModal } from '../components/PartThresholdFormModal';
 import { AbilityRuleFormModal } from '../components/AbilityRuleFormModal';
 import { Edit2, Trash2, Plus, Grid, Sliders, Layers, Search, Filter, RotateCcw } from 'lucide-react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import '../admin-threshold.css';
 
 type ActiveTab = 'matrix' | 'ability' | 'part';
@@ -31,6 +32,8 @@ type ActiveTab = 'matrix' | 'ability' | 'part';
  * 3. Ngưỡng điểm Part Diagnostic (Target Part Threshold): Phân luồng 4 nhánh theo kết quả thi từng Part.
  */
 export const AdminThresholdPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = (searchParams.get('tab') as ActiveTab) || 'matrix';
 
@@ -398,16 +401,18 @@ export const AdminThresholdPage: React.FC = () => {
                   Mô hình 2 ngưỡng cắt nhị phân: Ngưỡng {getAbilityStatusLabel('WEAK')} (&lt; 50%) và Ngưỡng {getAbilityStatusLabel('STABLE')} (&ge; 75%).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAbilityRule(null);
-                  setIsAbilityModalOpen(true);
-                }}
-                className="btn-primary"
-              >
-                <Plus size={16} /> Thêm Quy tắc
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAbilityRule(null);
+                    setIsAbilityModalOpen(true);
+                  }}
+                  className="btn-primary"
+                >
+                  <Plus size={16} /> Thêm Quy tắc
+                </button>
+              )}
             </div>
 
             {/* Thanh công cụ: Lọc Part & Tìm kiếm */}
@@ -498,29 +503,33 @@ export const AdminThresholdPage: React.FC = () => {
                           </span>
                         </td>
                         <td>
-                          <div className="admin-actions-cell is-center">
-                            <button
-                              type="button"
-                              className="admin-btn-action"
-                              onClick={() => {
-                                setSelectedAbilityRule(rule);
-                                setIsAbilityModalOpen(true);
-                              }}
-                              title="Chỉnh sửa"
-                            >
-                              <Edit2 size={14} />
-                              <span>Sửa</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-btn-action delete"
-                              onClick={() => handleDeleteAbilityRule(rule.id)}
-                              title="Xóa"
-                            >
-                              <Trash2 size={14} />
-                              <span>Xóa</span>
-                            </button>
-                          </div>
+                          {isAdmin ? (
+                            <div className="admin-actions-cell is-center">
+                              <button
+                                type="button"
+                                className="admin-btn-action"
+                                onClick={() => {
+                                  setSelectedAbilityRule(rule);
+                                  setIsAbilityModalOpen(true);
+                                }}
+                                title="Chỉnh sửa"
+                              >
+                                <Edit2 size={14} />
+                                <span>Sửa</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn-action delete"
+                                onClick={() => handleDeleteAbilityRule(rule.id)}
+                                title="Xóa"
+                              >
+                                <Trash2 size={14} />
+                                <span>Xóa</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="admin-cell-muted">Chỉ xem</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -660,29 +669,33 @@ export const AdminThresholdPage: React.FC = () => {
                             )}
                           </td>
                           <td>
-                            <div className="admin-actions-cell is-center">
-                              <button
-                                type="button"
-                                className="admin-btn-action"
-                                onClick={() => {
-                                  setSelectedPartRule(rule);
-                                  setIsPartModalOpen(true);
-                                }}
-                                title="Chỉnh sửa"
-                              >
-                                <Edit2 size={14} />
-                                <span>Sửa</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="admin-btn-action delete"
-                                onClick={() => handleDeletePartRule(rule.id)}
-                                title="Xóa"
-                              >
-                                <Trash2 size={14} />
-                                <span>Xóa</span>
-                              </button>
-                            </div>
+                            {isAdmin ? (
+                              <div className="admin-actions-cell is-center">
+                                <button
+                                  type="button"
+                                  className="admin-btn-action"
+                                  onClick={() => {
+                                    setSelectedPartRule(rule);
+                                    setIsPartModalOpen(true);
+                                  }}
+                                  title="Chỉnh sửa"
+                                >
+                                  <Edit2 size={14} />
+                                  <span>Sửa</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="admin-btn-action delete"
+                                  onClick={() => handleDeletePartRule(rule.id)}
+                                  title="Xóa"
+                                >
+                                  <Trash2 size={14} />
+                                  <span>Xóa</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="admin-cell-muted">Chỉ xem</span>
+                            )}
                           </td>
                         </tr>
                       );
