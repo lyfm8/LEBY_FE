@@ -237,3 +237,19 @@ export interface UpdateUserRoleRequest {
   // Vai trò mới
   role: 'STUDENT' | 'TEACHER';
 }
+
+// Request tạo tài khoản mới trực tiếp từ Cổng Quản trị (kích hoạt sẵn, không qua OTP)
+export interface CreateAdminUserRequest {
+  // Họ và tên hiển thị của người dùng
+  fullName: string;
+  // Địa chỉ email đăng nhập duy nhất
+  email: string;
+  // Mật khẩu khởi tạo đáp ứng quy chuẩn bảo mật
+  password: string;
+  // Vai trò được cấp (chỉ hỗ trợ STUDENT hoặc TEACHER)
+  role: 'STUDENT' | 'TEACHER';
+  // Ngày sinh tùy chọn theo định dạng ISO YYYY-MM-DD
+  dob?: string;
+  // Đối tượng học tập tùy chọn (BE tự gán mặc định nếu bỏ trống)
+  learnerType?: LearnerType;
+}

@@ -3,6 +3,7 @@ import { axiosInstance } from '@/core/api/axios';
 import type { ApiResponse } from '@/core/api/apiResponse';
 import type {
   AdminUserDetailResponse,
+  CreateAdminUserRequest,
   TargetProfileOption,
   UpdateUserRoleRequest,
   UserActiveExamStatusResponse,
@@ -20,6 +21,14 @@ export const adminUserService = {
   getUsers(params: UserFilterParams): Promise<ApiResponse<UserListItemResponse[]>> {
     // Gửi GET kèm query params tới endpoint quản trị danh sách user
     return apiClient.get<ApiResponse<UserListItemResponse[]>>('/api/admin/users', { params });
+  },
+
+  /**
+   * Tạo mới trực tiếp tài khoản STUDENT hoặc TEACHER ở trạng thái kích hoạt sẵn (không cần OTP).
+   */
+  createUser(payload: CreateAdminUserRequest): Promise<ApiResponse<UserListItemResponse>> {
+    // Gửi POST kèm dữ liệu tài khoản mới tới endpoint quản trị user
+    return apiClient.post<ApiResponse<UserListItemResponse>>('/api/admin/users', payload);
   },
 
   /**

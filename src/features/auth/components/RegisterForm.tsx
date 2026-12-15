@@ -233,26 +233,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                     </div>
                 </div>
 
-                {/* Đồng ý Điều khoản & Chính sách */}
-                <div className="auth-form__group">
-                    <label className="auth-form__terms">
-                        <input
-                            type="checkbox"
-                            id="reg-terms"
-                            className="auth-form__terms-checkbox"
-                            {...register('terms')}
-                        />
-                        <span className="auth-form__terms-text">
-                            Tôi đồng ý với các{' '}
-                            <a href="#">Điều khoản Dịch vụ</a>
-                            {' '}và{' '}
-                            <a href="#">Chính sách Bảo mật</a>
-                            {' '}của LEBY
-                        </span>
-                    </label>
-                    {errors.terms && <span className="auth-form__error">{errors.terms.message}</span>}
-                </div>
-
                 {/* Nút Đăng ký & Gửi mã OTP */}
                 <button
                     id="reg-submit-btn"

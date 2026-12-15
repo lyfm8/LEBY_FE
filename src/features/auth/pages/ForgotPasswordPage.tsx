@@ -108,10 +108,15 @@ export const ForgotPasswordPage: React.FC = () => {
 
     // Bước 2: Xác minh OTP và lưu mật khẩu mới
     const handleResetPassword = async (values: ResetPasswordFormValues) => {
+        // Cờ giữ nguyên trạng thái đang xử lý khi đổi mật khẩu thành công để tránh nháy lại dòng footer trước lúc chuyển trang
+        let isRedirecting = false;
+        // Bật trạng thái đang xác minh OTP & cập nhật mật khẩu (đồng thời ẩn dòng điều hướng ở cuối form)
         setIsSubmitting(true);
+        // Xóa lỗi máy chủ trước đó trước lần gửi mới
         setServerError('');
 
         try {
+            // Gửi email, mã OTP và mật khẩu mới lên Backend để xác minh và lưu lại
             const res = await authService.resetPassword({
                 email: targetEmail,
                 otp: values.otp.trim(),
@@ -119,7 +124,10 @@ export const ForgotPasswordPage: React.FC = () => {
                 confirmPassword: values.confirmPassword,
             });
 
+            // Kiểm tra kết quả đặt lại mật khẩu thành công từ Backend
             if (res.success) {
+                // Đánh dấu đang điều hướng sang trang đăng nhập để giữ ẩn footer không bị nháy lại
+                isRedirecting = true;
                 // Chuyển về trang Đăng nhập kèm thông báo thành công để học viên đăng nhập bằng mật khẩu mới
                 navigate('/login', {
                     replace: true,
@@ -128,12 +136,17 @@ export const ForgotPasswordPage: React.FC = () => {
                     },
                 });
             } else {
+                // Hiển thị thông báo lỗi từ máy chủ nếu xác minh OTP thất bại
                 setServerError(res.message ?? 'Đặt lại mật khẩu thất bại. Vui lòng kiểm tra lại mã OTP.');
             }
         } catch (error: unknown) {
+            // Hiển thị thông báo lỗi khi mã OTP sai, hết hạn hoặc mất kết nối
             setServerError(extractErrorMessage(error, 'Mã OTP không chính xác hoặc đã hết hạn.'));
         } finally {
-            setIsSubmitting(false);
+            // Chỉ tắt trạng thái đang gửi khi yêu cầu thất bại để người dùng có thể nhập lại hoặc đổi email
+            if (!isRedirecting) {
+                setIsSubmitting(false);
+            }
         }
     };
 
@@ -208,7 +221,7 @@ export const ForgotPasswordPage: React.FC = () => {
                                 type="button"
                                 className="auth-form__link-btn"
                                 onClick={() => void handleResendOtp()}
-                                disabled={cooldown > 0}
+                                disabled={cooldown > 0 || isSubmitting}
                             >
                                 {cooldown > 0 ? `Gửi lại (${cooldown}s)` : 'Gửi lại OTP'}
                             </button>
@@ -271,24 +284,30 @@ export const ForgotPasswordPage: React.FC = () => {
                         {isSubmitting ? 'Đang cập nhật mật khẩu...' : 'Xác nhận đặt lại mật khẩu'}
                     </button>
 
-                    <div className="auth-card__footer auth-card__footer-actions">
-                        {/* Nút quay lại bước 1 để nhập địa chỉ email khác */}
-                        <button
-                            type="button"
-                            className="auth-form__link-btn"
-                            onClick={() => {
-                                setStep('EMAIL');
-                                setServerError('');
-                                setSuccessMessage('');
-                            }}
-                        >
-                            Đổi địa chỉ email khác
-                        </button>
-                        {/* Dấu phân cách giữa hai tùy chọn điều hướng */}
-                        <span className="auth-card__footer-sep" aria-hidden="true">|</span>
-                        {/* Liên kết quay lại trang đăng nhập */}
-                        <Link to="/login">Quay lại đăng nhập</Link>
-                    </div>
+                    {/* Ẩn cụm Đổi địa chỉ email khác | Quay lại đăng nhập khi người dùng đã bấm xác minh OTP */}
+                    {!isSubmitting && (
+                        <div className="auth-card__footer auth-card__footer-actions">
+                            {/* Nút quay lại bước 1 để nhập địa chỉ email khác */}
+                            <button
+                                type="button"
+                                className="auth-form__link-btn"
+                                onClick={() => {
+                                    // Chuyển về bước nhập email mới
+                                    setStep('EMAIL');
+                                    // Xóa thông báo lỗi cũ
+                                    setServerError('');
+                                    // Xóa thông báo thành công cũ
+                                    setSuccessMessage('');
+                                }}
+                            >
+                                Đổi địa chỉ email khác
+                            </button>
+                            {/* Dấu phân cách giữa hai tùy chọn điều hướng */}
+                            <span className="auth-card__footer-sep" aria-hidden="true">|</span>
+                            {/* Liên kết quay lại trang đăng nhập */}
+                            <Link to="/login">Quay lại đăng nhập</Link>
+                        </div>
+                    )}
                 </form>
             )}
         </AuthCard>

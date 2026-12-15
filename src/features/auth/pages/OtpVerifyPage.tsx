@@ -161,25 +161,41 @@ export const OtpVerifyPage: React.FC = () => {
             return;
         }
 
+        // Cờ giữ nguyên trạng thái đang xác thực khi đã thành công để tránh nháy lại liên kết footer trước lúc chuyển trang
+        let isRedirecting = false;
+        // Bật trạng thái đang xác thực OTP (đồng thời ẩn dòng quay lại đăng ký)
         setIsSubmitting(true);
+        // Xóa thông báo lỗi cũ trước lần gửi mới
         setGlobalError('');
+        // Xóa thông báo thành công cũ trước khi xác thực
         setSuccessMessage('');
 
         try {
+            // Ghép dữ liệu đăng ký tạm với mã OTP người dùng vừa nhập
             const payload: RegisterRequest = { ...pending, otp: data.otp };
+            // Gửi yêu cầu hoàn tất đăng ký và xác thực OTP lên Backend
             const res = await authService.register(payload);
 
+            // Kiểm tra kết quả xác thực thành công và có dữ liệu người dùng trả về
             if (res.success && res.data) {
+                // Đánh dấu đang chuyển trang để không tắt cờ isSubmitting ở khối finally
+                isRedirecting = true;
+                // Cập nhật thông tin người dùng vào AuthContext toàn cục
                 setUser(res.data);
                 // UC01 Bước 8 → UC05: Sau khi đăng ký tài khoản học viên mới thành công, dẫn thẳng sang chọn mục tiêu AIM
                 navigate('/target-selection', { replace: true });
             } else {
+                // Hiển thị thông báo lỗi nghiệp vụ từ máy chủ khi xác thực không thành công
                 setGlobalError(res.message ?? 'Xác thực thất bại. Vui lòng thử lại.');
             }
         } catch (error: unknown) {
+            // Trích xuất và hiển thị thông điệp lỗi nếu yêu cầu thất bại
             setGlobalError(extractApiErrorMessage(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
         } finally {
-            setIsSubmitting(false);
+            // Chỉ mở lại trạng thái nút và footer khi xác thực thất bại để người dùng sửa hoặc quay lại
+            if (!isRedirecting) {
+                setIsSubmitting(false);
+            }
         }
     };
 

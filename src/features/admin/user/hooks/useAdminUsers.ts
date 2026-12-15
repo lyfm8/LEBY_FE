@@ -4,7 +4,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useToast } from '@/core/ui';
 import { adminUserService } from '../services/adminUserService';
 import { extractApiErrorMessage } from '../utils/schema';
-import type { TargetProfileOption, UserFilterParams, UserListItemResponse, UserRole } from '../types';
+import type {
+  CreateAdminUserRequest,
+  TargetProfileOption,
+  UserFilterParams,
+  UserListItemResponse,
+  UserRole,
+} from '../types';
 
 // Số dòng mặc định hiển thị trên mỗi trang
 const DEFAULT_PAGE_SIZE = 10;
@@ -67,6 +73,8 @@ export function useAdminUsers() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Trạng thái đang xuất file Excel
   const [isExporting, setIsExporting] = useState<boolean>(false);
+  // Trạng thái đang gọi API tạo tài khoản trực tiếp
+  const [isCreating, setIsCreating] = useState<boolean>(false);
 
   // Suy ra bộ lọc hiện tại trực tiếp từ URL Search Params
   const filters = useMemo(() => parseFiltersFromSearchParams(searchParams), [searchParams]);
@@ -218,6 +226,36 @@ export function useAdminUsers() {
     }
   }, [filters, isExporting, toast]);
 
+  // Xử lý tạo tài khoản mới trực tiếp (kích hoạt sẵn, không qua OTP) và làm mới danh sách
+  const handleCreateUser = useCallback(
+    async (payload: CreateAdminUserRequest): Promise<void> => {
+      // Bật cờ loading trong suốt quá trình gửi yêu cầu tạo tài khoản
+      setIsCreating(true);
+      try {
+        // Gọi API Backend tạo tài khoản trực tiếp
+        const res = await adminUserService.createUser(payload);
+        // Nếu Backend trả về thất bại nghiệp vụ thì ném lỗi để Modal hiển thị trực tiếp
+        if (!res.success || !res.data) {
+          throw new Error(res.message || 'Không thể tạo tài khoản mới.');
+        }
+
+        // Hiển thị thông báo Toast thành công kèm email vừa tạo
+        toast.success(`Đã tạo tài khoản ${res.data.email} thành công`);
+
+        // Nếu đang ở trang > 0 thì chuyển về trang 0 (effect tự gọi lại API), ngược lại gọi refetch trực tiếp
+        if (filters.page > 0) {
+          handleFilterChange({ page: 0 });
+        } else {
+          await fetchUsers();
+        }
+      } finally {
+        // Tắt cờ loading sau khi hoàn tất xử lý
+        setIsCreating(false);
+      }
+    },
+    [fetchUsers, filters.page, handleFilterChange, toast]
+  );
+
   // Trả về state và handler cho AdminUserPage và các component con
   return {
     users,
@@ -229,9 +267,11 @@ export function useAdminUsers() {
     isLoading,
     errorMessage,
     isExporting,
+    isCreating,
     handleFilterChange,
     handleResetFilters,
     handleExportExcel,
+    handleCreateUser,
     refetch: fetchUsers,
   };
 }

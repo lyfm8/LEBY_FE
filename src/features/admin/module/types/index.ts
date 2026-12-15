@@ -49,6 +49,8 @@ export interface QuestionBankItem {
   itemCount: number;
   abilityNames: string[];
   mediaKinds: string[];
+  // Thời điểm tạo câu hỏi (phục vụ sắp xếp mặc định câu mới nhất lên đầu)
+  createdAt?: string;
   updatedAt?: string;
 }
 

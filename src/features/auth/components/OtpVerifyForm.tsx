@@ -77,13 +77,13 @@ export const OtpVerifyForm: React.FC<OtpVerifyFormProps> = ({
                         <label className="auth-form__label" htmlFor="otp-input">
                             Mã OTP
                         </label>
-                        {/* Nút gửi / gửi lại mã OTP */}
+                        {/* Nút gửi / gửi lại mã OTP (vô hiệu hóa khi đang đếm ngược, đang gửi hoặc đang xác thực) */}
                         <button
                             type="button"
                             id="otp-send-btn"
                             className="auth-form__link-btn"
                             onClick={onSendOtp}
-                            disabled={cooldown > 0 || isSendingOtp}
+                            disabled={cooldown > 0 || isSendingOtp || isSubmitting}
                             aria-label={otpSent ? 'Gửi lại mã OTP' : 'Gửi mã OTP'}
                         >
                             {isSendingOtp
@@ -120,13 +120,17 @@ export const OtpVerifyForm: React.FC<OtpVerifyFormProps> = ({
                 </button>
             </form>
 
-            {/* Điều hướng quay lại bước đăng ký để chỉnh sửa thông tin */}
-            <p className="auth-card__footer">
-                Nhập sai thông tin?{' '}
-                <Link to="/register" state={{ savedForm: pendingRegister }}>
-                    Quay lại đăng ký
-                </Link>
-            </p>
+            {/* Ẩn liên kết quay lại đăng ký khi người dùng đã bấm xác minh OTP để tránh điều hướng giữa chừng */}
+            {!isSubmitting && (
+                <p className="auth-card__footer">
+                    {/* Câu dẫn gợi ý chỉnh sửa thông tin đăng ký */}
+                    Nhập sai thông tin?{' '}
+                    {/* Điều hướng quay lại trang đăng ký kèm dữ liệu form đã nhập trước đó */}
+                    <Link to="/register" state={{ savedForm: pendingRegister }}>
+                        Quay lại đăng ký
+                    </Link>
+                </p>
+            )}
         </>
     );
 };

@@ -236,7 +236,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => navigate('/admin/modules')}
+              onClick={() => navigate('/admin/thresholds')}
               className="difficult-action-btn"
               title="Đi tới danh sách quản lý mô-đun"
             >
