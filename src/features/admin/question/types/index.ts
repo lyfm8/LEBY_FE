@@ -90,6 +90,8 @@ export interface QuestionListItem {
     abilityNames: string[];
     abilityName?: string; // Tương thích ngược với DiagnosticTest & ModuleTest
     mediaKinds: MediaKind[];
+    // Thời điểm tạo câu hỏi phục vụ sắp xếp câu mới tạo lên đầu danh sách
+    createdAt?: string;
     updatedAt: string;
 }
 
