@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { parseApiError } from '@/core/api/apiErrorUtils';
 import { sendDraftInChunks } from '@/shared/exam/utils/examDraftSyncUtils';
-import { parseExamOptionKey } from '@/shared/exam/utils/examOptionUtils';
+import { parseExamOptionKey, toExamJsonAnswer } from '@/shared/exam/utils/examOptionUtils';
 import {
     buildExamSteps,
     buildQuestionToStepMap,
@@ -907,14 +907,11 @@ export function useDiagnosticRoom() {
             const elapsedSeconds = Math.max(1, totalSecondsAllowed - Math.floor(remainingSecondsRef.current));
 
             // Đóng gói danh sách câu trả lời kèm trạng thái isFlagged cho từng câu hỏi
-            const formattedAnswers = test.questions.map((q) => {
-                const selected = answers[q.orderNo];
-                return {
-                    questionId: q.questionId,
-                    userAnswer: selected ? JSON.stringify({ selected }) : null,
-                    isFlagged: flagged.has(q.orderNo),
-                };
-            });
+            const formattedAnswers = test.questions.map((q) => ({
+                questionId: q.questionId,
+                userAnswer: toExamJsonAnswer(answers[q.orderNo]),
+                isFlagged: flagged.has(q.orderNo),
+            }));
 
             // Tạo request payload hoàn chỉnh
             const requestPayload: SubmitDiagnosticRequest = {
