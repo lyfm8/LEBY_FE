@@ -542,39 +542,6 @@
     color: #16a34a;
 }
 
-/* Terms checkbox */
-.auth-form__terms {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    cursor: pointer;
-}
-
-.auth-form__terms-checkbox {
-    width: 17px;
-    height: 17px;
-    min-width: 17px;
-    margin-top: 1px;
-    accent-color: #f97316;
-    cursor: pointer;
-}
-
-.auth-form__terms-text {
-    font-size: 13px;
-    color: #475569;
-    line-height: 1.5;
-}
-
-.auth-form__terms-text a {
-    color: #f97316;
-    text-decoration: none;
-    font-weight: 500;
-}
-
-.auth-form__terms-text a:hover {
-    text-decoration: underline;
-}
-
 /* Submit button */
 .auth-form__submit {
     width: 100%;

@@ -57,7 +57,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             learnerType: defaultValues?.learnerType,
             password: defaultValues?.password ?? '',
             confirmPassword: defaultValues?.confirmPassword ?? '',
-            terms: defaultValues ? true : false,
         },
     });
 
